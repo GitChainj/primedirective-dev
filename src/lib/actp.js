@@ -93,6 +93,7 @@ export async function discoverAttestation(domain, opts = {}) {
     subject,
     reference: doc.reference,
     adopter: doc.adopter,
+    adopter_commitment: doc.adopter_commitment,
     adopted_date: doc.adopted_date,
     schema: doc.schema,
     key_custody: doc.key_custody,

@@ -355,7 +355,7 @@ function toActpResult(internal, opts = {}) {
     checked_at: opts.checkedAt || new Date().toISOString(),
     verifier: opts.verifier || 'actp-js/1.0',
   };
-  for (const k of ['reference', 'schema', 'mark', 'adopter', 'adopted_date', 'key_custody', 'comprehension']) {
+  for (const k of ['reference', 'schema', 'mark', 'adopter', 'adopter_commitment', 'adopted_date', 'key_custody', 'comprehension']) {
     if (opts[k] !== undefined && opts[k] !== null) out[k] = opts[k];
   }
   return out;
@@ -392,7 +392,7 @@ async function discoverByDomain(domain, opts = {}) {
   const steps = version === 'v1' ? verifyDomainV1(doc, rootPem) : await verifyDomainV2(doc, rootPem, f);
   return toActpResult({ version, overall: overallOf(steps), steps }, {
     subject, checkedAt: opts.checkedAt,
-    reference: doc.reference, adopter: doc.adopter, adopted_date: doc.adopted_date,
+    reference: doc.reference, adopter: doc.adopter, adopter_commitment: doc.adopter_commitment, adopted_date: doc.adopted_date,
     schema: doc.schema, key_custody: doc.key_custody, comprehension: doc.comprehension,
   });
 }

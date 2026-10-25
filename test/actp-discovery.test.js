@@ -91,13 +91,23 @@ test("the two emitters agree on every internal shape (checked_at aside)", () => 
     { version: "v1", overall: "verified", steps: [{ n: 1, name: "Signature valid against the Foundation root key", status: PASS }] },
     { overall: "not_found", steps: [] },
   ];
+  const named = { subject: "example.com", reference: "UPD-2026-0001", adopter: "Someone" };
+  const committed = { subject: "example.com", reference: "UPD-2026-0001", adopter_commitment: "sha256-salted:" + "a".repeat(64) };
   for (const internal of cases) {
-    const opts = { subject: "example.com", reference: "UPD-2026-0001", adopter: "Someone" };
-    const esm = toVerificationResult(internal, opts);
-    const cjs = cli.toActpResult(internal, opts);
-    assertValid(esm);
-    assertValid(cjs);
-    assert.deepStrictEqual(stripTime(cjs), stripTime(esm), `mismatch for overall=${internal.overall}`);
+    for (const opts of [named, committed]) {
+      const esm = toVerificationResult(internal, opts);
+      const cjs = cli.toActpResult(internal, opts);
+      assertValid(esm);  // commitment-only results must validate against v1.json too
+      assertValid(cjs);
+      assert.deepStrictEqual(stripTime(cjs), stripTime(esm), `mismatch for overall=${internal.overall}`);
+      if (opts === committed) {
+        assert.strictEqual(esm.adopter_commitment, committed.adopter_commitment);
+        assert.strictEqual(esm.adopter, undefined, "no cleartext name when commitment-only");
+      } else {
+        assert.strictEqual(esm.adopter, "Someone");
+        assert.strictEqual(esm.adopter_commitment, undefined, "commitment absent on a named result");
+      }
+    }
   }
 });
 

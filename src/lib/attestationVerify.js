@@ -372,7 +372,7 @@ export function toVerificationResult(internalResult, opts = {}) {
     checked_at: new Date().toISOString(),
     verifier: opts.verifier || "actp-js/1.0",
   };
-  for (const k of ["reference", "schema", "mark", "adopter", "adopted_date", "key_custody", "comprehension"]) {
+  for (const k of ["reference", "schema", "mark", "adopter", "adopter_commitment", "adopted_date", "key_custody", "comprehension"]) {
     if (opts[k] !== undefined && opts[k] !== null) out[k] = opts[k];
   }
   return out;

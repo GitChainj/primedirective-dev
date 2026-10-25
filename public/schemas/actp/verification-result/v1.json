@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://primedirective.dev/schemas/actp/verification-result/v1.json",
   "title": "ACTP Verification Result v1",
-  "description": "The result of verifying an AI Conscience attestation under the AI Conscience Trust Protocol (ACTP). Emitted by the verifier; not signed. Reports what each check found and, in plain words, what the result proves and does not prove.",
+  "description": "The result of verifying an AI Conscience attestation under the AI Conscience Trust Protocol (ACTP). Emitted by the verifier; not signed. Reports what each check found and, in plain words, what the result proves and does not prove. adopter_commitment (optional) carries the salted name commitment when the subject publishes no cleartext name.",
   "type": "object",
   "required": ["actp", "subject", "overall", "steps", "proves", "does_not_prove", "checked_at", "verifier"],
   "additionalProperties": false,
@@ -32,6 +32,7 @@
     "schema": { "type": "string" },
     "mark": { "type": "string" },
     "adopter": { "type": "string" },
+    "adopter_commitment": { "type": "string", "pattern": "^sha256-salted:[0-9a-f]{64}$" },
     "adopted_date": { "type": "string" },
     "key_custody": { "type": "string" },
     "comprehension": { "type": "string" }
