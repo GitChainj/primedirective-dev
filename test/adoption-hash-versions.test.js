@@ -29,7 +29,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
-import { buildAdoptionString, computeAdoptionHash } from "../src/lib/adoptionHash.js";
+import {
+  buildAdoptionString,
+  computeAdoptionHash,
+  buildCommitmentString,
+  computeCommitmentHash,
+  recipeFor,
+  recomputeRowHash,
+  COMMITMENT_RECIPE,
+} from "../src/lib/adoptionHash.js";
 // The anchor and its validator come from the leaf that defines them. Neither
 // adoptionHash.js nor adoptionCore.js re-exports them, so this is the only
 // import path — which is the property the single-source commit established.
@@ -306,4 +314,63 @@ test("minting uses the current constant; verification never does", () => {
     actual,
     "CONSCIENCE_SHA256 must be the SHA-256 of public/api/fragment.txt",
   );
+});
+
+// ── Recipe A: the commitment hash and the per-row selector (v2.1) ──
+
+test("commitment recipe — known-answer vector pins the recipe", async () => {
+  const facts = {
+    adopter_commitment: "sha256-salted:" + "a".repeat(64),
+    path: "ai-system",
+    date: "2026-10-24",
+    conscienceVersion: "1".repeat(64),
+  };
+  assert.strictEqual(
+    buildCommitmentString(facts),
+    `UPD-ADOPT-COMMIT-v1|sha256-salted:${"a".repeat(64)}|ai-system|2026-10-24|${"1".repeat(64)}`,
+  );
+  assert.strictEqual(
+    await computeCommitmentHash(facts),
+    "79c93addf1fa3a876827cc120df91000ed78981cf8e3d1718fc2e2eaf8359155",
+  );
+});
+
+test("commitment recipe requires a commitment and never a name", () => {
+  assert.throws(
+    () => buildCommitmentString({ path: "ai-system", date: "2026-10-24", conscienceVersion: "1".repeat(64) }),
+    /adopter_commitment is required/,
+  );
+});
+
+test("recipeFor — absent is legacy, the marker is commitment, anything else throws", () => {
+  assert.strictEqual(recipeFor({}), "legacy");
+  assert.strictEqual(recipeFor({ hash_recipe: undefined }), "legacy");
+  assert.strictEqual(recipeFor({ hash_recipe: COMMITMENT_RECIPE }), "commitment");
+  assert.throws(() => recipeFor({ hash_recipe: "A" }), /unknown adoption hash recipe/);
+  assert.throws(() => recipeFor({ hash_recipe: "UPD-COVENANT-v1" }), /unknown adoption hash recipe/);
+});
+
+test("recomputeRowHash dispatches to the right recipe", async () => {
+  const anchor = "1".repeat(64);
+  const legacyRow = { name: "Example Adopter", path: "person", date: "2026-10-24", conscience_version: anchor };
+  const commitRow = {
+    hash_recipe: COMMITMENT_RECIPE,
+    adopter_commitment: "sha256-salted:" + "a".repeat(64),
+    path: "person", date: "2026-10-24", conscience_version: anchor,
+  };
+  assert.strictEqual(
+    await recomputeRowHash(legacyRow),
+    await computeAdoptionHash({ name: legacyRow.name, path: legacyRow.path, date: legacyRow.date, conscienceVersion: anchor }),
+  );
+  assert.strictEqual(
+    await recomputeRowHash(commitRow),
+    await computeCommitmentHash({ adopter_commitment: commitRow.adopter_commitment, path: commitRow.path, date: commitRow.date, conscienceVersion: anchor }),
+  );
+});
+
+test("no collision — a legacy row and a commitment row with the same path/date/version hash differently", async () => {
+  const anchor = "1".repeat(64);
+  const legacy = await computeAdoptionHash({ name: "Example Adopter", path: "person", date: "2026-10-24", conscienceVersion: anchor });
+  const commit = await computeCommitmentHash({ adopter_commitment: "sha256-salted:" + "a".repeat(64), path: "person", date: "2026-10-24", conscienceVersion: anchor });
+  assert.notStrictEqual(legacy, commit);
 });

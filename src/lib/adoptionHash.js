@@ -69,3 +69,76 @@ export async function computeAdoptionHash({ name, path, date, conscienceVersion 
   const digest = await subtle.digest("SHA-256", bytes);
   return bufferToHex(digest);
 }
+
+// ── Recipe A: the commitment hash ──
+//
+// A v2.1 adoption publishes an adopter_commitment (UPD-ADOPTER-v1) instead of a
+// cleartext name, and its ledger hash commits to that commitment under a
+// distinct, domain-separated prefix — so a name can never collide with a
+// commitment in the hashed slot. The recipe is recorded on the row as
+// hash_recipe; an ABSENT marker means the legacy name recipe above, which is why
+// rows 0001/0006/0007 (no marker) are never re-hashed or edited.
+
+// The hash_recipe marker value for the commitment recipe. It is also the prefix
+// of the hashed string: the marker and the recipe are the same name.
+export const COMMITMENT_RECIPE = "UPD-ADOPT-COMMIT-v1";
+
+function requireCommitment(commitment) {
+  const v = String(commitment == null ? "" : commitment).trim();
+  if (!v) throw new Error("adopter_commitment is required for the commitment hash recipe");
+  return v;
+}
+
+// UPD-ADOPT-COMMIT-v1|{adopter_commitment}|{path}|{date}|{conscience_sha256}
+// Reads the commitment, never a name.
+export function buildCommitmentString({ adopter_commitment, path, date, conscienceVersion }) {
+  return [
+    COMMITMENT_RECIPE,
+    requireCommitment(adopter_commitment),
+    String(path == null ? "" : path).trim(),
+    String(date == null ? "" : date).trim(),
+    requireConscienceVersion(conscienceVersion),
+  ].join("|");
+}
+
+export async function computeCommitmentHash({ adopter_commitment, path, date, conscienceVersion }) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (!subtle) {
+    throw new Error("Web Crypto API (crypto.subtle) is not available in this environment.");
+  }
+  const input = buildCommitmentString({ adopter_commitment, path, date, conscienceVersion });
+  const bytes = new TextEncoder().encode(input);
+  const digest = await subtle.digest("SHA-256", bytes);
+  return bufferToHex(digest);
+}
+
+// Which recipe a ledger row is hashed under. ABSENT/undefined marker is the
+// legacy name recipe; the commitment marker selects the commitment recipe; any
+// other value throws — an unknown recipe must never silently fall back.
+export function recipeFor(row) {
+  const marker = row && row.hash_recipe;
+  if (marker === undefined || marker === null) return "legacy";
+  if (marker === COMMITMENT_RECIPE) return "commitment";
+  throw new Error(`unknown adoption hash recipe: ${JSON.stringify(marker)}`);
+}
+
+// THE one place that recomputes a row's hash. The ledger UI, /verify and the
+// ledger curator all call this, so "recompute this row" has a single definition
+// and the two recipes can never drift between call sites. Verifies against the
+// row's OWN recorded conscience_version, never the current constant.
+export function recomputeRowHash(row) {
+  if (recipeFor(row) === "commitment") {
+    return computeCommitmentHash({
+      adopter_commitment: row.adopter_commitment,
+      path: row.path,
+      date: row.date,
+      conscienceVersion: row.conscience_version,
+    });
+  }
+  return computeAdoptionHash({
+    name: row.name,
+    path: row.path,
+    date: row.date,
+    conscienceVersion: row.conscience_version,
+  });
+}
