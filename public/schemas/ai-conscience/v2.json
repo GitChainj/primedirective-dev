@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://primedirective.dev/schemas/ai-conscience/v2.json",
   "title": "AI Conscience Attestation (v2)",
-  "description": "A public attestation that an AI system or its steward has adopted the Certified AI Conscience (Universal Primary Directive), issued under the two-tier signing architecture (root signs intermediate; intermediate signs attestations). The signature is a detached Ed25519 signature over the canonical form of this document: keys sorted alphabetically, the signature field removed, serialised as JSON with no whitespace.",
+  "description": "A public attestation that an AI system or its steward has adopted the Certified AI Conscience (Universal Primary Directive), issued under the two-tier signing architecture (root signs intermediate; intermediate signs attestations). The signature is a detached Ed25519 signature over the canonical form of this document: keys sorted alphabetically, the signature field removed, serialised as JSON with no whitespace. v2.1 (additive): the adopter is identified by either a cleartext `adopter` name or a salted `adopter_commitment`; at least one is required.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,6 @@
     "status",
     "mark",
     "reference",
-    "adopter",
     "adopted_date",
     "truths_version",
     "articles_version",
@@ -49,6 +48,11 @@
       "type": "string",
       "minLength": 1,
       "description": "The name under which the adoption was made."
+    },
+    "adopter_commitment": {
+      "type": "string",
+      "pattern": "^sha256-salted:[0-9a-f]{64}$",
+      "description": "Salted SHA-256 commitment to the adopter name, per UPD-ADOPTER-v1: sha256(utf8(\"UPD-ADOPTER-v1\") || 0x00 || utf8(NFC(trim(name))) || 0x00 || salt (>=16 bytes)), encoded \"sha256-salted:<hex>\". Published in place of the cleartext name; the name and salt are held privately so the adopter can later prove the commitment."
     },
     "adopted_date": {
       "type": "string",
@@ -223,6 +227,10 @@
   "then": {
     "required": ["adopter_public_key_fingerprint"]
   },
+  "anyOf": [
+    { "required": ["adopter"] },
+    { "required": ["adopter_commitment"] }
+  ],
   "$defs": {
     "extension": {
       "type": "object",
