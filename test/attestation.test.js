@@ -28,11 +28,14 @@ import {
 } from "../api/_lib/attestation.js";
 
 import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { commitAdopterName, verifyAdopterCommitment } from "../src/lib/adopterCommitment.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
+const TEST_SALT = Buffer.alloc(16, 0x5a);
 const FACTS = {
   reference: "UPD-2026-T8101",
   adopterName: "Test Adopter (B2)",
+  adopterCommitment: commitAdopterName("Test Adopter (B2)", TEST_SALT),
   adoptionDate: "2026-10-01",
   adoptionPath: "person",
   identityClass: "public_name",
@@ -113,9 +116,36 @@ test("the payload omits the four fields the service sets itself", () => {
 test("the payload names the reference's own verify URL", () => {
   const doc = buildUnsignedAttestation(FACTS);
   assert.strictEqual(doc.verification_url, `https://conscience.wiki/verify/${FACTS.reference}`);
-  assert.strictEqual(doc.adopter, FACTS.adopterName);
+  assert.strictEqual(doc.adopter, undefined);
+  assert.strictEqual(doc.adopter_commitment, FACTS.adopterCommitment);
+  assert.match(doc.adopter_commitment, /^sha256-salted:[0-9a-f]{64}$/);
+  assert.ok(verifyAdopterCommitment("Test Adopter (B2)", TEST_SALT, doc.adopter_commitment));
   assert.strictEqual(doc.adopted_date, FACTS.adoptionDate);
   assert.strictEqual(doc.status, "adopted");
+});
+
+test("a non-AI path with no commitment fails closed, never falling back to the name", () => {
+  const { adopterCommitment, ...noCommit } = FACTS;
+  assert.throws(() => buildUnsignedAttestation(noCommit), /adopter_commitment is required/);
+});
+
+test("a non-AI path with a malformed commitment fails closed", () => {
+  assert.throws(
+    () => buildUnsignedAttestation({ ...FACTS, adopterCommitment: "sha256-salted:abc" }),
+    /adopter_commitment is required/,
+  );
+});
+
+test("the organisation path is treated like person: commitment, no cleartext name", () => {
+  const doc = buildUnsignedAttestation({ ...FACTS, adoptionPath: "organisation", identityClass: "organizational" });
+  assert.strictEqual(doc.adopter, undefined);
+  assert.strictEqual(doc.adopter_commitment, FACTS.adopterCommitment);
+});
+
+test("the ai-system path keeps the cleartext adopter and emits no commitment", () => {
+  const doc = buildUnsignedAttestation(AI_FACTS);
+  assert.strictEqual(doc.adopter, AI_FACTS.adopterName);
+  assert.strictEqual(doc.adopter_commitment, undefined);
 });
 
 // ── Axis A: declared, never inferred ──

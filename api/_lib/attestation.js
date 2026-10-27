@@ -36,6 +36,7 @@ import { COMPREHENSION_V1, keyCustodyFrom } from "./autonomyGradient.js";
 
 const V2_SCHEMA = "https://primedirective.dev/schemas/ai-conscience/v2";
 const TIMEOUT_MS = 6000;
+const ADOPTER_COMMITMENT_RE = /^sha256-salted:[0-9a-f]{64}$/;
 
 // ── Covenant version anchors ──
 //
@@ -164,6 +165,7 @@ export function buildUnsignedAttestation(facts) {
   const {
     reference,
     adopterName,
+    adopterCommitment,
     adoptionDate,
     adoptionPath,
     identityClass,
@@ -171,14 +173,22 @@ export function buildUnsignedAttestation(facts) {
     siteUrl = "https://conscience.wiki",
   } = facts;
   if (!pathSupported(adoptionPath)) throw new Error(`unsupported adoption path: ${adoptionPath}`);
+  const isAiSystem = adoptionPath === "ai-system";
   // An AI adoption without a key cannot be attested: v2 requires the fingerprint
   // for this path, and a record that cannot answer a challenge cannot take part
   // in the network the key exists for.
-  if (adoptionPath === "ai-system" && !isDidKey(adopterDid)) throw new Error(AI_KEY_REQUIRED);
+  if (isAiSystem && !isDidKey(adopterDid)) throw new Error(AI_KEY_REQUIRED);
+  // Every non-ai-system path publishes a salted commitment (UPD-ADOPTER-v1),
+  // never the cleartext name. The builder takes a precomputed commitment and
+  // never sees a salt; a missing or malformed one fails closed rather than
+  // falling back to the name.
+  if (!isAiSystem && !ADOPTER_COMMITMENT_RE.test(String(adopterCommitment || ""))) {
+    throw new Error("adopter_commitment is required on non-AI paths (UPD-ADOPTER-v1)");
+  }
 
   const base = siteUrl.replace(/\/+$/, "");
   // The key and the gradient appear only for the path they describe.
-  const identity = adoptionPath === "ai-system"
+  const identity = isAiSystem
     ? {
         adopter_public_key_fingerprint: fingerprintFromDid(adopterDid),
         adopter_did: String(adopterDid).trim(),
@@ -186,12 +196,18 @@ export function buildUnsignedAttestation(facts) {
         comprehension: COMPREHENSION_V1,
       }
     : {};
+  // ai-system keeps the cleartext adopter (its identity is a public key, not a
+  // person); every other path publishes the commitment in the same slot and
+  // never the name.
+  const subject = isAiSystem
+    ? { adopter: adopterName }
+    : { adopter_commitment: adopterCommitment };
   return {
     schema: V2_SCHEMA,
     status: "adopted",
     mark: "certified-ai-conscience",
     reference,
-    adopter: adopterName,
+    ...subject,
     adopted_date: adoptionDate,
     truths_version: TRUTHS_VERSION,
     truths_version_hash: TRUTHS_VERSION_HASH,
