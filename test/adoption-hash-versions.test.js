@@ -282,6 +282,12 @@ test("minting uses the current constant; verification never does", () => {
   // The ONE legitimate use of CONSCIENCE_SHA256 is minting a new adoption, in
   // createAdoptionIssue. Every verification path must take the anchor from the
   // record instead, or the bug returns at that call site.
+  //
+  // The curator no longer hashes inline: it delegates to recomputeRowHash in
+  // src/lib/adoptionHash.js, which reads conscienceVersion from row.conscience_version.
+  // The chain is therefore curator → await recomputeRowHash(row) → row.conscience_version,
+  // and the curator itself never references the constant. Both links are pinned
+  // below — the curator's delegation, and the lib's use of the row's own anchor.
   const coreSrc = read("api", "_lib", "adoptionCore.js");
   assert.match(
     coreSrc,
@@ -292,7 +298,8 @@ test("minting uses the current constant; verification never does", () => {
   const verifiers = [
     ["src/wiki/ConsciencePortal.jsx", /conscienceVersion:\s*match\.conscience_version/],
     ["src/wiki/WikiLedger.jsx", /conscienceVersion:\s*record\.conscience_version/],
-    ["scripts/curate-ledger.mjs", /conscienceVersion:\s*conscience_version/],
+    ["scripts/curate-ledger.mjs", /await recomputeRowHash\(/],
+    ["src/lib/adoptionHash.js", /conscienceVersion:\s*row\.conscience_version/],
   ];
   for (const [file, expected] of verifiers) {
     const src = read(...file.split("/"));

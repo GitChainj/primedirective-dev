@@ -49,9 +49,8 @@
 //
 // Requires the `gh` CLI, authenticated, with read access to the repo.
 
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -63,7 +62,7 @@ import { dirname, join } from "node:path";
 // the version-drift bug all over again. For what the various 64-hex values in
 // this project are, see the "FOUR HASHES, TWO KINDS" note in
 // src/lib/conscienceVersion.js.
-import { buildAdoptionString } from "../src/lib/adoptionHash.js";
+import { COMMITMENT_RECIPE, recomputeRowHash } from "../src/lib/adoptionHash.js";
 
 const REPO = "GitChainj/primedirective-dev";
 const ADOPTION_LABELS = new Set(["adoption-person", "adoption-organisation", "adoption-ai-system"]);
@@ -102,13 +101,13 @@ function statusForSeed(r) {
 // loud warning and leaving it in place for the Steward to investigate.
 //
 // Returns { ok, detail } — ok:false never means "discard", only "say so".
-function verifySeededRow(r) {
+export async function verifySeededRow(r) {
   if (!r || typeof r.hash !== "string") {
     return { ok: false, detail: "row has no hash field" };
   }
   let recomputed;
   try {
-    recomputed = computeHash(r);
+    recomputed = await recomputeRowHash(r);
   } catch (err) {
     // Thrown when conscience_version is absent or malformed: such a row cannot
     // be verified at all, which is itself worth surfacing.
@@ -139,18 +138,6 @@ const LEDGER_PATH = join(__dirname, "..", "public", "api", "adoptions.json");
 
 const DRY_RUN = process.argv.includes("--dry-run");
 
-// SHA-256 hex of the canonical adoption string. Matches the Web Crypto output
-// used in the browser (same input string, same algorithm).
-// Verifies against the row's OWN recorded conscience_version, which parseIssue
-// reads out of the issue's Verification block. Not against the current
-// CONSCIENCE_SHA256: an adoption made under an earlier covenant text must keep
-// verifying after the text is revised.
-function computeHash({ name, path, date, conscience_version }) {
-  return createHash("sha256")
-    .update(buildAdoptionString({ name, path, date, conscienceVersion: conscience_version }))
-    .digest("hex");
-}
-
 // Pull the display name from the issue title: "Adoption (<path>): <name>".
 function nameFromTitle(title) {
   const m = /^Adoption \([a-z-]+\):\s*(.+)$/.exec(String(title || "").trim());
@@ -164,44 +151,93 @@ function field(body, re) {
 
 // Parse an issue into a candidate ledger row, or null if it has no complete
 // Verification block. Returns { reference, name, path, date, hash, conscience_version }.
-function parseIssue(issue) {
+export function parseIssue(issue) {
   const body = String(issue.body || "");
-  const row = {
-    reference: field(body, /\*\*Reference:\*\*\s*([^\s]+)/),
-    name: nameFromTitle(issue.title),
-    path: field(body, /\*\*Path:\*\*\s*([a-z-]+)/),
-    date: field(body, /\*\*Adoption date:\*\*\s*(\d{4}-\d{2}-\d{2})/),
-    hash: field(body, /Adoption hash \(SHA-256\):\*\*\s*`?([0-9a-f]{64})`?/),
-    conscience_version: field(body, /Conscience version \(SHA-256\):\*\*\s*`?([0-9a-f]{64})`?/),
-    // NON-HASHED and optional: present for AI adoptions from identity v1 on.
-    // Deliberately absent from the completeness check below, so a human or
-    // organisation record — which has no DID — still curates.
-    adopter_did: field(body, /\*\*Adopter DID:\*\*\s*(did:key:z[1-9A-HJ-NP-Za-km-z]+)/),
-    key_custody: field(body, /\*\*Key custody:\*\*\s*(operator_held|self_generated|enclave_attested)/),
-    comprehension: field(body, /\*\*Comprehension:\*\*\s*(asserted|demonstrated)/),
-  };
-  // Every field must be present for the record to be curatable.
-  if (!row.reference || !row.name || !row.path || !row.date || !row.hash || !row.conscience_version) {
-    return null;
+  const reference = field(body, /\*\*Reference:\*\*\s*([^\s]+)/);
+  const path = field(body, /\*\*Path:\*\*\s*([a-z-]+)/);
+  const date = field(body, /\*\*Adoption date:\*\*\s*(\d{4}-\d{2}-\d{2})/);
+  const conscience_version = field(body, /Conscience version \(SHA-256\):\*\*\s*`?([0-9a-f]{64})`?/);
+
+  // A C8 commitment issue (person / organisation) publishes a salted commitment
+  // in place of a name, under a name-free title. It is recognised by the Adopter
+  // commitment line. Legacy and ai-system issues keep the name in the title and
+  // the "(SHA-256)" hash label, and are parsed exactly as before.
+  const isCommitment = /\*\*Adopter commitment:\*\*/.test(body);
+
+  let row;
+  if (isCommitment) {
+    const fail = (why) => {
+      console.warn(`  NOTE     ${reference || `#${issue.number}`}: ${why} — not curated.`);
+      return null;
+    };
+    const adopter_commitment = field(body, /\*\*Adopter commitment:\*\*\s*(sha256-salted:[0-9a-f]{64})/);
+    const commitmentRecipe = field(body, /\*\*Commitment recipe:\*\*\s*(\S+)/);
+    const hash_recipe = field(body, /\*\*Hash recipe:\*\*\s*(\S+)/);
+    const hash = field(body, /\*\*Adoption hash:\*\*\s*([0-9a-f]{64})/);
+    // The title carries the reference, not a name — do NOT read a name from it.
+    if (!adopter_commitment || !/^sha256-salted:[0-9a-f]{64}$/.test(adopter_commitment)) return fail("adopter_commitment missing or malformed");
+    if (commitmentRecipe !== "UPD-ADOPTER-v1") return fail(`commitment recipe ${JSON.stringify(commitmentRecipe)} is not UPD-ADOPTER-v1`);
+    if (hash_recipe !== COMMITMENT_RECIPE) return fail(`hash recipe ${JSON.stringify(hash_recipe)} is not ${COMMITMENT_RECIPE}`);
+    if (!hash) return fail("adoption hash missing or malformed");
+    row = {
+      reference,
+      name: null,
+      adopter_commitment,
+      path,
+      date,
+      hash,
+      hash_recipe,
+      conscience_version,
+      adopter_did: null,
+      key_custody: null,
+      comprehension: null,
+    };
+  } else {
+    row = {
+      reference,
+      name: nameFromTitle(issue.title),
+      path,
+      date,
+      hash: field(body, /Adoption hash \(SHA-256\):\*\*\s*`?([0-9a-f]{64})`?/),
+      conscience_version,
+      // NON-HASHED and optional: present for AI adoptions from identity v1 on.
+      // Deliberately absent from the completeness check below, so a human or
+      // organisation record — which has no DID — still curates.
+      adopter_did: field(body, /\*\*Adopter DID:\*\*\s*(did:key:z[1-9A-HJ-NP-Za-km-z]+)/),
+      key_custody: field(body, /\*\*Key custody:\*\*\s*(operator_held|self_generated|enclave_attested)/),
+      comprehension: field(body, /\*\*Comprehension:\*\*\s*(asserted|demonstrated)/),
+    };
   }
+
+  // Completeness: both shapes need reference / path / date / hash /
+  // conscience_version; a legacy row additionally needs a name, a commitment row
+  // the commitment and its hash_recipe (validated above).
+  if (!row.reference || !row.path || !row.date || !row.hash || !row.conscience_version) return null;
+  if (isCommitment ? (!row.adopter_commitment || !row.hash_recipe) : !row.name) return null;
   if (!REFERENCE_RE.test(row.reference)) return null;
   return row;
 }
 
-// Order keys to match the ledger's existing schema exactly.
-function orderedRow(r) {
-  return {
-    reference: r.reference,
-    name: r.name,
-    path: r.path,
-    date: r.date,
-    hash: r.hash,
-    conscience_version: r.conscience_version,
-    adopter_did: r.adopter_did,
-    key_custody: r.key_custody,
-    comprehension: r.comprehension,
-    status: r.status,
-  };
+// Order keys to match the ledger's existing schema exactly. A null or undefined
+// field is omitted, so a legacy row stays name-only and a commitment row stays
+// commitment-only — neither carries the other's empty columns. adopter_commitment
+// and hash_recipe sit where the name used to be in the published order.
+export function orderedRow(r) {
+  const out = {};
+  const put = (k, v) => { if (v != null) out[k] = v; };
+  put("reference", r.reference);
+  put("name", r.name);
+  put("adopter_commitment", r.adopter_commitment);
+  put("path", r.path);
+  put("date", r.date);
+  put("hash", r.hash);
+  put("hash_recipe", r.hash_recipe);
+  put("conscience_version", r.conscience_version);
+  put("adopter_did", r.adopter_did);
+  put("key_custody", r.key_custody);
+  put("comprehension", r.comprehension);
+  out.status = r.status;
+  return out;
 }
 
 function fetchAdoptionIssues() {
@@ -220,7 +256,7 @@ function fetchAdoptionIssues() {
   return issues.filter((i) => (i.labels || []).some((l) => ADOPTION_LABELS.has(l.name)));
 }
 
-function main() {
+async function main() {
   const existing = JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
   const existingRows = Array.isArray(existing.adoptions) ? existing.adoptions : [];
 
@@ -239,7 +275,7 @@ function main() {
   for (const r of existingRows) {
     const seeded = orderedRow(r);
     seeded.status = statusForSeed(r);
-    const verdict = verifySeededRow(r);
+    const verdict = await verifySeededRow(r);
     if (verdict.ok) {
       seedOk++;
     } else {
@@ -260,7 +296,7 @@ function main() {
     const parsed = parseIssue(issue);
     if (!parsed) { skipped++; continue; } // no complete Verification block (legacy/test issues)
 
-    const recomputed = computeHash(parsed);
+    const recomputed = await recomputeRowHash(parsed);
     if (recomputed !== parsed.hash) {
       refused++;
       console.warn(`  REFUSED  #${issue.number} ${parsed.reference}: hash mismatch ` +
@@ -292,12 +328,17 @@ function main() {
       // organisation gaining org-verified) — so update it. This is the upgrade
       // path, not a gate.
       const cur = byRef.get(parsed.reference);
-      const hashedKeys = ["reference", "name", "path", "date", "hash", "conscience_version"];
-      // adopter_did is NOT hashed, but it is immutable once curated: a key
-      // rotation changes the operational key under a DID, never the DID itself.
-      // So it joins the drift WARNING, and stays out of hashedKeys — the hash
-      // commits to name/path/date/conscience only.
-      const stableKeys = [...hashedKeys, "adopter_did", "key_custody", "comprehension"];
+      const driftBaseKeys = ["reference", "name", "path", "date", "hash", "conscience_version"];
+      // driftBaseKeys is the BASE drift-watch set — the fields a later issue must
+      // not silently rewrite on an already-curated row. It is NOT "the fields the
+      // hash commits to": the recipe selector governs that per row (a legacy row's
+      // hash commits to name; a commitment row's to adopter_commitment).
+      // adopter_commitment is a commitment row's hashed identity field (its
+      // analogue of name); hash_recipe records which recipe produced the hash.
+      // Both are immutable once curated, so they join the set. adopter_did is not
+      // hashed but is likewise immutable once curated — a key rotation changes the
+      // operational key under a DID, never the DID itself — so it joins too.
+      const stableKeys = [...driftBaseKeys, "adopter_commitment", "hash_recipe", "adopter_did", "key_custody", "comprehension"];
       // Absent is absent: a row with no DID and an issue with no DID are not in
       // drift, even though one is undefined and the other null.
       const same = (a, b) => (a == null || a === "") ? (b == null || b === "") : a === b;
@@ -355,4 +396,10 @@ function main() {
   console.error(`\nWrote ${LEDGER_PATH} (lastUpdated → ${lastUpdated}).`);
 }
 
-main();
+// Run main() only when this file is the process entry point — not when a test
+// (or any other module) imports it for its exports. Compare realpaths, not raw
+// strings, so symlinks and relative-vs-absolute argv forms still match. The
+// workflow invokes `node scripts/curate-ledger.mjs`, for which this is true.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  main().catch((err) => { console.error(err); process.exit(1); });
+}
