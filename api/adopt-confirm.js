@@ -16,6 +16,7 @@ import { verifyToken } from "./_lib/adoptToken.js";
 import { registryLink } from "./_lib/registries.js";
 import { sendStewardEmail, sendConsentRecordEmail, sendAttestationRecordEmail } from "./_lib/email.js";
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
+import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
 
 const SUBTYPE_LABELS = {
   founder: "Founder", solopreneur: "Solopreneur", "sole-proprietor": "Sole Proprietor",
@@ -45,7 +46,7 @@ export default async function handler(req, res) {
 
   try {
     const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    const { issue, reference, hash, date: adoptionDate, adopterName } =
+    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex } =
       await createAdoptionIssue(octokit, { path, data, adoptionDate: date });
 
     // Private steward email for registered organisations (business number stays
@@ -54,7 +55,8 @@ export default async function handler(req, res) {
       try {
         const registry = registryLink(data.country, data.usState);
         await sendStewardEmail({
-          adopterName, orgType: data.orgType, businessNumber: data.businessNumber,
+          adopterName, representativeName: data.representativeName,
+          orgType: data.orgType, businessNumber: data.businessNumber,
           registry, country: data.country, reference, issueUrl: issue.html_url, email: data.email,
         });
       } catch (mailErr) {
@@ -73,6 +75,7 @@ export default async function handler(req, res) {
         const result = await issueAttestation({
           reference,
           adopterName,
+          adopterCommitment,
           adoptionDate,
           adoptionPath: path,
           // The class the adopter was actually shown and consented to, as
@@ -110,6 +113,12 @@ export default async function handler(req, res) {
       hash,
       conscienceVersion: CONSCIENCE_SHA256,
       date: adoptionDate,
+      // The adopter's own copy of their salted-commitment facts — their channel
+      // to later prove the record is theirs (recipe UPD-ADOPTER-v1). The salt is
+      // returned here and never written to the public record.
+      adopter_commitment: adopterCommitment,
+      commitment_recipe: "UPD-ADOPTER-v1",
+      salt: saltHex,
       path,
       tier: tier || null,
       // Facts the confirmation page needs to render the certificate(s):
@@ -122,6 +131,15 @@ export default async function handler(req, res) {
       markEligible: path === "organisation" && isRegisteredOrgType(data.orgType),
     });
   } catch (err) {
+    if (err instanceof SaltStoreUnavailableError) {
+      // Fail closed: the salt could not be stored, so NOTHING was published and
+      // no email or attestation was issued. Ask the adopter to try again.
+      console.error("Adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
+      return res.status(503).json({
+        error: "adoption_not_recorded",
+        message: "Your adoption could not be recorded safely, so nothing was published. Please use your confirmation link again later.",
+      });
+    }
     console.error("GitHub API error:", err);
     return res.status(500).json({
       error: "Failed to record your adoption. Please try again.",

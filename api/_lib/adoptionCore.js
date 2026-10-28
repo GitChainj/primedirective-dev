@@ -45,6 +45,11 @@ import {
   CONSCIENCE_SHA256,
   requireConscienceVersion,
 } from "../../src/lib/conscienceVersion.js";
+// Salted adopter-name commitment (non-AI paths) and recipe-A hash, from the same
+// leaf modules the browser and attestation.js use — not re-mirrored here.
+import { newSalt, commitAdopterName } from "../../src/lib/adopterCommitment.js";
+import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
+import { putAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
 
 export const REPO_OWNER = "GitChainj";
 export const REPO_NAME = "primedirective-dev";
@@ -133,19 +138,18 @@ function buildPersonBody(d) {
   const isVenture = !!d.subType || d.tier === "venture";
   const head = isVenture
     ? [
-        `### Venture Name`,
-        line(d.fullName),
+        `### Adopter`,
+        `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
         ``,
         `### Type`,
         `Founding Venture — ${SUBTYPE_LABELS[d.subType] || "Founder"}`,
         ``,
         `### Representative`,
-        `**Name:** ${line(d.representativeName)}`,
         `**Email:** ${privateNote(d.email)}`,
       ]
     : [
-        `### Full Name`,
-        line(d.fullName),
+        `### Adopter`,
+        `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
         ``,
         `### Email`,
         privateNote(d.email),
@@ -182,8 +186,8 @@ function orgLocation(d) {
 
 function buildOrgBody(d) {
   return [
-    `### Organisation Name`,
-    line(d.organisationName),
+    `### Adopter`,
+    `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
     ``,
     `### Organisation Type`,
     ORG_TYPE_LABELS[d.orgType] || line(d.orgType),
@@ -197,7 +201,6 @@ function buildOrgBody(d) {
       : `Business number provided — held privately.`,
     ``,
     `### Representative`,
-    `**Name:** ${line(d.representativeName)}`,
     `**Role:** ${line(d.representativeRole)}`,
     `**Email:** ${privateNote(d.email)}`,
     ``,
@@ -377,24 +380,44 @@ async function findExistingByHash(octokit, hash) {
 // adoptionDate is authoritative for the hash and is pinned by the caller (for
 // human paths it is the date the confirmation token was minted, so confirming
 // later never changes the recorded adoption date).
-export async function createAdoptionIssue(octokit, { path, data, adoptionDate }) {
+export async function createAdoptionIssue(octokit, { path, data, adoptionDate }, opts = {}) {
+  // Injection seam, like octokit: tests pass a fake; production uses the real
+  // client. The salt and name travel only through this call.
+  const saltStore = opts.saltStore ?? { put: putAdopterSalt };
   const adoptionYear = adoptionDate.slice(0, 4);
   const adopterName = displayName(path, data);
+  const isAiSystem = path === "ai-system";
+
   // THE MINTING SITE: a new adoption is made against the covenant text as it
   // stands today, so this is the one place the constant is passed explicitly.
-  // The value is then recorded on the row as conscience_version, and every
-  // later verification uses that recorded value rather than this constant.
-  const adoptionHash = computeAdoptionHash({
-    name: adopterName,
-    path,
-    date: adoptionDate,
-    conscienceVersion: CONSCIENCE_SHA256,
-  });
+  // The value is recorded on the row as conscience_version, and every later
+  // verification uses that recorded value rather than this constant.
+  //
+  // ai-system keeps the legacy name-based hash — its identity is a public key,
+  // so its name is not sensitive. Every other path hashes over a salted
+  // commitment (recipe UPD-ADOPT-COMMIT-v1) so the cleartext name never enters
+  // the record.
+  let adopterCommitment;
+  let saltHex;
+  let adoptionHash;
+  if (isAiSystem) {
+    adoptionHash = computeAdoptionHash({
+      name: adopterName, path, date: adoptionDate, conscienceVersion: CONSCIENCE_SHA256,
+    });
+  } else {
+    const salt = newSalt(16);
+    saltHex = salt.toString("hex");
+    adopterCommitment = commitAdopterName(adopterName, salt);
+    adoptionHash = await computeCommitmentHash({
+      adopter_commitment: adopterCommitment, path, date: adoptionDate, conscienceVersion: CONSCIENCE_SHA256,
+    });
+  }
 
   const existing = await findExistingByHash(octokit, adoptionHash);
   if (existing) {
     // reference is guaranteed non-null: findExistingByHash refuses a match it
-    // cannot read one from.
+    // cannot read one from. With a fresh salt per non-AI adoption the hash does
+    // not collide, so in practice this reuse path is reached only by ai-system.
     return {
       issue: existing.issue,
       reference: existing.reference,
@@ -407,6 +430,15 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate })
 
   const sections = buildSections(path, data);
   const reference = await deriveReference(octokit, adoptionYear);
+
+  // Fail closed: the salt must be durably stored under the signing key's custody
+  // BEFORE any public record exists. If the store is unreachable, nothing is
+  // published — the caller turns this into a try-again response. Never a
+  // cleartext fallback.
+  if (!isAiSystem) {
+    const stored = await saltStore.put({ reference, name: adopterName, saltHex });
+    if (!stored.ok) throw new SaltStoreUnavailableError(stored);
+  }
 
   const baseBody = [
     ...sections,
@@ -423,28 +455,45 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate })
     `**Seal revocation.** If an AI system adopted under this Covenant is found to act against it, the associated Seal may be revoked.`,
   ];
 
+  // The Verification block the ledger curator parses. ai-system is unchanged; a
+  // non-AI block publishes the salted commitment and its recipes in place of the
+  // name. These exact labels are the curator's parse contract.
+  const verification = isAiSystem
+    ? [
+        `## Verification`,
+        `- **Reference:** ${reference}`,
+        `- **Adoption date:** ${adoptionDate}`,
+        `- **Path:** ${path}`,
+        `- **Adoption hash (SHA-256):** \`${adoptionHash}\``,
+        `- **Conscience version (SHA-256):** \`${CONSCIENCE_SHA256}\``,
+        // AI identity facts, public by nature (a public key and a disclosure of
+        // who holds it); none is hashed.
+        ...(data.adopterDid
+          ? [
+              `- **Adopter DID:** ${data.adopterDid}`,
+              `- **Key custody:** ${keyCustodyFrom(data)}`,
+              `- **Comprehension:** ${COMPREHENSION_V1}`,
+            ]
+          : []),
+      ]
+    : [
+        `## Verification`,
+        `- **Reference:** ${reference}`,
+        `- **Adoption date:** ${adoptionDate}`,
+        `- **Path:** ${path}`,
+        `- **Adopter commitment:** ${adopterCommitment}`,
+        `- **Commitment recipe:** UPD-ADOPTER-v1`,
+        `- **Hash recipe:** ${COMMITMENT_RECIPE}`,
+        `- **Adoption hash:** ${adoptionHash}`,
+        `- **Conscience version (SHA-256):** \`${CONSCIENCE_SHA256}\``,
+      ];
+
   const issueBody = [
     ...baseBody,
     ``,
     `---`,
     ``,
-    `## Verification`,
-    `- **Reference:** ${reference}`,
-    `- **Adoption date:** ${adoptionDate}`,
-    `- **Path:** ${path}`,
-    `- **Adoption hash (SHA-256):** \`${adoptionHash}\``,
-    `- **Conscience version (SHA-256):** \`${CONSCIENCE_SHA256}\``,
-    // AI identity facts. Recorded in the public issue because they are public by
-    // nature — a public key, and a disclosure of who holds it — and because the
-    // curator reads this block to build the ledger. None of them is hashed: the
-    // adoption hash commits to name, path, date and the Conscience version only.
-    ...(path === "ai-system" && data.adopterDid
-      ? [
-          `- **Adopter DID:** ${data.adopterDid}`,
-          `- **Key custody:** ${keyCustodyFrom(data)}`,
-          `- **Comprehension:** ${COMPREHENSION_V1}`,
-        ]
-      : []),
+    ...verification,
     ``,
     `_Anyone can verify this adoption at conscience.wiki/verify/${reference} — the hash is recomputed in-browser from these facts._`,
   ].join("\n");
@@ -457,13 +506,19 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate })
   const { data: issue } = await octokit.issues.create({
     owner: REPO_OWNER,
     repo: REPO_NAME,
-    title: `Adoption (${path}): ${adopterName}`,
+    title: isAiSystem ? `Adoption (${path}): ${adopterName}` : `Adoption (${path}): ${reference}`,
     body: issueBody,
     labels,
     assignees: ["GitChainj"],
   });
 
-  return { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, reused: false };
+  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, reused: false };
+  if (!isAiSystem) {
+    result.adopterCommitment = adopterCommitment;
+    result.saltHex = saltHex;
+    result.hashRecipe = COMMITMENT_RECIPE;
+  }
+  return result;
 }
 
 function extractReference(body) {

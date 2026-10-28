@@ -96,7 +96,12 @@ export default function AdoptConfirm() {
       const res = await fetch("/api/send-welcome", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, reference, issueUrl: result.issueUrl, attachments }),
+        body: JSON.stringify({
+          token, reference, issueUrl: result.issueUrl, attachments,
+          adopterCommitment: result.adopter_commitment,
+          saltHex: result.salt,
+          commitmentRecipe: result.commitment_recipe,
+        }),
       });
       setEmailState(res.ok ? "sent" : "failed");
     } catch {

@@ -63,7 +63,7 @@ export async function sendConfirmationEmail({ to, confirmUrl, adopterName }) {
 }
 
 // ── Private steward verification email (D3 + Additions 2/3) ──
-export async function sendStewardEmail({ adopterName, orgType, businessNumber, registry, country, reference, issueUrl, email }) {
+export async function sendStewardEmail({ adopterName, representativeName, orgType, businessNumber, registry, country, reference, issueUrl, email }) {
   const registryHtml = registry && registry.url
     ? `<a href="${esc(registry.url)}" style="color:#2e6b9e;text-decoration:none;font-weight:700">${esc(registry.label)} &mdash; open registry search →</a>`
     : `Registry: search ${esc(registry && registry.label ? registry.label : country || "the")} corporate registry`;
@@ -72,6 +72,7 @@ export async function sendStewardEmail({ adopterName, orgType, businessNumber, r
     <p style="margin:0 0 14px"><strong>Organisation adoption — verification requested.</strong></p>
     <table style="width:100%;border-collapse:collapse;font-size:14px">
       <tr><td style="padding:6px 0;color:#6b7280;width:170px">Organisation</td><td style="padding:6px 0"><strong>${esc(adopterName)}</strong></td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280">Representative</td><td style="padding:6px 0"><strong>${esc(representativeName || "(not provided)")}</strong></td></tr>
       <tr><td style="padding:6px 0;color:#6b7280">Reference</td><td style="padding:6px 0">${esc(reference || "—")}</td></tr>
       <tr><td style="padding:6px 0;color:#6b7280">Organisation type</td><td style="padding:6px 0">${esc(orgType || "—")}</td></tr>
       <tr><td style="padding:6px 0;color:#6b7280">Country of registration</td><td style="padding:6px 0"><strong>${esc(registry && registry.label ? registry.label : country || "—")}</strong></td></tr>
@@ -91,13 +92,25 @@ export async function sendStewardEmail({ adopterName, orgType, businessNumber, r
 
 // ── Welcome pack with Seal/Mark PNGs (D5) ──
 // Body builder — pure (no send), exported so the HTML can be unit-verified.
-export function welcomeEmailHtml({ adopterName, reference, issueUrl }) {
+export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe }) {
   const verifyUrl = reference ? `https://conscience.wiki/verify/${encodeURIComponent(reference)}` : null;
   const artifactUrl = reference ? `${SITE_URL}/api/generate-artifact?ref=${encodeURIComponent(reference)}` : null;
+  // Rendered only when a salt is supplied (non-AI paths). The salt is the
+  // adopter's copy; it appears here and in nothing published.
+  const saltBlock = saltHex ? `
+    <div style="margin:0 0 20px;padding:16px 18px;background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px">
+      <p style="margin:0 0 10px;font-weight:700;color:${DEEP}">Your public record is a commitment, not your name.</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#6b7280">Adopter commitment</p>
+      <p style="margin:0 0 12px;font-size:12px;word-break:break-all;font-family:monospace;color:${DEEP}">${esc(adopterCommitment)}</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#6b7280">Your salt</p>
+      <p style="margin:0 0 12px;font-size:12px;word-break:break-all;font-family:monospace;color:${DEEP}">${esc(saltHex)}</p>
+      <p style="margin:0;font-size:14px;line-height:1.65">Keep this salt. It is your copy. With it you can prove this record is yours (recipe ${esc(commitmentRecipe || "UPD-ADOPTER-v1")}); without it, nothing public links the record to your name. We hold an encrypted copy so we can honour an erasure request &mdash; deleting it is how your name is erased.</p>
+    </div>` : "";
   return shell(`
     <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Covenant${adopterName ? `, ${esc(adopterName)}` : ""}.</strong></p>
     <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Seal is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
+    ${saltBlock}
     ${artifactUrl ? `
     <div style="margin:0 0 20px;padding:18px 20px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.3);border-radius:10px">
       <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${DEEP}">Activate your Certified AI Conscience</p>
