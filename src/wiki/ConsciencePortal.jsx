@@ -30,8 +30,9 @@ import {
   SOCIAL_LINKS,
 } from "../FoundationFooter.jsx";
 import PersonalisedSeal from "../PersonalisedSeal.jsx";
-import { computeAdoptionHash } from "../lib/adoptionHash.js";
+import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
+import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
 import {
   verifyAttestation,
   versionOf,
@@ -704,12 +705,7 @@ export default function ConsciencePortal() {
       // as the version this adoption was made under. Verifying against the
       // current constant instead would break every past row the first time the
       // covenant text is revised.
-      computeAdoptionHash({
-        name: match.name,
-        path: match.path,
-        date: match.date,
-        conscienceVersion: match.conscience_version,
-      })
+      recomputeRowHash(match)
         .then((hash) => {
           if (cancelled) return;
           setComputedHash(hash);
@@ -855,10 +851,12 @@ export default function ConsciencePortal() {
         </div>
       )}
 
-      {state === "verified" && record && (
+      {state === "verified" && record && (() => {
+        const d = adopterDisplay(record);
+        return (
         <>
           <p className="verify-headline">
-            This is {record.reference} on the public ledger — {record.name}, {longDate(record.date)}.
+            This is {record.reference} on the public ledger{d.kind === "name" ? ` — ${d.headline}` : ""}, {longDate(record.date)}.
           </p>
           <p className="verify-proof">
             The adoption hash recomputed in your browser matches the hash stored in
@@ -878,15 +876,19 @@ export default function ConsciencePortal() {
                 kind={markKind(record.path)}
                 mode="display"
                 orientation="vertical"
-                name={record.name}
+                name={d.headline}
                 date={longDate(record.date)}
                 reference={record.reference}
               />
             </div>
             <div className="verify-rows">
               <div className="verify-row">
-                <span className="verify-row-label">Adopter</span>
-                <span className="verify-row-value">{record.name}</span>
+                <span className="verify-row-label">{d.kind === "commitment" ? COMMITMENT_LABEL : "Adopter"}</span>
+                {d.kind === "commitment" ? (
+                  <code className="verify-row-value mono" style={{ wordBreak: "break-all" }}>{d.commitment}</code>
+                ) : (
+                  <span className="verify-row-value">{record.name}</span>
+                )}
               </div>
               <div className="verify-row">
                 <span className="verify-row-label">Path</span>
@@ -929,7 +931,8 @@ export default function ConsciencePortal() {
             )}
           </div>
         </>
-      )}
+        );
+      })()}
 
       {state === "attestation" && att && result && (
         <>

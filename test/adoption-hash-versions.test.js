@@ -283,11 +283,17 @@ test("minting uses the current constant; verification never does", () => {
   // createAdoptionIssue. Every verification path must take the anchor from the
   // record instead, or the bug returns at that call site.
   //
-  // The curator no longer hashes inline: it delegates to recomputeRowHash in
-  // src/lib/adoptionHash.js, which reads conscienceVersion from row.conscience_version.
-  // The chain is therefore curator → await recomputeRowHash(row) → row.conscience_version,
-  // and the curator itself never references the constant. Both links are pinned
-  // below — the curator's delegation, and the lib's use of the row's own anchor.
+  // No verifier hashes inline any more: the curator, the register (WikiLedger)
+  // and the verify page (ConsciencePortal) all delegate to recomputeRowHash in
+  // src/lib/adoptionHash.js, which reads conscienceVersion from
+  // row.conscience_version — the record's own anchor, never the constant. The
+  // chain is verifier → recomputeRowHash(row) → row.conscience_version. Each
+  // delegation is pinned below, together with the lib's use of the row's own
+  // anchor, and every verifier is checked NOT to verify against the constant.
+  // (The verify page still imports CONSCIENCE_SHA256, but only to DISPLAY a row's
+  // conscience version when the row omits it — not to verify — which is why the
+  // negative pattern below, keyed on "conscienceVersion: CONSCIENCE_SHA256", does
+  // not match that `record.conscience_version || CONSCIENCE_SHA256` display use.)
   const coreSrc = read("api", "_lib", "adoptionCore.js");
   assert.match(
     coreSrc,
@@ -296,8 +302,8 @@ test("minting uses the current constant; verification never does", () => {
   );
 
   const verifiers = [
-    ["src/wiki/ConsciencePortal.jsx", /conscienceVersion:\s*match\.conscience_version/],
-    ["src/wiki/WikiLedger.jsx", /conscienceVersion:\s*record\.conscience_version/],
+    ["src/wiki/ConsciencePortal.jsx", /recomputeRowHash\(match\)/],
+    ["src/wiki/WikiLedger.jsx", /recomputeRowHash\(record\)/],
     ["scripts/curate-ledger.mjs", /await recomputeRowHash\(/],
     ["src/lib/adoptionHash.js", /conscienceVersion:\s*row\.conscience_version/],
   ];

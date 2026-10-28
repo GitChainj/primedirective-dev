@@ -11,7 +11,8 @@
 
 import { useState, useEffect } from "react";
 import { NAV_ITEMS } from "./WikiLayout.jsx";
-import { computeAdoptionHash } from "../lib/adoptionHash.js";
+import { recomputeRowHash } from "../lib/adoptionHash.js";
+import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
 import {
   LICENCE_SHORT,
   FOUNDATION_NAME,
@@ -120,6 +121,16 @@ const css = `
   font-family:var(--mono); font-size:.82rem; font-weight:600; letter-spacing:.05em;
   color:var(--gold-light);
 }
+/* A commitment row carries no name — the salted commitment stands in, shown
+   beneath the reference headline. */
+.lg-commitment { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .6rem; margin:-.1rem 0 .1rem; }
+.lg-commitment-label {
+  font-family:var(--sans); font-size:.72rem; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:rgba(232,234,240,.5);
+}
+.lg-commitment-value {
+  font-family:var(--mono); font-size:.74rem; color:rgba(232,234,240,.6); word-break:break-all;
+}
 .lg-meta {
   display:flex; flex-wrap:wrap; gap:.3rem 1rem;
   font-size:.86rem; color:rgba(232,234,240,.6); margin-bottom:.7rem;
@@ -172,13 +183,21 @@ function Row({ record, verdict }) {
   const keyed = typeof record.adopter_did === "string" && record.adopter_did.length > 0;
   const custody = CUSTODY_LABELS[record.key_custody];
   const comprehension = COMPREHENSION_LABELS[record.comprehension];
+  const d = adopterDisplay(record);
 
   return (
     <li className="lg-row">
       <div className="lg-row-top">
-        <span className="lg-name">{record.name}</span>
-        <span className="lg-ref">{record.reference}</span>
+        <span className="lg-name">{d.headline}</span>
+        {d.kind === "name" && <span className="lg-ref">{record.reference}</span>}
       </div>
+
+      {d.kind === "commitment" && (
+        <div className="lg-commitment">
+          <span className="lg-commitment-label">{COMMITMENT_LABEL}</span>
+          <code className="lg-commitment-value">{d.commitment}</code>
+        </div>
+      )}
 
       <div className="lg-meta">
         <span>{PATH_LABELS[record.path] || record.path}</span>
@@ -253,14 +272,13 @@ export default function WikiLedger() {
     (async () => {
       for (const record of rows) {
         try {
-          const recomputed = await computeAdoptionHash({
-            name: record.name, path: record.path, date: record.date,
-            // The row's own anchor, not the current constant — "from the row's
-            // own public facts" includes which covenant version it was made
-            // under. A row missing it throws into the catch below and shows as
-            // an error, never as verified.
-            conscienceVersion: record.conscience_version,
-          });
+          // recomputeRowHash routes by the row's own hash_recipe and reads the
+          // row's own conscience_version — the covenant version it was made under,
+          // never the current constant. A legacy row verifies under the name
+          // recipe, a commitment row under the commitment recipe; a row missing
+          // its anchor throws into the catch below and shows as an error, never
+          // as verified.
+          const recomputed = await recomputeRowHash(record);
           if (cancelled) return;
           record.__recomputed = recomputed;
           const match = recomputed === String(record.hash).toLowerCase();
@@ -346,7 +364,9 @@ export default function WikiLedger() {
               The hash is the SHA-256 of{" "}
               <code>UPD-COVENANT-v1|name|path|date|conscience-hash</code>, which uses no secret
               key — so anyone can recompute it from the published register and check it without
-              trusting us. A verified record means the record has not been altered since it was
+              trusting us. Rows recorded as a salted commitment hash{" "}
+              <code>UPD-ADOPT-COMMIT-v1|adopter_commitment|path|date|conscience-hash</code>{" "}
+              instead — the commitment stands in for the name on this register. A verified record means the record has not been altered since it was
               made. It does not speak to the adopter's conduct since, and it is not a signature:
               signatures belong to attestations, which the Foundation has not yet begun issuing
               to adopters. To check one record in full, use{" "}
