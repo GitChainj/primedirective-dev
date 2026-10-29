@@ -41,7 +41,16 @@ async function loadRootPem(opts, f) {
   return res.text();
 }
 
-export async function discoverAttestation(domain, opts = {}) {
+// The discovery pipeline shared by discoverAttestation and verifyPeer: fetch the
+// well-known attestation, require a known schema, fetch + PIN the Foundation
+// root, and run verifyAttestation. Returns a FINISHED §9 result for every
+// terminal condition (not_found / incomplete / pin-mismatch), or, on a
+// recognised and root-pinned attestation, { doc, internal, passthrough } — where
+// passthrough is exactly the opts object the §9 emitter receives. The §9 result
+// is NOT emitted here, so a caller that also runs the live-key challenge can
+// append step 5 to `internal` before emitting. One definition, so discovery and
+// mutual verification can never disagree about "verified against the pinned root".
+async function fetchAndVerify(domain, opts = {}) {
   const subject = hostnameOf(domain);
   const f = opts.fetchImpl || fetch;
   const url = `https://${subject}${WELL_KNOWN}`;
@@ -72,8 +81,16 @@ export async function discoverAttestation(domain, opts = {}) {
       "the document does not declare a known ai-conscience v1 or v2 schema");
   }
 
-  // 3. Obtain the Foundation root and PIN it. A root whose fingerprint does not
-  //    match the published constant is not trusted.
+  // 3. Obtain the root and PIN it. A root whose fingerprint does not match the
+  //    expected one is not trusted.
+  //
+  //    opts.rootFingerprint is a bring-your-own-anchor / testability seam: it
+  //    DEFAULTS to the Foundation ROOT_FINGERPRINT, so production — which passes
+  //    none — is unchanged and still hard-pinned to the Foundation root. A caller
+  //    that supplies its own root (e.g. a federation, or a reference agent) must
+  //    also declare that root's expected fingerprint; a bare rootPem with no
+  //    declared fingerprint still falls through to the Foundation pin and fails.
+  //    Fail-closed either way: a mismatch is never verified against.
   let rootPem;
   try {
     rootPem = await loadRootPem(opts, f);
@@ -81,15 +98,16 @@ export async function discoverAttestation(domain, opts = {}) {
     return incomplete(subject, "Fetch Foundation root key",
       `could not fetch the Foundation root key — ${e.message}`);
   }
+  const expectedFp = opts.rootFingerprint || ROOT_FINGERPRINT;
   const fp = await fingerprintOf(rootPem);
-  if (fp !== ROOT_FINGERPRINT) {
+  if (fp !== expectedFp) {
     return incomplete(subject, "Root key matches pinned fingerprint",
-      `the fetched root key fingerprint ${fp} does not match the pinned Foundation root ${ROOT_FINGERPRINT}; verification was not run against an untrusted root`);
+      `the fetched root key fingerprint ${fp} does not match the pinned root ${expectedFp}; verification was not run against an untrusted root`);
   }
 
-  // 4. Verify against the pinned root, and emit the ACTP result.
+  // 4. Verify against the pinned root. The emitter runs in the caller.
   const internal = await verifyAttestation(doc, rootPem);
-  return toVerificationResult(internal, {
+  const passthrough = {
     subject,
     reference: doc.reference,
     adopter: doc.adopter,
@@ -98,7 +116,16 @@ export async function discoverAttestation(domain, opts = {}) {
     schema: doc.schema,
     key_custody: doc.key_custody,
     comprehension: doc.comprehension,
-  });
+  };
+  return { doc, internal, passthrough };
+}
+
+export async function discoverAttestation(domain, opts = {}) {
+  const r = await fetchAndVerify(domain, opts);
+  // An early terminal condition is already a finished §9 result; only the
+  // success shape carries a fetched doc. Return the former unchanged.
+  if (!r || !r.doc) return r;
+  return toVerificationResult(r.internal, r.passthrough);
 }
 
 // ── Decentralised live-key challenge (the fifth check) ──
@@ -153,4 +180,40 @@ export async function verifyChallengeResponse(attestation, response, challenge) 
   if (!Number.isFinite(age) || age < 0 || age > CHALLENGE_TTL_MS) return step(FAIL, "The challenge has expired; it is valid for five minutes.");
   const ok = await verifyWithDidKey(attestation.adopter_did, challenge.nonce, base64ToBytes(response.signature));
   return step(ok ? PASS : FAIL, ok ? undefined : "The signature does not match the key recorded on the attestation.");
+}
+
+// ── ACTP Level 2: mutual verification (§7) ──
+//
+// Discover and verify a peer's attestation AND, if a transport to the peer is
+// supplied, run the live-key challenge in one call — returning a single §9
+// result. This is the composed "check this peer" entry point: a reference agent
+// verifying another agent calls exactly this.
+//
+// opts:
+//   fetchImpl, rootPem  — as discoverAttestation (injected network / pinned root).
+//   requestSignature(challenge) → response | null  — the transport that asks the
+//     peer to sign the challenge nonce. Returning null means the peer DECLINED;
+//     a decline is information, not a failure, so step 5 is left to auto-SKIP.
+//
+// Honest to the v2 cap: a v2 attestation cannot reach "verified" while no
+// root-signed revocation list is published (step 3 stays INCOMPLETE), so a mutual
+// AI handshake is overall "incomplete" with step 5 PASS — never "verified". The
+// adopter_did challenged is read from the FETCHED document, never from the
+// response, so a peer cannot nominate the key it is checked against.
+export async function verifyPeer(domain, opts = {}) {
+  const r = await fetchAndVerify(domain, opts);
+  // An early terminal condition is already a finished §9 result — not_found, a
+  // fetch/parse/schema failure, or a root-pin mismatch. Nothing to challenge.
+  if (!r || !r.doc) return r;
+
+  if (opts.requestSignature && r.doc.adopter_did) {
+    const challenge = createChallenge();
+    const response = await opts.requestSignature(challenge);
+    if (response) {
+      r.internal.steps.push(await verifyChallengeResponse(r.doc, response, challenge));
+    }
+    // response == null → declined → leave step 5 to auto-SKIP in the emitter.
+  }
+
+  return toVerificationResult(r.internal, r.passthrough);
 }
