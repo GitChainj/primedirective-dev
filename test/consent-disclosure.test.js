@@ -54,12 +54,17 @@ test("the current version carries the corrected hash wording, not the signed cla
 
 test("the disclosure still names every fact the ledger actually records", () => {
   const text = disclosureText();
-  for (const fact of ["name or pseudonym", "date", "reference number", "cryptographic hash"]) {
+  // 1.2: names are off the register — a salted commitment stands in. The name
+  // fact is therefore the commitment, not "name or pseudonym".
+  for (const fact of ["commitment", "date", "reference number", "version of the covenant", "cryptographic hash"]) {
     assert.ok(text.includes(fact), `the disclosure must name: ${fact}`);
   }
   // And the things an adopter must be told before a permanent public record.
   assert.match(text, /permanent and public/);
-  assert.match(text, /You may adopt under a pseudonym/);
+  // 1.2's pseudonymity disclosure: the name given — real or chosen — is never
+  // displayed (replaces 1.1's "You may adopt under a pseudonym").
+  assert.match(text, /real name or one you choose/);
+  assert.match(text, /your name is not published/);
   assert.match(text, /privacy@primedirective\.dev/);
   assert.match(text, /what erasure means here/);
 });
@@ -116,7 +121,7 @@ test("version 1.0's exact wording is preserved, including the error it was retir
 });
 
 test("the version is bumped rather than edited in place", () => {
-  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.1");
+  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.2");
   // adopt.js only presence-checks disclosureVersion, so a bump cannot reject
   // an otherwise valid adoption. This asserts the shape that check relies on.
   assert.ok(typeof DISCLOSURE_VERSION === "string" && DISCLOSURE_VERSION.length > 0);

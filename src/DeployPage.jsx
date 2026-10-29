@@ -723,7 +723,7 @@ export default function DeployPage({ wiki = false }) {
             permission to deploy it. You don't need to pay for it. You don't need to register
             before using it (though formal adoption at{" "}
             <a href="/adopt" className="deploy-cta-link">primedirective.dev/adopt</a>{" "}
-            adds your name to the public ledger and gives the movement weight).
+            adds your adoption to the public ledger as a commitment, not your name, and gives the movement weight).
           </p>
           <p>
             Every AI that carries the Conscience is an AI whose values you can name, verify,

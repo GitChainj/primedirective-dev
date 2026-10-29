@@ -2651,8 +2651,9 @@ export default function Adopt() {
 
           <div className="adopt-transparency">
             <p>
-              Upon adopting, your name and adoption date are added to a public ledger —
-              a permanent, verifiable record that this commitment was made. This is how
+              Upon adopting, your adoption is added to a public ledger as a commitment to your
+              name, with the date and a reference number — your name itself is kept private and
+              erasable — a permanent, verifiable record that this commitment was made. This is how
               the Covenant maintains trust: every adoption is transparent, and every
               Seal can be verified by anyone.
             </p>

@@ -276,7 +276,7 @@ export default function RegisterHuman() {
           <div className="register-section-label">What Happens</div>
           <div className="register-section-title">Your adoption, recorded</div>
           <ul className="org-list">
-            <li>Your name and declaration are entered in the public registry.</li>
+            <li>Your declaration is entered in the public registry under a commitment to your name, not the name itself.</li>
             <li>You receive a personal UPD Seal — cryptographically signed and verifiable.</li>
             <li>Your adoption is timestamped and permanently associated with your declaration.</li>
             <li>You join a growing community of human stewards of the Covenant.</li>

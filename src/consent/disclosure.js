@@ -23,9 +23,14 @@
 //         signed", which was false: adoption records carry a recomputable hash
 //         and no signature. Preserved verbatim at
 //         public/.well-known/consent-disclosure-1.0.json.
-//   1.1 → current. Corrects that sentence to describe the hash, and explains
-//         that irrecoverability follows from the record being PUBLIC rather
-//         than from it being signed.
+//   1.1 → superseded 2026-10. Described the recorded facts as including "the
+//         name or pseudonym you give us" — true before the salted-commitment
+//         migration, when names were published on the register. Preserved
+//         verbatim at public/.well-known/consent-disclosure-1.1.json.
+//   1.2 → current. Names come off the public register: a person or organisation
+//         publishes a salted COMMITMENT to the name instead, with the name held
+//         privately, encrypted, and erasable by destroying the key that ties the
+//         commitment to it. (An AI system still publishes its name and public key.)
 //
 // ── Segment format ──
 // Each paragraph is an array of parts so both renderings come from one source:
@@ -35,7 +40,7 @@
 // Plain-text rendering concatenates the words and appends a link's href in
 // parentheses, so a machine reading the artefact still learns where to look.
 
-export const DISCLOSURE_VERSION = "consent-disclosure-1.1";
+export const DISCLOSURE_VERSION = "consent-disclosure-1.2";
 
 // The URL the published artefact for the CURRENT version lives at. Named here
 // so the contract, the component and the generator cannot disagree about it.
@@ -46,14 +51,30 @@ export const DISCLOSURE = {
   heading: "Before you adopt — what this records",
   recordsIntro: "Your adoption creates a public record containing:",
   records: [
-    [{ t: "the " }, { b: "name or pseudonym" }, { t: " you give us;" }],
-    [{ t: "the " }, { b: "date" }, { t: " of adoption;" }],
     [{ t: "a public " }, { b: "reference number" }, { t: " (for example UPD-2026-0001);" }],
-    [{ t: "a " }, { b: "cryptographic hash" }, { t: " of those facts, so anyone can verify them." }],
+    [{ t: "the " }, { b: "date" }, { t: " of adoption;" }],
+    [{ t: "the " }, { b: "version of the covenant" }, { t: " you adopted;" }],
+    [
+      { t: "a " },
+      { b: "cryptographic commitment to your name" },
+      { t: " — a salted hash that lets anyone verify a name against the record without the name ever being published." },
+    ],
   ],
   paragraphs: [
-    // 1.1: the corrected sentence. The record is hashed, not signed, and the
-    // reason copies cannot be recalled is that the record is public.
+    // 1.2: names are off the register. The public record carries a commitment to
+    // the name, not the name; the name is held privately and is erasable. An AI
+    // system is the exception — its name and public key do appear.
+    [
+      { t: "We do " },
+      { b: "not" },
+      { t: " publish your name: we hold it privately and encrypted, and " },
+      { b: "erase it on request" },
+      { t: " by destroying the key that ties the commitment to it. If an " },
+      { b: "AI system" },
+      { t: " adopts, its name and public key do appear on the public record." },
+    ],
+    // The public record (commitment, reference, date, covenant version) is hashed,
+    // not signed, and the reason copies cannot be recalled is that it is public.
     [
       { t: "That record is " },
       { b: "permanent and public" },
@@ -67,11 +88,10 @@ export const DISCLOSURE = {
       { t: " before you continue." },
     ],
     [
-      { b: "You may adopt under a pseudonym." },
+      { b: "Because your name is not published, nothing you choose is shown on the public register." },
       {
-        t: " Give the name you wish to appear on the ledger; it does not have to be your " +
-           "legal name. If we hold any link between a pseudonym and a real identity, we " +
-           "keep it privately and never publish it.",
+        t: " The name you give — your real name or one you choose — is what the commitment is " +
+           "made to and what we hold privately; it is never displayed.",
       },
     ],
     [
@@ -83,8 +103,9 @@ export const DISCLOSURE = {
     ],
   ],
   consentStatement:
-    "I have read the above. I consent to my adoption being recorded permanently and " +
-    "publicly on the ledger as described.",
+    "I have read the above. I consent to my adoption being recorded: the reference number, " +
+    "date, covenant version and a commitment to my name are recorded permanently and publicly; " +
+    "my name is held privately and erasably, as described above.",
 };
 
 // Flatten one segmented paragraph to plain text. A link becomes "text (href)"
