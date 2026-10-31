@@ -2254,7 +2254,9 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
         setPopError(json.error || `Couldn’t get a challenge (status ${res.status}).`);
         return;
       }
-      update("challenge", json);
+      // A fresh challenge carries a new nonce, so any signature already pasted is
+      // now stale (it was bound to the old nonce) — clear it with the new challenge.
+      setData((prev) => ({ ...prev, challenge: json, signature: "" }));
       setPopState("ready");
     } catch {
       setPopState("error");
@@ -2399,6 +2401,18 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
                 onFocus={(e) => e.target.select()}
                 aria-label="Challenge nonce to sign"
               />
+              <span className="adopt-form-hint">
+                This challenge is valid for about 5 minutes. If signing takes longer, get a fresh one.
+              </span>
+              <button
+                type="button"
+                className="adopt-error-retry"
+                style={{ alignSelf: "flex-start" }}
+                onClick={getChallenge}
+                disabled={popState === "loading"}
+              >
+                {popState === "loading" ? "Requesting…" : "Get a fresh challenge"}
+              </button>
               <span className="adopt-form-hint">
                 Sign the exact nonce string above (its UTF-8 bytes) with the Ed25519 private key
                 for your did:key, off this page, then paste the raw signature below,
