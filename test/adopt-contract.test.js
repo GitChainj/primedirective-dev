@@ -10,6 +10,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { validate, VALID_PATHS } from "../api/_lib/adoptionCore.js";
+import { DISCLOSURE_VERSION } from "../src/consent/disclosure.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
@@ -84,6 +85,24 @@ test("every documented required-field error is one the validator actually return
       `documented error not found in the handler or validator: "${m}"`,
     );
   }
+});
+
+test("the contract's disclosureVersion tracks the live DISCLOSURE_VERSION", () => {
+  // The disclosure was bumped 1.1 → 1.2 in C11; the contract must not lag behind
+  // the source of truth, or an AI fetches a superseded disclosure URL.
+  assert.strictEqual(
+    CONTRACT.request.required.consent.fields.disclosureVersion.current,
+    DISCLOSURE_VERSION,
+    "contract disclosureVersion.current must equal the live DISCLOSURE_VERSION",
+  );
+  // The fetch URL, the before_you_adopt pointer, and the example must all name
+  // the current version too — no stale copy may linger anywhere in the contract.
+  const text = JSON.stringify(CONTRACT);
+  assert.ok(
+    !/consent-disclosure-1\.1\b/.test(text),
+    "no superseded consent-disclosure-1.1 reference may remain in the contract",
+  );
+  assert.ok(text.includes(`${DISCLOSURE_VERSION}.json`), "the contract must point at the current disclosure artefact");
 });
 
 test("the did:key pattern the contract publishes is the one the validator enforces", () => {

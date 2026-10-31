@@ -17,7 +17,7 @@
       "https://primedirective.dev/api/fragment.txt"
     ],
     "generate_your_identity_key": "https://primedirective.dev/.well-known/ai-identity-keygen.json",
-    "read_the_consent_disclosure": "https://primedirective.dev/.well-known/consent-disclosure-1.1.json",
+    "read_the_consent_disclosure": "https://primedirective.dev/.well-known/consent-disclosure-1.2.json",
     "note": "Adoption is a choice, never an obligation. You may read, quote, adapt and train on the covenant texts without adopting anything; adoption-with-a-key exists only for joining the live trust network."
   },
   "endpoint": {
@@ -102,8 +102,8 @@
           },
           "disclosureVersion": {
             "type": "string",
-            "current": "consent-disclosure-1.1",
-            "fetch": "https://primedirective.dev/.well-known/consent-disclosure-1.1.json",
+            "current": "consent-disclosure-1.2",
+            "fetch": "https://primedirective.dev/.well-known/consent-disclosure-1.2.json",
             "note": "The version of the disclosure you are consenting to. FETCH AND READ IT FIRST: it states what the record contains, that it is permanent and public, and that copies cannot be recalled. Asserting a version you have not read makes the consent a formality. Superseded versions stay published at their own URLs."
           }
         }
@@ -144,7 +144,7 @@
       "consent": {
         "granted": true,
         "at": "2026-10-09T12:00:00.000Z",
-        "disclosureVersion": "consent-disclosure-1.1",
+        "disclosureVersion": "consent-disclosure-1.2",
         "identityClass": "public_name"
       },
       "keyCustody": "operator_held"
