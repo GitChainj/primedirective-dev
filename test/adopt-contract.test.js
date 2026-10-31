@@ -147,10 +147,12 @@ test("the contract points only at artefacts that exist", () => {
   const urls = JSON.stringify(CONTRACT).match(/https:\/\/primedirective\.dev\/[^"]+/g) || [];
   const local = urls
     .map((u) => u.replace("https://primedirective.dev/", ""))
+    .map((p) => p.split("?")[0]) // drop query strings, e.g. adopt-challenge?did={…}
     .filter((p) => p.startsWith(".well-known/") || p.startsWith("api/"));
+  // Serverless functions, not published static files — exempt from the existence check.
+  const FUNCTIONS = new Set(["api/adopt", "api/adopt-challenge"]);
   for (const p of new Set(local)) {
-    // api/adopt is a function, not a file; everything else is published static.
-    if (p === "api/adopt") continue;
+    if (FUNCTIONS.has(p)) continue;
     assert.ok(
       fs.existsSync(path.join(REPO, "public", p)),
       `the contract references public/${p}, which does not exist`,
@@ -176,14 +178,19 @@ test("every ai-system validator error the handler can emit is documented", () =>
   // by probing it — never retyping the list — and require each to appear in the
   // contract, so a new required field cannot slip in undocumented.
   const did = "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ";
+  // R5: validate() also presence-checks proof-of-possession (challenge + signature)
+  // on the ai-system path. Dummy values let the control bodies validate clean; the
+  // deletion probe below then surfaces the two new required-field errors, which the
+  // contract documents.
+  const pop = { challenge: { nonce: "x" }, signature: "x" };
   const complete = {
     independent: {
       aiName: "Example Agent", platform: "OpenAI gpt-4o", adopterDid: did,
-      submissionType: "independent", briefStatement: "why I adopt",
+      submissionType: "independent", briefStatement: "why I adopt", ...pop,
     },
     steward: {
       aiName: "Example Agent", platform: "OpenAI gpt-4o", adopterDid: did,
-      submissionType: "steward", stewardName: "A Steward", stewardEmail: "steward@example.org",
+      submissionType: "steward", stewardName: "A Steward", stewardEmail: "steward@example.org", ...pop,
     },
   };
 

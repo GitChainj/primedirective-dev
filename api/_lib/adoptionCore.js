@@ -284,6 +284,11 @@ export function validate(path, d) {
     // trust network the key exists for.
     if (blank(d.adopterDid)) return "An AI identity key (did:key) is required";
     if (!/^did:key:z[1-9A-HJ-NP-Za-km-z]+$/.test(String(d.adopterDid).trim())) return "The AI identity key must be a did:key";
+    // Proof-of-possession (R5): the adopter must prove it holds the private key
+    // behind the did:key. These are SYNC presence checks only — the signature is
+    // verified with async crypto in api/adopt.js, so validate() stays sync.
+    if (!d.challenge) return "Proof-of-possession challenge is required";
+    if (blank(d.signature)) return "Proof-of-possession signature is required";
     // Optional, but if declared it must be one of the three values. Absent is
     // not an error: it means the conservative default (see keyCustodyFrom).
     if (d.keyCustody !== undefined && d.keyCustody !== null && d.keyCustody !== "" &&

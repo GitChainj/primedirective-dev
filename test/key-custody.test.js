@@ -29,6 +29,11 @@ const base = {
   adopterDid: "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
   submissionType: "independent",
   briefStatement: "Why I adopt, in my own words.",
+  // R5: validate() presence-checks proof-of-possession on the ai-system path
+  // (the signature's crypto is verified in adopt.js, not validate). Dummy values
+  // are enough to pass the sync presence check these custody tests exercise.
+  challenge: { nonce: "x" },
+  signature: "x",
 };
 
 test("custody is NOT inferred from submissionType", () => {

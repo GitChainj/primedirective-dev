@@ -21,6 +21,7 @@ import { sendConfirmationEmail, sendConsentRecordEmail, sendAttestationRecordEma
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
 import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
+import { verifyAdoptionPossession } from "./adopt-challenge.js";
 
 // ── Rate limiting ──
 //
@@ -89,8 +90,22 @@ export default async function handler(req, res) {
   // two-step flow, confirming later never changes the recorded adoption date.
   const adoptionDate = new Date().toISOString().slice(0, 10); // YYYY-MM-DD (UTC)
 
-  // ── AI self-adoption: create the ledger issue now (unchanged behaviour) ──
+  // ── AI self-adoption: create the ledger issue now ──
   if (path === "ai-system") {
+    // Proof-of-possession (R5): the adopter must prove it controls the private
+    // key behind its did:key before any public record exists. validate() already
+    // presence-checked challenge + signature; this is the async crypto gate.
+    // Fail closed — a failed or unconfigured proof records nothing.
+    const pop = await verifyAdoptionPossession({
+      challenge: data.challenge, signature: data.signature, did: data.adopterDid,
+    });
+    if (!pop.ok) {
+      if (pop.reason === "not_configured") {
+        return res.status(503).json({ error: "Proof-of-possession is not configured." });
+      }
+      return res.status(400).json({ error: "Proof of key possession failed.", reason: pop.reason });
+    }
+
     try {
       const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
       const { issue, reference, hash, date } = await createAdoptionIssue(octokit, {

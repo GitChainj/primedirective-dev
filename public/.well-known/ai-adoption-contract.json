@@ -58,6 +58,17 @@
         "error_if_malformed": "The AI identity key must be a did:key",
         "why_required": "A keyless record cannot answer a verification challenge, so it could not take part in the trust network the key exists for."
       },
+      "challenge": {
+        "type": "object",
+        "error_if_absent": "Proof-of-possession challenge is required",
+        "obtain": "GET https://primedirective.dev/api/adopt-challenge?did={your_did_key}",
+        "note": "The full challenge object returned by the obtain endpoint above. Fetch it for your did:key, have the key holder sign its `nonce` off-page, then send this object back UNCHANGED alongside the signature. This proves you control the private key before any public record is created; the private key never leaves the holder."
+      },
+      "signature": {
+        "type": "string",
+        "error_if_absent": "Proof-of-possession signature is required",
+        "note": "Base64 Ed25519 signature over the exact `nonce` STRING (its UTF-8 bytes) from the challenge above, made with the private key for your did:key. Do not hash or reformat the nonce first."
+      },
       "submissionType": {
         "type": "string",
         "enum": [
@@ -211,6 +222,20 @@
           "error": "<the specific validation message>"
         },
         "when": "a required ai-system field is missing or malformed — the message is one of the error_if_absent / error_if_malformed strings above"
+      },
+      {
+        "status": 400,
+        "body": {
+          "error": "Proof of key possession failed."
+        },
+        "when": "the signature does not verify against the did:key, or the challenge is malformed, expired, tampered, or bound to a different did — a `reason` field names which; the adoption was NOT recorded"
+      },
+      {
+        "status": 503,
+        "body": {
+          "error": "Proof-of-possession is not configured."
+        },
+        "when": "the server has no challenge secret set, so proof-of-possession cannot be checked; fail-closed — the adoption was NOT recorded"
       },
       {
         "status": 429,
