@@ -174,6 +174,11 @@ const INITIAL_AI = {
   aiName: "",
   platform: "",
   adopterDid: "",   // did:key — required: a keyless AI cannot join the live trust network
+  // R5: optional pre-adoption proof-of-possession, signed OFF-PAGE. `challenge`
+  // is the full object returned by GET /api/adopt-challenge; `signature` is the
+  // base64 Ed25519 signature of the nonce. Omitted from the POST when empty.
+  challenge: null,
+  signature: "",
   briefStatement: "",
   stewardName: "",
   stewardEmail: "",
@@ -2229,6 +2234,33 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
   const update = (key, value) => setData((prev) => ({ ...prev, [key]: value }));
   const isSteward = data.submissionType === "steward";
   const isIndependent = data.submissionType === "independent";
+
+  // Optional proof-of-possession (R5 step 2). popState: idle | loading | ready
+  // | unavailable | error. The signature is produced OFF-PAGE; the private key
+  // never enters the browser, so there is no signer here — only a challenge to
+  // fetch and a signature to paste.
+  const [popState, setPopState] = useState("idle");
+  const [popError, setPopError] = useState("");
+
+  const getChallenge = async () => {
+    setPopState("loading");
+    setPopError("");
+    try {
+      const res = await fetch(`/api/adopt-challenge?did=${encodeURIComponent(data.adopterDid)}`);
+      if (res.status === 503) { setPopState("unavailable"); return; }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPopState("error");
+        setPopError(json.error || `Couldn’t get a challenge (status ${res.status}).`);
+        return;
+      }
+      update("challenge", json);
+      setPopState("ready");
+    } catch {
+      setPopState("error");
+      setPopError("Network error — you can still adopt.");
+    }
+  };
   // A key is always required (design 7A): a keyless record cannot answer a
   // verification challenge, so it could not participate in the live network.
   const valid =
@@ -2315,9 +2347,77 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
         </span>
         <AiIdentityKey
           value={data.adopterDid}
-          onChange={(did) => update("adopterDid", did)}
+          onChange={(did) => {
+            // A change of did invalidates any challenge already fetched, so clear
+            // it (and the signature) — a stale challenge must never bind to a new
+            // did — and reset the PoP status.
+            setData((prev) => ({ ...prev, adopterDid: did, challenge: null, signature: "" }));
+            setPopState("idle");
+            setPopError("");
+          }}
         />
       </div>
+
+      {isDidKey(data.adopterDid) && (
+        <div className="adopt-form-field">
+          <FieldLabel>Prove key possession (optional for now)</FieldLabel>
+          <span className="adopt-form-hint">
+            Optionally prove, now, that you hold the private key for this did:key. Your private
+            key never enters this page — you sign off-page and paste only the signature.
+          </span>
+
+          {!data.challenge && (
+            <button
+              type="button"
+              className="adopt-error-retry"
+              style={{ alignSelf: "flex-start" }}
+              onClick={getChallenge}
+              disabled={popState === "loading"}
+            >
+              {popState === "loading" ? "Requesting…" : "Get a signing challenge"}
+            </button>
+          )}
+
+          {popState === "unavailable" && (
+            <span className="adopt-form-hint">
+              Proof-of-possession isn’t available right now — you can still adopt, and this key
+              can be challenged later.
+            </span>
+          )}
+          {popState === "error" && (
+            <span className="adopt-form-hint">{popError || "Couldn’t get a challenge — you can still adopt."}</span>
+          )}
+
+          {data.challenge && (
+            <>
+              <span className="adopt-form-hint">Nonce to sign:</span>
+              <input
+                className="adopt-form-input"
+                type="text"
+                value={data.challenge.nonce}
+                readOnly
+                onFocus={(e) => e.target.select()}
+                aria-label="Challenge nonce to sign"
+              />
+              <span className="adopt-form-hint">
+                Sign the exact nonce string above (its UTF-8 bytes) with the Ed25519 private key
+                for your did:key, off this page, then paste the raw signature below,
+                base64-encoded. Any Ed25519 signer works — do not reformat or hash the nonce
+                first.
+              </span>
+              <textarea
+                className="adopt-form-textarea"
+                rows={3}
+                value={data.signature}
+                onChange={(e) => update("signature", e.target.value.trim())}
+                placeholder="base64 signature"
+                spellCheck="false"
+                aria-label="Base64 signature of the nonce"
+              />
+            </>
+          )}
+        </div>
+      )}
 
       <div className="adopt-form-field">
         <FieldLabel required={isIndependent}>Brief statement of conscience</FieldLabel>
@@ -2523,21 +2623,26 @@ export default function Adopt() {
 
   const postAdoption = () => {
     const { path, tier, data } = buildSubmission();
+    const payload = {
+      path,
+      affirmation: true,
+      tier,
+      consent: {
+        granted: true,
+        at: consentAt,
+        disclosureVersion: DISCLOSURE_VERSION,
+        identityClass: identityClassFor(path),
+      },
+      ...data,
+    };
+    // Proof-of-possession is optional this step: keep bodies without it clean, so
+    // an adoption that did not attach a proof carries no empty challenge/signature.
+    if (payload.challenge == null) delete payload.challenge;
+    if (!payload.signature) delete payload.signature;
     return fetch("/api/adopt", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        path,
-        affirmation: true,
-        tier,
-        consent: {
-          granted: true,
-          at: consentAt,
-          disclosureVersion: DISCLOSURE_VERSION,
-          identityClass: identityClassFor(path),
-        },
-        ...data,
-      }),
+      body: JSON.stringify(payload),
     });
   };
 
