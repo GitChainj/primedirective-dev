@@ -188,9 +188,15 @@ export function parseIssue(issue) {
       hash,
       hash_recipe,
       conscience_version,
-      adopter_did: null,
-      key_custody: null,
-      comprehension: null,
+      // NON-HASHED and optional. A person / organisation commitment issue carries
+      // no DID, so these stay null for it (field() returns null when absent). An
+      // ai-system that serves a single individual (R6a) takes the commitment route
+      // too, but KEEPS its identity key — so parse the same identity lines here as
+      // in the legacy branch, or the erased AI would silently lose its did:key on
+      // curation and become unchallengeable.
+      adopter_did: field(body, /\*\*Adopter DID:\*\*\s*(did:key:z[1-9A-HJ-NP-Za-km-z]+)/),
+      key_custody: field(body, /\*\*Key custody:\*\*\s*(operator_held|self_generated|enclave_attested)/),
+      comprehension: field(body, /\*\*Comprehension:\*\*\s*(asserted|demonstrated)/),
     };
   } else {
     row = {

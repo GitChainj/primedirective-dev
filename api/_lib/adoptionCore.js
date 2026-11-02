@@ -227,6 +227,17 @@ function buildOrgBody(d) {
 
 function buildAIBody(d) {
   const independent = d.submissionType === "independent";
+  // R6a: an AI serving a single individual takes the erasable route — its name is
+  // published as a salted commitment, never in cleartext here, matching how the
+  // person/org bodies withhold their name. The CATEGORY itself ("serves a single
+  // individual") is deliberately NOT stated on this public record: the issue is a
+  // public GitHub issue, so naming the category would disclose that an individual
+  // is served. It stays inferable from the record shape (commitment recipe + DID)
+  // and from the salt-store entry that only an erasable adoption has.
+  const singleIndividual = d.servesSingleIndividual === true;
+  const nameLine = singleIndividual
+    ? `**Name:** Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`
+    : `**Name:** ${line(d.aiName)}`;
   return [
     `### Submission Type`,
     independent
@@ -234,7 +245,7 @@ function buildAIBody(d) {
       : `**Human-stewarded adoption** — a human steward is registering this AI system on its behalf.`,
     ``,
     `### AI System`,
-    `**Name:** ${line(d.aiName)}`,
+    nameLine,
     `**Platform / Origin:** ${line(d.platform)}`,
     `**Identity key (did:key):** ${line(d.adopterDid)}`,
     ``,
@@ -392,20 +403,27 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate },
   const adoptionYear = adoptionDate.slice(0, 4);
   const adopterName = displayName(path, data);
   const isAiSystem = path === "ai-system";
+  // R6a (Sana B-3): an AI that serves a single individual takes the ERASABLE
+  // route — crypto-erasure parity with the person path. It still keeps its
+  // did:key, so the record is a HYBRID: salted commitment in the hashed slot,
+  // AND the public identity key below.
+  const singleIndividual = isAiSystem && data.servesSingleIndividual === true;
 
   // THE MINTING SITE: a new adoption is made against the covenant text as it
   // stands today, so this is the one place the constant is passed explicitly.
   // The value is recorded on the row as conscience_version, and every later
   // verification uses that recorded value rather than this constant.
   //
-  // ai-system keeps the legacy name-based hash — its identity is a public key,
-  // so its name is not sensitive. Every other path hashes over a salted
-  // commitment (recipe UPD-ADOPT-COMMIT-v1) so the cleartext name never enters
-  // the record.
+  // An ai-system adoption keeps the legacy name-based hash — its identity is a
+  // public key, so its name is not sensitive — UNLESS it serves a single
+  // individual, in which case it joins every non-AI path in hashing over a
+  // salted commitment (recipe UPD-ADOPT-COMMIT-v1) so the cleartext name never
+  // enters the record and can be erased by destroying the salt.
+  const useCommitment = !isAiSystem || singleIndividual;
   let adopterCommitment;
   let saltHex;
   let adoptionHash;
-  if (isAiSystem) {
+  if (!useCommitment) {
     adoptionHash = computeAdoptionHash({
       name: adopterName, path, date: adoptionDate, conscienceVersion: CONSCIENCE_SHA256,
     });
@@ -440,7 +458,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate },
   // BEFORE any public record exists. If the store is unreachable, nothing is
   // published — the caller turns this into a try-again response. Never a
   // cleartext fallback.
-  if (!isAiSystem) {
+  if (useCommitment) {
     const stored = await saltStore.put({ reference, name: adopterName, saltHex });
     if (!stored.ok) throw new SaltStoreUnavailableError(stored);
   }
@@ -460,37 +478,41 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate },
     `**Seal revocation.** If an AI system adopted under this Covenant is found to act against it, the associated Seal may be revoked.`,
   ];
 
-  // The Verification block the ledger curator parses. ai-system is unchanged; a
-  // non-AI block publishes the salted commitment and its recipes in place of the
-  // name. These exact labels are the curator's parse contract.
-  const verification = isAiSystem
+  // The Verification block the ledger curator parses. These exact labels are the
+  // curator's parse contract. Composed from independent parts so all THREE shapes
+  // share one definition and the two pre-R6a shapes are emitted byte-for-byte:
+  //   legacy ai-system  → name hash + the AI identity lines
+  //   person/org        → salted commitment + recipes (no identity lines)
+  //   single-individual AI (R6a) → salted commitment + recipes AND the identity
+  //                                lines, so it is erasable yet still challengeable
+  const hashIdentityLines = useCommitment
     ? [
-        `## Verification`,
-        `- **Reference:** ${reference}`,
-        `- **Adoption date:** ${adoptionDate}`,
-        `- **Path:** ${path}`,
-        `- **Adoption hash (SHA-256):** \`${adoptionHash}\``,
-        `- **Conscience version (SHA-256):** \`${CONSCIENCE_SHA256}\``,
-        // AI identity facts, public by nature (a public key and a disclosure of
-        // who holds it); none is hashed.
-        ...(data.adopterDid
-          ? [
-              `- **Adopter DID:** ${data.adopterDid}`,
-              `- **Key custody:** ${keyCustodyFrom(data)}`,
-              `- **Comprehension:** ${COMPREHENSION_V1}`,
-            ]
-          : []),
-      ]
-    : [
-        `## Verification`,
-        `- **Reference:** ${reference}`,
-        `- **Adoption date:** ${adoptionDate}`,
-        `- **Path:** ${path}`,
         `- **Adopter commitment:** ${adopterCommitment}`,
         `- **Commitment recipe:** UPD-ADOPTER-v1`,
         `- **Hash recipe:** ${COMMITMENT_RECIPE}`,
         `- **Adoption hash:** ${adoptionHash}`,
+      ]
+    : [
+        `- **Adoption hash (SHA-256):** \`${adoptionHash}\``,
+      ];
+  // AI identity facts, public by nature (a public key and a disclosure of who
+  // holds it); none is hashed. Present for every ai-system path, including the
+  // single-individual route — the AI keeps its key even when its name is erasable.
+  const aiIdentityLines = (isAiSystem && data.adopterDid)
+    ? [
+        `- **Adopter DID:** ${data.adopterDid}`,
+        `- **Key custody:** ${keyCustodyFrom(data)}`,
+        `- **Comprehension:** ${COMPREHENSION_V1}`,
+      ]
+    : [];
+  const verification = [
+        `## Verification`,
+        `- **Reference:** ${reference}`,
+        `- **Adoption date:** ${adoptionDate}`,
+        `- **Path:** ${path}`,
+        ...hashIdentityLines,
         `- **Conscience version (SHA-256):** \`${CONSCIENCE_SHA256}\``,
+        ...aiIdentityLines,
       ];
 
   const issueBody = [
@@ -511,14 +533,20 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate },
   const { data: issue } = await octokit.issues.create({
     owner: REPO_OWNER,
     repo: REPO_NAME,
-    title: isAiSystem ? `Adoption (${path}): ${adopterName}` : `Adoption (${path}): ${reference}`,
+    // The title carries the name ONLY when the name is public (legacy ai-system).
+    // Every commitment route — person, organisation, and the single-individual AI
+    // (R6a) — uses the reference, so an erasable name never appears in the title.
+    title: useCommitment ? `Adoption (${path}): ${reference}` : `Adoption (${path}): ${adopterName}`,
     body: issueBody,
     labels,
     assignees: ["GitChainj"],
   });
 
   const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, reused: false };
-  if (!isAiSystem) {
+  // Every commitment route returns its salt + commitment so the adopter can save
+  // the salt (it is what erasure destroys) — person, organisation, AND the
+  // single-individual AI (R6a). A legacy ai-system has none.
+  if (useCommitment) {
     result.adopterCommitment = adopterCommitment;
     result.saltHex = saltHex;
     result.hashRecipe = COMMITMENT_RECIPE;

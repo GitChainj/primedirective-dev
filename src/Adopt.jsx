@@ -179,6 +179,10 @@ const INITIAL_AI = {
   // base64 Ed25519 signature of the nonce. Omitted from the POST when empty.
   challenge: null,
   signature: "",
+  // R6a (Sana B-3): an AI serving a single individual takes the ERASABLE route —
+  // its name is published as a salted commitment (crypto-erasure parity with the
+  // person path), while it keeps its did:key. Optional boolean, default No.
+  servesSingleIndividual: false,
   briefStatement: "",
   stewardName: "",
   stewardEmail: "",
@@ -2432,6 +2436,19 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
           )}
         </div>
       )}
+
+      <label className="adopt-form-toggle">
+        <input
+          type="checkbox"
+          checked={data.servesSingleIndividual}
+          onChange={(e) => update("servesSingleIndividual", e.target.checked)}
+        />
+        <span className="adopt-form-toggle-text">
+          Does this AI serve a single individual?
+          <em>If yes, its name is recorded as a salted commitment on the erasable route — the same
+          crypto-erasure a person gets — so it can be erased on request. The AI keeps its identity key.</em>
+        </span>
+      </label>
 
       <div className="adopt-form-field">
         <FieldLabel required={isIndependent}>Brief statement of conscience</FieldLabel>

@@ -35,7 +35,7 @@ async function commitmentIssue(over = {}) {
   const hash_recipe = over.hash_recipe ?? COMMITMENT_RECIPE;
   const conscience_version = over.conscience_version ?? CONSCIENCE_SHA256;
   const hash = over.hash ?? await recomputeRowHash({ adopter_commitment, path, date: DATE, conscience_version, hash_recipe });
-  const body = [
+  const lines = [
     `**Reference:** ${reference}`,
     `**Adoption date:** ${DATE}`,
     `**Path:** ${path}`,
@@ -44,8 +44,15 @@ async function commitmentIssue(over = {}) {
     `**Hash recipe:** ${hash_recipe}`,
     `**Adoption hash:** ${hash}`,
     `**Conscience version (SHA-256):** \`${conscience_version}\``,
-  ].join("\n");
-  return { number: 101, title: `Adoption (${path}): ${reference}`, body, hash };
+  ];
+  // R6a: a single-individual ai-system commitment issue is the hybrid — commitment
+  // shape PLUS the identity lines. Appended only when a DID is given.
+  if (over.adopterDid) {
+    lines.push(`**Adopter DID:** ${over.adopterDid}`);
+    lines.push(`**Key custody:** ${over.keyCustody ?? "self_generated"}`);
+    lines.push(`**Comprehension:** ${over.comprehension ?? "asserted"}`);
+  }
+  return { number: 101, title: `Adoption (${path}): ${reference}`, body: lines.join("\n"), hash };
 }
 
 // A legacy / AI-shaped issue: the name lives in the title, the hash carries the
@@ -164,3 +171,21 @@ test("(f) every live row in public/api/adoptions.json verifies through verifySee
 test("(g) drift set includes adopter_commitment + hash_recipe", {
   skip: "stableKeys is local to main() and not exported — not drivable from a unit test; covered by the Step 2 diff",
 }, () => {});
+
+test("(h) R6a hybrid: a single-individual AI commitment issue keeps its DID through curation", async () => {
+  const did = "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ";
+  const issue = await commitmentIssue({ reference: "UPD-2026-0108", path: "ai-system", adopterDid: did, keyCustody: "self_generated" });
+  const row = parseIssue(issue);
+  assert.ok(row, "the hybrid issue must parse");
+  // Commitment identity, not a name — the erasable half.
+  assert.strictEqual(row.name, null, "a commitment row carries no name");
+  assert.strictEqual(row.adopter_commitment, COMMITMENT);
+  assert.strictEqual(row.hash_recipe, COMMITMENT_RECIPE);
+  // The identity key survives the commitment branch (the crux of the hybrid) — a
+  // pre-R6a curator nulled these, leaving the AI unchallengeable.
+  assert.strictEqual(row.adopter_did, did, "the DID must be parsed in the commitment branch");
+  assert.strictEqual(row.key_custody, "self_generated");
+  assert.strictEqual(row.comprehension, "asserted");
+  // And it still verifies through the recipe selector (commitment recipe).
+  assert.strictEqual(await recomputeRowHash(row), row.hash, "the hybrid row verifies through the selector");
+});

@@ -146,6 +146,50 @@ test("(e) ai-system: no salt-store call; name kept; no commitment line; no salt 
   assert.strictEqual(result.adopterCommitment, undefined);
 });
 
+test("(e2) ai-system serving a single individual: ERASABLE hybrid — commitment + salt, name withheld, DID kept", async () => {
+  const order = [];
+  let putArgs = null;
+  const saltStore = { put: async (a) => { order.push("put"); putArgs = a; return { ok: true, status: 201 }; } };
+  const octokit = fakeOctokit({ order });
+  const did = "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ";
+  const data = {
+    aiName: "Companion Agent",
+    platform: "OpenAI gpt-4o",
+    adopterDid: did,
+    submissionType: "independent",
+    briefStatement: "Why this AI adopts.",
+    servesSingleIndividual: true,
+  };
+  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: DATE }, { saltStore });
+  const issue = octokit.created[0];
+
+  // Erasable route: the salt is stored before publication, exactly like a person.
+  assert.deepStrictEqual(order, ["put", "create"], "the salt must be stored before the issue is created");
+  assert.strictEqual(putArgs.name, "Companion Agent", "the cleartext name goes only to the salt store");
+  assert.match(putArgs.saltHex, /^[0-9a-f]{32}$/);
+
+  // The cleartext name appears nowhere public — not the title, not the body.
+  assert.ok(issue.title.includes(result.reference), "title carries the reference");
+  assert.ok(!issue.title.includes("Companion Agent"), "title must not carry the AI's name");
+  assert.ok(!issue.body.includes("Companion Agent"), "body must not carry the AI's name in cleartext");
+  assert.match(issue.body, /\*\*Name:\*\* Published as a salted commitment/, "the Name line is the commitment note, not the name");
+
+  // The commitment shape is published, AND the identity key is kept (the hybrid).
+  assert.match(issue.body, /\*\*Adopter commitment:\*\* sha256-salted:[0-9a-f]{64}/);
+  assert.match(issue.body, /\*\*Hash recipe:\*\* UPD-ADOPT-COMMIT-v1/);
+  assert.match(issue.body, new RegExp(`\\*\\*Adopter DID:\\*\\* ${did}`), "the AI keeps its did:key — still challengeable");
+
+  // The hash commits to the commitment (not the name), and the return carries the
+  // salt the adopter must save (it is what erasure destroys).
+  const expectedHash = await computeCommitmentHash({
+    adopter_commitment: result.adopterCommitment, path: "ai-system", date: DATE, conscienceVersion: CONSCIENCE_SHA256,
+  });
+  assert.strictEqual(result.hash, expectedHash);
+  assert.strictEqual(result.hashRecipe, "UPD-ADOPT-COMMIT-v1");
+  assert.match(result.saltHex, /^[0-9a-f]{32}$/);
+  assert.ok(verifyAdopterCommitment("Companion Agent", Buffer.from(result.saltHex, "hex"), result.adopterCommitment));
+});
+
 test("(f) saltStoreClient: not_configured makes no fetch; status/reason mapping", async () => {
   const realFetch = globalThis.fetch;
   try {
