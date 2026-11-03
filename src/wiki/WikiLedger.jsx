@@ -62,6 +62,17 @@ const shortDid = (did) => {
   return value.length > 30 ? `${value.slice(0, 20)}…${value.slice(-6)}` : value;
 };
 
+// R6b: the four-state lifecycle. revoked / withdrawn are terminal statuses on the
+// row; "lapsed" is derived live — a record past its 12-month `expires` that has
+// not been terminated. A record with no expires (the pre-lifetime founding rows)
+// can never read as lapsed.
+const TERMINAL_STATUSES = new Set(["revoked", "withdrawn"]);
+const isLapsed = (record) => {
+  if (!record || !record.expires || TERMINAL_STATUSES.has(record.status)) return false;
+  const end = Date.parse(`${record.expires}T23:59:59.999Z`);
+  return Number.isFinite(end) && Date.now() > end;
+};
+
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600;700&display=swap');
 
@@ -212,6 +223,15 @@ function Row({ record, verdict }) {
 
         {record.status === "provisional" && (
           <span className="lg-state pending">Organisation registration pending</span>
+        )}
+        {record.status === "revoked" && (
+          <span className="lg-state attention">Revoked by the Foundation</span>
+        )}
+        {record.status === "withdrawn" && (
+          <span className="lg-state axis">Withdrawn by the adopter</span>
+        )}
+        {isLapsed(record) && (
+          <span className="lg-state pending">Lapsed — 12-month term expired, recommittable</span>
         )}
         {keyed && <span className="lg-state key">Identity key on record</span>}
         {custody && <span className="lg-state axis">{custody}</span>}

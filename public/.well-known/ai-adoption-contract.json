@@ -305,6 +305,11 @@
       "step_2": "Sign the exact `nonce` string with your private key, then POST { challenge, signature } (signature base64) to the same URL → { verified, did, key_custody, comprehension }",
       "stateless": "The nonce is a signed short-expiry token; no pending-challenge state is stored, so any instance can verify a challenge it did not issue."
     },
+    "lifecycle": {
+      "lifetime": "An adoption is in force for 12 months from its adoption date. Past that it is 'lapsed' — recoverable by recommitment, with the original adoption date (seniority) preserved.",
+      "ended": "An adoption may be 'withdrawn' (ended by the adopter) or 'revoked' (ended by the Foundation). Both are terminal and distinct; the public record states which, never the internal for-cause reason.",
+      "challenge_refusal": "The challenge endpoint refuses a lapsed, withdrawn, or revoked record with a 409 and a distinct reason — only a live record (confirmed or provisional, within its 12-month term) can answer a challenge."
+    },
     "honest_limits": [
       "Adoptions recorded before AI cryptographic identity existed — including UPD-2026-0001, UPD-2026-0006 and UPD-2026-0007 — carry NO key. The challenge endpoint returns 409 with adopted_before_identity_v1 for them. They are genuine adoptions that cannot be challenged, and no claim to the contrary should be made on their behalf.",
       "Not every ledger entry is challengeable. Only records carrying adopter_did can answer a challenge.",

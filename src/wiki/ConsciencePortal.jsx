@@ -194,6 +194,15 @@ const longDate = (iso) => {
   } catch { return iso; }
 };
 
+// R6b: "lapsed" is derived live — a record past its 12-month `expires` that has
+// not been terminated (revoked / withdrawn). A record with no expires cannot lapse.
+const TERMINAL_STATUSES = new Set(["revoked", "withdrawn"]);
+const isLapsed = (record) => {
+  if (!record || !record.expires || TERMINAL_STATUSES.has(record.status)) return false;
+  const end = Date.parse(`${record.expires}T23:59:59.999Z`);
+  return Number.isFinite(end) && Date.now() > end;
+};
+
 // Organisations carry the Mark; everyone else carries the Seal.
 const markKind = (path) => (path === "organisation" ? "mark" : "seal");
 
@@ -927,6 +936,24 @@ export default function ConsciencePortal() {
             {record.path === "organisation" && record.status === "confirmed" && (
               <p className="verify-provisional-note">
                 On the public ledger. Organisation registration verified.
+              </p>
+            )}
+            {record.status === "revoked" && (
+              <p className="verify-provisional-note">
+                This adoption has been <strong>revoked by the Foundation</strong>. The hash still
+                proves the record is unaltered, but the adoption is no longer in force.
+              </p>
+            )}
+            {record.status === "withdrawn" && (
+              <p className="verify-provisional-note">
+                This adoption has been <strong>withdrawn by the adopter</strong>. The record stands
+                as history; the adoption is no longer in force.
+              </p>
+            )}
+            {isLapsed(record) && (
+              <p className="verify-provisional-note">
+                This adoption has <strong>lapsed</strong> — its 12-month term has expired. It is
+                recommittable, and its original adoption date (seniority) is preserved.
               </p>
             )}
           </div>

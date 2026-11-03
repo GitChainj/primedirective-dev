@@ -68,26 +68,72 @@ const REPO = "GitChainj/primedirective-dev";
 const ADOPTION_LABELS = new Set(["adoption-person", "adoption-organisation", "adoption-ai-system"]);
 const ORG_PENDING_LABEL = "org-pending-verification";
 const ORG_VERIFIED_LABEL = "org-verified";
+// R6b: the two TERMINAL lifecycle labels. A steward applies `revoked` for a
+// Foundation revocation (for-cause) and `withdrawn` for an adopter-ended
+// adoption. They are DISTINCT public facts and both are terminal.
+const REVOKED_LABEL = "revoked";
+const WITHDRAWN_LABEL = "withdrawn";
+const TERMINAL_STATUSES = new Set(["revoked", "withdrawn"]);
 const REFERENCE_RE = /^UPD-\d{4}-(?:\d{4}|T\d{1,15})$/;
 
-// Ledger status (NOT hashed). An adoption is "provisional" only while a
-// registered organisation still awaits the Steward's org-verified label —
+// Ledger status (NOT hashed). Terminal lifecycle wins first: `revoked` (Foundation
+// ended it) and `withdrawn` (adopter ended it) are distinct and read from labels,
+// the same way org-verified is. Otherwise an adoption is "provisional" only while
+// a registered organisation still awaits the Steward's org-verified label —
 // derivable from labels ALONE, never from path. Everything else — person,
 // ai-system, unregistered organisation, verified organisation — is "confirmed".
 // Human issues exist only after email confirmation, and ai-system issues are
 // created confirmed, so issue existence already implies confirmation.
-function deriveStatus(issue) {
+//
+// NOTE: "lapsed" is NOT a status — it is derived live from `expires` (now >
+// expires) by the reader (verify-challenge, the UI), never stored here, because a
+// cron curator could never keep a date-derived status fresh between runs.
+export function deriveStatus(issue) {
   const labels = (issue.labels || []).map((l) => (typeof l === "string" ? l : l && l.name));
+  if (labels.includes(REVOKED_LABEL)) return "revoked";
+  if (labels.includes(WITHDRAWN_LABEL)) return "withdrawn";
   const provisional = labels.includes(ORG_PENDING_LABEL) && !labels.includes(ORG_VERIFIED_LABEL);
   return provisional ? "provisional" : "confirmed";
 }
 
 // Status for a ledger row that has no matching issue this run (e.g. the founding
-// UPD-2026-0001). Keep any status already recorded; otherwise default to
-// "confirmed". Provisional is never inferred from path — only from labels, which
-// require a live issue to read.
-function statusForSeed(r) {
+// UPD-2026-0001). Keep any status already recorded — which PRESERVES a terminal
+// status (revoked/withdrawn), so a record ended once stays ended even if its issue
+// or labels later change; otherwise default to "confirmed". Provisional is never
+// inferred from path — only from labels, which require a live issue to read.
+export function statusForSeed(r) {
   return r.status || "confirmed";
+}
+
+// R6b: the adoption lifetime. A record is live for 12 months from its adopted
+// date; past that it is "lapsed" (recoverable, seniority intact), which the reader
+// derives from this date. Stored NON-HASHED, so it can move on renewal without
+// touching the hash.
+//
+// LOCKED renewal rules (the recommitment flow is a later fast-follow — NOT
+// enforced here; Commit 1 only stores `expires` and refuses anything past it):
+//   * ANCHOR: the next deadline anchors to the ORIGINAL adoption anniversary —
+//     a late recommitment within grace does not push the anniversary forward.
+//   * GRACE: 28 days (4 weeks) after expiry. Recommit within it and the unbroken
+//     chain + seniority (the immutable adopted_date) survive; past it the chain
+//     breaks and recommitment is a fresh adoption.
+// Returns the anniversary string, or null on an unparseable date (one bad row
+// must not abort the whole curation run).
+function plusTwelveMonths(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || "").trim());
+  if (!m) return null;
+  const [, y, mo, d] = m.map(Number);
+  const dt = new Date(Date.UTC(y, (mo - 1) + 12, d));
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString().slice(0, 10);
+}
+// expires = adopted_date + 12 months, but PRESERVE a larger existing value so a
+// future renewal that bumped it is not clobbered on re-curation. YYYY-MM-DD string
+// comparison is chronological. Returns null on an unparseable date — the caller
+// then leaves `expires` unset and warns, rather than crashing the run.
+export function expiresFor(date, existing) {
+  const base = plusTwelveMonths(date);
+  if (!base) return null;
+  return existing && String(existing) > base ? String(existing) : base;
 }
 
 // Re-verify a row that is already in the ledger, against ITS OWN recorded
@@ -242,6 +288,9 @@ export function orderedRow(r) {
   put("adopter_did", r.adopter_did);
   put("key_custody", r.key_custody);
   put("comprehension", r.comprehension);
+  // Lifecycle fields (NON-HASHED, updated over time, deliberately NOT in the
+  // drift set): expires moves on renewal, status moves on label changes.
+  put("expires", r.expires);
   out.status = r.status;
   return out;
 }
@@ -281,6 +330,11 @@ async function main() {
   for (const r of existingRows) {
     const seeded = orderedRow(r);
     seeded.status = statusForSeed(r);
+    // Stamp the 12-month lifetime, preserving a larger existing value (a renewal).
+    // An unparseable date leaves expires unset (reads as live) rather than crashing.
+    const seededExpires = expiresFor(r.date, r.expires);
+    if (seededExpires) seeded.expires = seededExpires;
+    else { delete seeded.expires; console.warn(`  WARN     ${r.reference}: unparseable adopted date; expires not stamped`); }
     const verdict = await verifySeededRow(r);
     if (verdict.ok) {
       seedOk++;
@@ -350,12 +404,19 @@ async function main() {
       const same = (a, b) => (a == null || a === "") ? (b == null || b === "") : a === b;
       const drift = stableKeys.filter((k) => !same(cur[k], parsed[k]));
       if (drift.length) console.warn(`  NOTE     ${parsed.reference} already curated; issue differs in ${drift.join(", ")} (keeping existing).`);
-      if (cur.status !== status) {
+      // A terminal status (revoked/withdrawn) is never downgraded by a later
+      // label change — a record ended once stays ended. Otherwise status tracks
+      // the issue's labels (e.g. an organisation gaining org-verified).
+      if (TERMINAL_STATUSES.has(cur.status)) {
+        // keep the terminal status; ignore `status` derived from current labels
+      } else if (cur.status !== status) {
         cur.status = status;
         statusChanged.push({ reference: parsed.reference, status });
       }
     } else {
-      byRef.set(parsed.reference, orderedRow({ ...parsed, status }));
+      const expires = expiresFor(parsed.date);
+      if (!expires) console.warn(`  WARN     ${parsed.reference}: unparseable adopted date; expires not stamped`);
+      byRef.set(parsed.reference, orderedRow({ ...parsed, status, expires }));
       added.push({ reference: parsed.reference, status });
     }
   }

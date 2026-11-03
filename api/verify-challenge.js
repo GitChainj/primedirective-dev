@@ -131,17 +131,39 @@ function rowFor(reference) {
 // reason it is written this way.
 const LIVE_STATUSES = new Set(["confirmed", "provisional"]);
 
-// A row with no status at all is treated as confirmed, matching
-// statusForSeed() in scripts/curate-ledger.mjs — the three founding records
-// predate the field.
-function statusIsLive(row) {
-  const status = row && row.status;
-  if (status === undefined || status === null || status === "") return true;
-  return LIVE_STATUSES.has(String(status).trim());
-}
-
 const NOT_LIVE_REASON =
   "the adoption record for this reference is not in a state that can answer a challenge";
+
+// R6b: four-state liveness. Terminal statuses (revoked / withdrawn) and the
+// 12-month lifetime each refuse a challenge, with a DISTINCT reason so a verifier
+// learns WHY, not merely that it failed. "lapsed" is derived live here from the
+// row's `expires` date — the status whitelist can't see time, so a row still
+// labelled confirmed but past its term must be caught by this date check.
+//
+// A row with no status at all is treated as confirmed, matching statusForSeed()
+// in scripts/curate-ledger.mjs — the three founding records predate the field.
+// Returns { live, reason }. Fail-closed: any status the whitelist does not know
+// is refused.
+function liveness(row, now = Date.now()) {
+  const status = row && row.status ? String(row.status).trim() : "";
+  if (status === "revoked") return { live: false, reason: "this adoption has been revoked by the Foundation" };
+  if (status === "withdrawn") return { live: false, reason: "this adoption has been withdrawn by the adopter" };
+  if (status !== "" && !LIVE_STATUSES.has(status)) return { live: false, reason: NOT_LIVE_REASON };
+  // Status is live (confirmed / provisional / absent) — now check the lifetime.
+  const rawExpires = row && row.expires;
+  if (rawExpires != null && String(rawExpires).trim() !== "") {
+    const end = Date.parse(`${String(rawExpires).trim()}T23:59:59.999Z`); // live through the whole expiry day
+    if (!Number.isFinite(end)) {
+      // A PRESENT but unparseable expiry is corrupt Foundation data — fail closed and loud,
+      // never silently live. (A MISSING expiry is the founding-records case, allowed above.)
+      return { live: false, reason: "this adoption record has an invalid expiry date and cannot answer a challenge" };
+    }
+    if (now > end) {
+      return { live: false, reason: "this adoption has lapsed — its 12-month term has expired and it must be recommitted" };
+    }
+  }
+  return { live: true, reason: null };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
@@ -181,8 +203,9 @@ export default async function handler(req, res) {
     }
     // Refuse before minting a challenge, so no challenge ever exists for a row
     // that could not be used to answer one.
-    if (!statusIsLive(row)) {
-      return res.status(409).json({ error: NOT_LIVE_REASON, reference: row.reference });
+    const live = liveness(row);
+    if (!live.live) {
+      return res.status(409).json({ error: live.reason, reference: row.reference });
     }
 
     const nonce = b64url(randomBytes(32));
@@ -227,10 +250,11 @@ export default async function handler(req, res) {
       reason: "the key recorded for this reference has changed — request a fresh challenge",
     });
   }
-  // Re-checked here and not only at issuance: the row can change status during
-  // the five minutes a challenge is valid for.
-  if (!statusIsLive(row)) {
-    return res.status(409).json({ verified: false, reason: NOT_LIVE_REASON });
+  // Re-checked here and not only at issuance: the row can change status — or
+  // lapse — during the five minutes a challenge is valid for.
+  const live = liveness(row);
+  if (!live.live) {
+    return res.status(409).json({ verified: false, reason: live.reason });
   }
 
   let signature;

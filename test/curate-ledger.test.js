@@ -15,11 +15,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { parseIssue, orderedRow, verifySeededRow } from "../scripts/curate-ledger.mjs";
+import { parseIssue, orderedRow, verifySeededRow, deriveStatus, statusForSeed, expiresFor } from "../scripts/curate-ledger.mjs";
 import { recomputeRowHash, COMMITMENT_RECIPE } from "../src/lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 
 const DATE = "2026-10-27";
+const labelled = (...names) => ({ labels: names.map((name) => ({ name })) });
 const COMMITMENT = "sha256-salted:" + "a".repeat(64);
 
 // A C8-shaped commitment issue (person / organisation): name-free title, no Name
@@ -188,4 +189,45 @@ test("(h) R6a hybrid: a single-individual AI commitment issue keeps its DID thro
   assert.strictEqual(row.comprehension, "asserted");
   // And it still verifies through the recipe selector (commitment recipe).
   assert.strictEqual(await recomputeRowHash(row), row.hash, "the hybrid row verifies through the selector");
+});
+
+// ── R6b: lifecycle status + 12-month lifetime ──
+
+test("(i) deriveStatus: revoked / withdrawn labels → distinct terminal statuses; precedence; regressions", () => {
+  assert.strictEqual(deriveStatus(labelled("adoption-ai-system", "revoked")), "revoked");
+  assert.strictEqual(deriveStatus(labelled("adoption-person", "withdrawn")), "withdrawn");
+  // revoked (Foundation) outranks withdrawn if both are somehow present.
+  assert.strictEqual(deriveStatus(labelled("withdrawn", "revoked")), "revoked");
+  // Unchanged behaviour: org-pending → provisional; everything else → confirmed.
+  assert.strictEqual(deriveStatus(labelled("adoption-organisation", "org-pending-verification")), "provisional");
+  assert.strictEqual(deriveStatus(labelled("adoption-organisation", "org-pending-verification", "org-verified")), "confirmed");
+  assert.strictEqual(deriveStatus(labelled("adoption-person")), "confirmed");
+});
+
+test("(j) statusForSeed preserves a terminal status; defaults to confirmed", () => {
+  assert.strictEqual(statusForSeed({ status: "revoked" }), "revoked");
+  assert.strictEqual(statusForSeed({ status: "withdrawn" }), "withdrawn");
+  assert.strictEqual(statusForSeed({ status: "provisional" }), "provisional");
+  assert.strictEqual(statusForSeed({}), "confirmed");
+});
+
+test("(k) expiresFor: adopted_date + 12 months, a larger existing value preserved, unparseable → null", () => {
+  assert.strictEqual(expiresFor("2026-05-03"), "2027-05-03");
+  // A later (renewal-bumped) expiry survives re-curation; an earlier one is replaced.
+  assert.strictEqual(expiresFor("2026-05-03", "2030-01-01"), "2030-01-01");
+  assert.strictEqual(expiresFor("2026-05-03", "2026-01-01"), "2027-05-03");
+  // An unparseable adopted date yields null — the caller leaves expires unset and
+  // warns, rather than crashing the whole run.
+  assert.strictEqual(expiresFor("not-a-date"), null);
+  assert.strictEqual(expiresFor(""), null);
+  assert.strictEqual(expiresFor(undefined), null);
+});
+
+test("(l) expires is NOT in the curator's drift-warning set (it updates, like status)", () => {
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const src = readFileSync(join(__dirname, "..", "scripts", "curate-ledger.mjs"), "utf8");
+  const m = src.match(/const stableKeys = \[[^\]]*\]/);
+  assert.ok(m, "the stableKeys drift set must be present");
+  assert.ok(!/\bexpires\b/.test(m[0]), "expires must not be in the drift-warning set");
+  assert.ok(!/"status"/.test(m[0]), "status is likewise not in the drift set (sanity on the assertion)");
 });

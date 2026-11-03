@@ -73,6 +73,17 @@ function setStatusNow(reference, status) {
   fs.writeFileSync(LEDGER, JSON.stringify(current, null, 2) + "\n");
 }
 
+// R6b: set (or, with null, clear) a row's `expires` mid-test, so the lifetime
+// branch of liveness() can be exercised without a curator run.
+function setExpiresNow(reference, expires) {
+  const current = JSON.parse(fs.readFileSync(LEDGER, "utf8"));
+  const row = current.adoptions.find((r) => r.reference === reference);
+  if (expires == null) delete row.expires; else row.expires = expires;
+  fs.writeFileSync(LEDGER, JSON.stringify(current, null, 2) + "\n");
+}
+const YESTERDAY = "2000-01-01";   // safely in the past
+const FAR_FUTURE = "2999-01-01";  // safely within term
+
 const AI_REF = "UPD-2026-0007";
 
 test("a challenge is issued for a reference with a recorded key", async (t) => {
@@ -206,7 +217,10 @@ test("a row with no status at all is treated as live", async (t) => {
 });
 
 test("a row with an unrecognised status is refused before a challenge is minted", async (t) => {
-  withDidInLedger(t, AI_REF, "revoked");
+  // "suspended" is a genuinely-unknown status — revoked and withdrawn are now
+  // RECOGNISED terminal states (R6b) with their own reasons, tested below, so the
+  // generic fail-closed path needs a status outside the known set.
+  withDidInLedger(t, AI_REF, "suspended");
   const res = await get(AI_REF);
   assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
   assert.match(res.body.error, /not in a state that can answer a challenge/);
@@ -215,11 +229,14 @@ test("a row with an unrecognised status is refused before a challenge is minted"
   assert.ok(!res.body.nonce);
 });
 
-test("any status outside the whitelist is refused, not just a revoked one", async (t) => {
-  // The guard is a whitelist: a typo, a new value, or a future state all fail
-  // closed rather than being waved through. "Confirmed" is in this list on
-  // purpose — the check is case-sensitive because the curator only ever writes
-  // lowercase, so a capitalised value means something else wrote the field.
+test("every non-live status is refused — recognised terminal states and unknown ones alike", async (t) => {
+  // Nothing but a live status answers a challenge. revoked and withdrawn are
+  // RECOGNISED terminal states (each refused with its own reason, tested above);
+  // suspended / a typo / a future value are unknown and fail closed on the
+  // whitelist. Either way the result is a 409 — this test pins that every one of
+  // them is refused. "Confirmed" is in the list on purpose — the check is
+  // case-sensitive because the curator only ever writes lowercase, so a
+  // capitalised value means something else wrote the field.
   //
   // withDidInLedger is called ONCE: it captures the file to restore on t.after,
   // so calling it per iteration would capture an already-mutated file as the
@@ -254,17 +271,20 @@ test("a status change mid-window invalidates an outstanding challenge", async (t
   const res = await post({ challenge: issued.body.challenge, signature });
   assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
   assert.strictEqual(res.body.verified, false, "a correct signature must not verify a non-live row");
-  assert.match(res.body.reason, /not in a state that can answer a challenge/);
+  assert.match(res.body.reason, /revoked by the Foundation/);
 });
 
-test("the guard is a whitelist of the two statuses the curator can produce", async () => {
+test("the LIVE whitelist is exactly {confirmed, provisional}; the curator's live branch matches it", async () => {
   // Source-level, because the point is the SHAPE of the check: a blacklist would
   // wave through a status nobody thought of, which is the failure mode here.
   const src = fs.readFileSync(path.join(REPO, "api", "verify-challenge.js"), "utf8");
   assert.match(src, /const LIVE_STATUSES = new Set\(\["confirmed", "provisional"\]\)/);
   assert.match(src, /LIVE_STATUSES\.has\(/, "the check must consult the whitelist");
-  // And the two values are exactly what the curator can derive, so the endpoint
-  // and the curator cannot drift on what "live" means.
+  // The curator produces four statuses — confirmed, provisional (live) and the
+  // terminal revoked / withdrawn — but exactly TWO are live, and this pins that
+  // the curator's live branch yields precisely those two, so the endpoint and the
+  // curator cannot drift on what "live" means. (The terminal pair is refused by
+  // not being in LIVE_STATUSES.)
   const curator = fs.readFileSync(path.join(REPO, "scripts", "curate-ledger.mjs"), "utf8");
   assert.match(curator, /provisional \? "provisional" : "confirmed"/);
 });
@@ -299,4 +319,52 @@ test("the endpoint rate-limits a single source", async () => {
 test("only GET and POST are allowed", async () => {
   const res = await call({ method: "DELETE", headers: {}, socket: {} });
   assert.strictEqual(res.statusCode, 405);
+});
+
+// ── R6b: four-state lifecycle, each refused with its distinct reason ──
+
+test("R6b: a live row within its 12-month term answers normally", async (t) => {
+  withDidInLedger(t, AI_REF, "confirmed");
+  setExpiresNow(AI_REF, FAR_FUTURE);
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
+  assert.ok(res.body.challenge, "a live, in-term row mints a challenge");
+});
+
+test("R6b: a row with no expires reads as live (the founding records)", async (t) => {
+  withDidInLedger(t, AI_REF, "confirmed");
+  setExpiresNow(AI_REF, null); // ensure absent
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
+});
+
+test("R6b: a lapsed row (now past expires) is refused with the lapsed reason", async (t) => {
+  withDidInLedger(t, AI_REF, "confirmed");
+  setExpiresNow(AI_REF, YESTERDAY);
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
+  assert.match(res.body.error, /lapsed/);
+  assert.match(res.body.error, /12-month term/);
+});
+
+test("R6b: a withdrawn row is refused with the withdrawn reason", async (t) => {
+  withDidInLedger(t, AI_REF, "withdrawn");
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
+  assert.match(res.body.error, /withdrawn by the adopter/);
+});
+
+test("R6b: a revoked row is refused with the revoked reason", async (t) => {
+  withDidInLedger(t, AI_REF, "revoked");
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
+  assert.match(res.body.error, /revoked by the Foundation/);
+});
+
+test("R6b: a present-but-unparseable expires fails closed (never silently live)", async (t) => {
+  withDidInLedger(t, AI_REF, "confirmed");
+  setExpiresNow(AI_REF, "not-a-date");
+  const res = await get(AI_REF);
+  assert.strictEqual(res.statusCode, 409, JSON.stringify(res.body));
+  assert.match(res.body.error, /invalid expiry date/);
 });
