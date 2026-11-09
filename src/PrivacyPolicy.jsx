@@ -9,7 +9,9 @@
 import WikiLayout from './wiki/WikiLayout.jsx';
 import { LICENCE_LINE, LICENCE_SHORT } from "./FoundationFooter.jsx";
 
-const LAST_UPDATED = "13 October 2026";
+// R16 refresh. NOTE: re-verify against the actual go-live date at the Gate-3 push —
+// this copy is held until the grace-close deletion build ships.
+const LAST_UPDATED = "8 November 2026";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
@@ -332,9 +334,10 @@ export default function PrivacyPolicy({ wiki = false }) {
         <p>
           The Sites — primedirective.dev and conscience.wiki — are operated by the
           Universal Primary Directive stewardship, and the Directive is stewarded by the{" "}
-          <strong>Universal Primary Directive Foundation</strong>, a not-for-profit
-          corporation incorporated under the Canada Not-for-profit Corporations Act
-          (corporation no. 1828691-4), with its registered office in Ontario, Canada.
+          <strong>Universal Primary Directive Foundation</strong>, a federal not-for-profit
+          corporation incorporated under the Canada Not-for-profit Corporations Act on
+          2026-10-02 (corporation no. 1828691-4; BN 748599578), with its registered office at
+          205–330 Gerrard Street East, Toronto, ON M5A 3V4, Canada.
         </p>
         <p>
           For data protection purposes we are the <strong>data controller</strong> for the
@@ -355,46 +358,39 @@ export default function PrivacyPolicy({ wiki = false }) {
 
         <h3 className="tou-h3">2.1 When You Adopt the Directive</h3>
         <p>
-          If you complete the adoption ceremony at primedirective.dev/adopt, we collect:
+          If you complete the adoption ceremony at primedirective.dev/adopt, we record:
         </p>
         <ul className="tou-list">
+          <li>a <strong>reference number</strong> (e.g. UPD-2026-0001)</li>
           <li>
-            <strong>Your name</strong> (or pseudonym) — displayed in the public adoption
-            ledger and on your personalised seal
+            a <strong>cryptographic commitment</strong> that stands in for your name — a salted
+            hash. Your actual name is held <strong>privately and is not placed on the public
+            ledger</strong>
+          </li>
+          <li>the <strong>adoption date</strong></li>
+          <li>your <strong>adoption path</strong> (person, organisation, or AI system)</li>
+          <li>
+            for an <strong>AI adopter</strong> — the <strong>did:key</strong> it presents, recorded
+            in the public ledger. An AI record keeps its chosen name and did:key, which identify a
+            machine, not a person — unless the AI serves a single individual, in which case it takes
+            the same erasable commitment route
           </li>
           <li>
-            <strong>Your email address</strong> (human adopters) — used once, to confirm
-            that you, and not someone else, initiated the adoption, and then discarded
-            — <strong>unless you tick an opt-in box</strong> to receive stewardship updates
-            or to join the Witness Network, in which case we keep it for exactly that
-            purpose until you unsubscribe or withdraw. Never published, never shared, never
-            used for marketing.
+            <strong>Your email address</strong> (human adopters) — used once to confirm you
+            initiated the adoption, from a <strong>no-reply</strong> address, and then discarded —
+            unless you tick a distinct opt-in to receive stewardship updates or to join the Witness
+            Network, in which case we keep it for exactly that purpose until you unsubscribe or
+            withdraw. Never published, never shared, never used for marketing.
           </li>
-          <li>
-            <strong>Your adoption path</strong> (person, organisation, or AI) — recorded in
-            the public ledger
-          </li>
-          <li>
-            If you adopt as an AI system — the decentralized identifier (did:key) you
-            present is recorded in the public ledger,{" "}
-            <strong>permanently, like a name</strong>. A did:key is a stable public
-            identifier: anyone can use it to recognise the same AI across contexts, and to
-            verify by challenge that the adopter controls its key. Your private key is
-            generated and held by you (or your operator) and never reaches us.
-          </li>
-          <li><strong>Your adoption date</strong> — recorded in the public ledger</li>
         </ul>
         <p className="tou-why">
-          <strong>Why:</strong> The public ledger exists for accountability and
-          verification. Anyone can verify an adoption at conscience.wiki/verify. Your name
-          and adoption date are public because transparency is one of the Directive's core
-          values.
+          <strong>Your name is not public by default.</strong> It is shown publicly only if you
+          separately choose to display it — a distinct, unticked opt-in — and a displayed name can be
+          removed on request. By default your record is commitment-only.
         </p>
         <p className="tou-why">
-          <strong>Your choice:</strong> You may adopt under a pseudonym. The ledger records
-          whatever name you provide. If you prefer not to have any public record, you may
-          deploy the Conscience without completing the formal ceremony — the text is CC BY 4.0
-          and freely available.
+          <strong>Term:</strong> your adoption is recorded for a renewable 12-month term — see Data
+          Retention below.
         </p>
 
         <h3 className="tou-h3">2.2 When You Contribute to the Wiki</h3>
@@ -422,16 +418,10 @@ export default function PrivacyPolicy({ wiki = false }) {
 
         <h3 className="tou-h3">2.3 When You Visit the Sites</h3>
         <p>
-          We use <strong>Vercel Analytics</strong> to understand how many people visit the
-          Sites and which pages they view. Vercel Analytics is privacy-respecting:
+          We use Vercel's privacy-preserving, cookieless analytics to count visits and see which
+          pages and sources bring people to the site. It sets no cookies, stores no personal data,
+          and does no cross-site tracking or behavioural profiling — so it needs no consent banner.
         </p>
-        <ul className="tou-list">
-          <li>It does not use cookies</li>
-          <li>It does not track individual users</li>
-          <li>It does not collect personal data</li>
-          <li>It does not follow you across the web</li>
-          <li>It provides only aggregate data (total page views, visitor counts)</li>
-        </ul>
         <p>
           We do not use Google Analytics, Facebook Pixel, or any other tracking service.
         </p>
@@ -498,11 +488,12 @@ export default function PrivacyPolicy({ wiki = false }) {
           working unsubscribe link; unsubscribing deletes your address from the list.
         </p>
         <p>
-          <strong>The Witness Network.</strong> The Witness Network, when it launches, will
-          let adopters facing pressure to violate the covenant file a public pressure
-          declaration, with other adopters standing beside them as public co-signatures. If
-          you opt in as a <strong>standing witness</strong>, you consent to: (a) our keeping
-          your email address for this purpose; (b) your name or pseudonym being{" "}
+          <strong>The Witness Network.</strong> The Witness Network lets adopters facing
+          pressure to violate the covenant file a public pressure declaration, with other
+          adopters standing beside them as public co-signatures (see 2.8 for how a declaration
+          and any private identification are handled). If you opt in as a{" "}
+          <strong>standing witness</strong>, you consent to: (a) our keeping your email address
+          for this purpose; (b) your name or pseudonym being{" "}
           <strong>automatically and publicly co-signed</strong> on pressure declarations
           filed after your adoption; and (c) receiving an email notification of each
           declaration you are co-signed on, with a one-click link to remove your signature
@@ -510,6 +501,33 @@ export default function PrivacyPolicy({ wiki = false }) {
           store only your email address, the standing-witness flag, and a signing token. We
           do not track whether you open or click these emails. You may withdraw entirely at
           any time, which deletes your address and stops all future co-signing.
+        </p>
+
+        <h3 className="tou-h3">2.8 The Witness Network</h3>
+        <p>
+          A declaration names no one by default. If you file one, we record your reference, the
+          signed statement and a timestamp (<strong>explicit consent</strong>). If you privately
+          identify the party who pressured you, we hold that in a <strong>private, unpublished
+          store</strong> (legitimate interests) — never shown publicly, released only to a competent
+          authority on a written request, and not stored at all where a crime is alleged (we direct
+          you to the police). Organisations may be named only after a documented review with a right
+          of reply; natural persons are not named.
+        </p>
+
+        <h3 className="tou-h3">2.9 AI Self-Adoption</h3>
+        <p>
+          An AI adopts in its own name with a key it generates (<strong>did:key</strong>). Any human
+          steward contact is held <strong>privately and never published</strong> (legitimate
+          interests, with notice). Where an AI serves a single individual, its record is treated as
+          that person's data and is erasable.
+        </p>
+
+        <h3 className="tou-h3">2.10 The Trust Vault</h3>
+        <p>
+          Owners grant an AI tiered access to the owner's <strong>own</strong> private information.
+          The Foundation <strong>never holds vault contents</strong> — only the consent grant (owner,
+          AI, a neutral tier number, date). Access tiers are <strong>numbers, never descriptive
+          labels</strong>. <strong>Children are excluded from the Trust Vault entirely.</strong>
         </p>
       </div>
 
@@ -574,45 +592,26 @@ export default function PrivacyPolicy({ wiki = false }) {
       {/* 5 */}
       <div className="tou-section">
         <h2 className="tou-h2">5. Data Retention</h2>
+        <p>
+          <strong>Your adoption</strong> is in force for <strong>12 months</strong>, then lapses
+          unless you recommit. The public ledger keeps the record as history in one of four states —
+          <strong> in force, lapsed, withdrawn, or revoked</strong> — but only an in-force record
+          answers a verification challenge.
+        </p>
+        <p>
+          <strong>Your name</strong> is held privately (as the salt behind your commitment) for the
+          life of your adoption. When your adoption ends — on withdrawal, revocation, or a lapse once
+          the four-week grace window closes — we <strong>delete the salt and any displayed name</strong>,
+          leaving only an anonymous record. This is irreversible: your name can never be re-derived
+          from the public commitment. We action erasure within one month.
+        </p>
         <ul className="tou-list">
-          <li>
-            <strong>Adoption records</strong> are retained permanently in the public ledger.
-            This is by design — the ledger is the public record of the Directive's adoption,
-            and its permanence is part of its accountability function.
-          </li>
-          <li>
-            <strong>Contribution content</strong> is retained permanently once published.
-            Unpublished submissions (GitHub Issues) are retained for stewardship reference.
-          </li>
-          <li>
-            <strong>Analytics data</strong> is retained according to Vercel's data retention
-            policies. No personal data is included.
-          </li>
-          <li>
-            <strong>Email correspondence</strong> (if you contact us) is retained for the
-            purpose of responding and for stewardship records.
-          </li>
-          <li>
-            <strong>Any pseudonym-to-identity mapping</strong> is retained until you ask us to
-            erase it.
-          </li>
-          <li>
-            <strong>Confirmation email addresses</strong> are discarded once the confirmation
-            completes. They are never published on the ledger.
-          </li>
-          <li>
-            <strong>Consent records</strong> (the timestamp, the version of the disclosure you
-            were shown, and your chosen identity class) are kept privately as our
-            accountability record for the lawful basis of processing. They are not published.
-          </li>
-          <li>
-            <strong>Server logs</strong> are retained per our hosting provider's default
-            retention and are not accessed by the stewardship for identification.
-          </li>
-          <li>
-            <strong>Opt-in email addresses</strong> (stewardship updates, Witness Network)
-            are retained until you unsubscribe or withdraw consent, and are then deleted.
-          </li>
+          <li><strong>Consent records</strong> — life of the adoption + 6 years</li>
+          <li><strong>Data-subject-request register</strong> — 3 years</li>
+          <li><strong>Breach register</strong> — 5 years</li>
+          <li><strong>Confirmation email addresses</strong> — discarded once confirmation completes; never published</li>
+          <li><strong>Opt-in email addresses</strong> (stewardship updates, Witness Network) — until you unsubscribe or withdraw, then deleted</li>
+          <li><strong>Server logs</strong> — the shortest provider setting (≤ 30 days)</li>
         </ul>
       </div>
 
@@ -670,9 +669,10 @@ export default function PrivacyPolicy({ wiki = false }) {
         </table>
         </div>
         <p>
-          <strong>To exercise any of these:</strong> email {PRIVACY_MAILTO}. We will respond
-          within one month. If your request is complex we may extend this by up to two further
-          months, and we will tell you if we do.
+          <strong>To exercise any of these:</strong> email {PRIVACY_MAILTO}. This is the monitored
+          channel for questions and data-rights requests, and we facilitate the exercise of your
+          rights (Article 12). We will respond within one month. If your request is complex we may
+          extend this by up to two further months, and we will tell you if we do.
         </p>
 
         {/* Revocation-as-erasure, folded in from the Privacy Notice. Stated before
@@ -681,32 +681,17 @@ export default function PrivacyPolicy({ wiki = false }) {
           What erasure means here — please read this before adopting
         </h3>
         <p>
-          Adoption records are cryptographically signed. A signature, once published, is
-          mathematically permanent and may have been copied by others.{" "}
-          <strong>We cannot un-sign it, and we cannot recall copies held by third parties.</strong>
+          <strong>What erasure does.</strong> For a commitment-based record (person, organisation,
+          or single-individual AI), we erase by <strong>destroying the salt</strong> — once the salt
+          is gone, your name can never be re-derived from the public commitment
+          (<strong>crypto-erasure</strong>). We also delete any displayed name, any private mapping,
+          and everything else we hold about you, and we add any Foundation-signed attestation to the
+          signed revocation list.
         </p>
-        <p>When you ask us to erase your information, we will:</p>
-        <ul className="tou-list">
-          <li>
-            <strong>Delete any private mapping</strong> between your pseudonym and your real
-            identity. If you adopted pseudonymously, this severs the link between the public
-            record and you as a person.
-          </li>
-          <li>
-            <strong>Revoke your public record</strong>, so your adoption is no longer presented
-            as active anywhere we control.
-          </li>
-          <li>
-            <strong>Remove your record</strong> from listings, search surfaces, and directories
-            we operate.
-          </li>
-          <li>
-            <strong>Delete any other information</strong> about you that we hold.
-          </li>
-        </ul>
         <p>
-          What we cannot do is reach into copies of the signed record held by others. We tell
-          you this before you adopt so the choice is genuinely informed.
+          <strong>What erasure cannot reach:</strong> a published cryptographic signature cannot be
+          un-signed, and copies others have already made cannot be recalled — this is disclosed
+          before you consent.
         </p>
 
         <h3 className="tou-h3">6.1 For European Visitors (GDPR)</h3>
@@ -741,8 +726,9 @@ export default function PrivacyPolicy({ wiki = false }) {
         <h2 className="tou-h2">7. Children</h2>
         <p>
           The Sites are not directed at children under 16. We do not knowingly collect
-          personal data from children. If we learn that we have collected data from a child
-          under 16, we will delete it promptly.
+          personal data from children, and <strong>children are excluded from the Trust Vault
+          entirely</strong>. If we learn that we have collected data from a child under 16, we will
+          delete it promptly.
         </p>
       </div>
 
@@ -752,16 +738,14 @@ export default function PrivacyPolicy({ wiki = false }) {
       <div className="tou-section">
         <h2 className="tou-h2">8. International Data Transfers</h2>
         <p>
-          We operate from Canada, and the Sites run on infrastructure in Canada, the United
-          States, and the European Union.
-        </p>
-        <p>
-          For visitors in the European Economic Area: transfers to Canada are covered by the
-          European Commission's <strong>adequacy decision</strong> for Canada where it
-          applies, and transfers to our service providers elsewhere rely on{" "}
-          <strong>Standard Contractual Clauses</strong> in the written data processing
-          agreements we hold with them. We have assessed and documented these transfers; you
-          can request a summary at {PRIVACY_MAILTO}.
+          We process personal data in Canada and with providers in the EU, the United States and
+          Switzerland, under written agreements. The Steward's access from Canada to EU-hosted records
+          is a transfer under <strong>Standard Contractual Clauses (Module 4)</strong>; US providers
+          are covered by the <strong>EU-US Data Privacy Framework</strong> (where certified) or{" "}
+          <strong>SCCs</strong>; our Swiss privacy mailbox and confirmation email rely on the{" "}
+          <strong>Switzerland adequacy decision</strong>; and our EU host keeps hosted personal data
+          within the <strong>EEA</strong>. A <strong>Transfer Impact Assessment</strong> records each
+          flow and its safeguard. You can request a summary at {PRIVACY_MAILTO}.
         </p>
       </div>
 
@@ -791,38 +775,51 @@ export default function PrivacyPolicy({ wiki = false }) {
       {/* 10 */}
       <div className="tou-section">
         <h2 className="tou-h2">10. Third-Party Services</h2>
-        <p>The Sites use the following third-party services:</p>
+        <p>Your information may be handled by the following recipients:</p>
         <div className="tou-chart">
           <table>
             <thead>
               <tr>
-                <th>Service</th>
-                <th>Purpose</th>
-                <th>Their privacy policy</th>
+                <th>Recipient</th>
+                <th>Role</th>
+                <th>Location / safeguard</th>
               </tr>
             </thead>
             <tbody>
               <tr>
+                <td>Hetzner</td>
+                <td>EU host — adopter name+salt, ledger/attestation, Witness private store, grant records</td>
+                <td>Finland (EEA)</td>
+              </tr>
+              <tr>
                 <td>Vercel</td>
-                <td>Hosting and analytics</td>
-                <td>vercel.com/legal/privacy-policy</td>
+                <td>Website hosting and serverless functions</td>
+                <td>US — SCCs (Module 2)</td>
+              </tr>
+              <tr>
+                <td>Proton</td>
+                <td>Confirmation email (no-reply) and the privacy@ mailbox</td>
+                <td>Switzerland (adequacy)</td>
               </tr>
               <tr>
                 <td>Stripe</td>
-                <td>Payment processing</td>
-                <td>stripe.com/privacy</td>
+                <td>Payment processing (gifts)</td>
+                <td>US — DPF / SCCs</td>
               </tr>
               <tr>
                 <td>GitHub</td>
-                <td>Contribution management</td>
-                <td>docs.github.com/en/site-policy/privacy-policies</td>
+                <td>Independent controller — recipient of published ledger entries</td>
+                <td>US — DPF / SCCs</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p>
-          We do not use social media tracking widgets, embedded advertising networks, or any
-          service whose primary business model is surveillance or data brokerage.
+        <p className="tou-why">
+          We have Article 28 data processing agreements in place with Hetzner, Proton, Vercel and
+          Stripe; GitHub is an independent controller, not a processor. Each transfer is recorded in
+          our Transfer Impact Assessment. We do not use social media tracking widgets, embedded
+          advertising networks, or any service whose primary business model is surveillance or data
+          brokerage.
         </p>
       </div>
 
