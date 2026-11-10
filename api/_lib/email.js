@@ -1,25 +1,44 @@
 // api/_lib/email.js
 //
-// Resend transactional email for the adoption flow: the confirmation email
-// (step 1, D4), the private steward verification email (D3 + Additions 2/3),
-// and the welcome pack with the Seal/Mark PNGs (D5). Templates are plain,
-// self-contained inline-HTML in the project's reverent voice — deep navy and
-// gold, no marketing. Every send is wrapped so a mail failure never blocks an
-// adoption from being recorded.
+// Transactional email for the adoption flow, sent over Proton SMTP submission
+// (nodemailer, STARTTLS on port 587): the confirmation email (step 1, D4), the
+// private steward verification email (D3 + Additions 2/3), and the welcome pack
+// with the Seal/Mark PNGs (D5). Templates are plain, self-contained inline-HTML
+// in the project's reverent voice — deep navy and gold, no marketing. Every
+// send is wrapped so a mail failure never blocks an adoption from being recorded.
 
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 
-const FROM = process.env.ADOPT_FROM_EMAIL || "Universal Primary Directive <conscience@mail.primedirective.dev>";
+const FROM = process.env.SMTP_FROM;
 const STEWARD = process.env.ADOPT_STEWARD_EMAIL || "human@primedirective.dev";
 export const SITE_URL = (process.env.SITE_URL || "https://primedirective.dev").replace(/\/+$/, "");
 
-let _resend = null;
-function resend() {
-  if (_resend) return _resend;
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("RESEND_API_KEY is not configured");
-  _resend = new Resend(key);
-  return _resend;
+let _transport = null;
+function transport() {
+  if (_transport) return _transport;
+  const host = process.env.SMTP_HOST;
+  if (!host) throw new Error("SMTP_HOST is not configured");
+  _transport = nodemailer.createTransport({
+    host,
+    port: Number(process.env.SMTP_PORT),
+    secure: false,        // port 587 uses STARTTLS, not implicit TLS
+    requireTLS: true,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+  return _transport;
+}
+
+// Single send path. On failure, log a sanitised message only — never the
+// transport config or the auth object, so SMTP_PASS can never reach a log. The
+// error is re-thrown so each caller keeps its own "a mail failure never blocks
+// an adoption" handling.
+async function send(message) {
+  try {
+    return await transport().sendMail(message);
+  } catch (err) {
+    console.error(`[email] send failed: ${err && err.message ? err.message : "unknown error"}`);
+    throw err;
+  }
 }
 
 const esc = (s) =>
@@ -57,7 +76,7 @@ export async function sendConfirmationEmail({ to, confirmUrl, adopterName }) {
     <p style="margin:0;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(confirmUrl)}</p>
     <p style="margin:20px 0 0;font-size:13px;color:#6b7280">If you did not request this, no record is created — you can ignore this email.</p>
   `);
-  return resend().emails.send({
+  return send({
     from: FROM, to, subject: "Confirm your adoption of the Universal Primary Directive", html,
   });
 }
@@ -83,7 +102,7 @@ export async function sendStewardEmail({ adopterName, representativeName, orgTyp
     <p style="margin:0 0 20px;font-size:15px">${registryHtml}</p>
     ${issueUrl ? `<p style="margin:0 0 8px">${button(issueUrl, "Open the ledger issue →")}</p><p style="margin:8px 0 0;font-size:13px;color:#6b7280">Once verified, add the <code>org-verified</code> label to unlock the organisation Mark.</p>` : ""}
   `);
-  return resend().emails.send({
+  return send({
     from: FROM, to: STEWARD, replyTo: email || undefined,
     subject: `Verify organisation adoption: ${adopterName}${reference ? ` (${reference})` : ""}`,
     html,
@@ -126,9 +145,15 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
 
 export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, attachments }) {
   const html = welcomeEmailHtml({ adopterName, reference, issueUrl });
-  return resend().emails.send({
+  // Attachments arrive as { filename, content } with content base64-encoded.
+  // nodemailer treats a bare string as UTF-8, so the base64 must be declared
+  // explicitly or the PNG would be corrupted in transit.
+  const mailAttachments = attachments && attachments.length
+    ? attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64" }))
+    : undefined;
+  return send({
     from: FROM, to, subject: `Welcome to the Covenant${reference ? ` — ${reference}` : ""}`,
-    html, attachments: attachments && attachments.length ? attachments : undefined,
+    html, attachments: mailAttachments,
   });
 }
 
@@ -165,7 +190,7 @@ export async function sendConsentRecordEmail({ reference, path, adopterName, con
       </tr>`).join("")}
     </table>
   `);
-  return resend().emails.send({
+  return send({
     from: FROM,
     to: STEWARD,
     subject: `Consent record — ${reference || "adoption"}`,
@@ -208,7 +233,7 @@ export async function sendAttestationRecordEmail({ reference, attestation }) {
     <p style="margin:18px 0 6px;font-size:13px;color:#6b7280">The attestation as issued:</p>
     <pre style="margin:0;padding:12px;background:rgba(0,0,0,.04);border-radius:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(attestation, null, 2))}</pre>
   `);
-  return resend().emails.send({
+  return send({
     from: FROM,
     to: STEWARD,
     subject: `Attestation issued — ${reference || "adoption"}`,

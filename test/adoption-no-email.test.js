@@ -1,6 +1,6 @@
 // Integrity-audit F1: a contact email address must never appear in the public
 // adoption issue body. The address is private — used only for the confirmation
-// and welcome emails (via Resend) and, for registered organisations, the private
+// and welcome emails (via Proton SMTP) and, for registered organisations, the private
 // steward email. If any future edit reintroduces it into the issue body, the
 // Privacy Policy's "never published on the ledger" promise breaks; this test is
 // the guard.

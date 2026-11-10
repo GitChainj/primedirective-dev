@@ -9,7 +9,7 @@
 //       fail-closed throw is proven at its origin by (b)/(c) below, so the
 //       guarantee is not left uncovered. Not refactoring the handler to test it.
 //   (i) send-welcome.js forwarding — sendWelcomeEmail is a static import that
-//       hits Resend; no seam to assert what it forwards without a refactor.
+//       hits Proton SMTP; no seam to assert what it forwards without a refactor.
 //       welcomeEmailHtml (the pure function it calls) is covered by (h).
 
 import test from "node:test";

@@ -127,7 +127,7 @@ export function displayName(path, d) {
 
 // Contact email is PRIVATE, like the business number (D3 / integrity-audit F1):
 // the public issue never carries it. The address is used only for the
-// confirmation and welcome emails (sent via Resend from the submitted form
+// confirmation and welcome emails (sent via Proton SMTP from the submitted form
 // data) and, for registered organisations, the private steward email — never
 // the public ledger record.
 function privateNote(value) {
