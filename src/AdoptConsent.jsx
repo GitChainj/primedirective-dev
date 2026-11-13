@@ -12,7 +12,7 @@
 // drift apart. To change the wording, bump the version there — never edit text
 // in this file.
 
-import { DISCLOSURE, DISCLOSURE_VERSION, DISCLOSURE_URL } from "./consent/disclosure.js";
+import { DISCLOSURE, DISCLOSURE_VERSION, DISCLOSURE_URL, affirmationFor } from "./consent/disclosure.js";
 
 export { DISCLOSURE_VERSION, DISCLOSURE_URL };
 
@@ -86,7 +86,11 @@ function Parts({ parts }) {
   );
 }
 
-export default function AdoptConsent({ checked, onChange }) {
+export default function AdoptConsent({ checked, onChange, path }) {
+  // A human adopter affirms consent (A4); an AI adopter makes the declaration
+  // in its own name (A5). A system cannot give Article 9 consent — the word is
+  // deliberately avoided in the AI affirmation. Selection lives in one place.
+  const affirmation = affirmationFor(path);
   return (
     <div className="adopt-consent">
       <style>{css}</style>
@@ -106,7 +110,7 @@ export default function AdoptConsent({ checked, onChange }) {
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>{DISCLOSURE.consentStatement}</span>
+        <span>{affirmation}</span>
       </label>
     </div>
   );

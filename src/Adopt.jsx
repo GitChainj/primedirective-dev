@@ -2509,7 +2509,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
         />
       </div>
 
-      <AdoptConsent checked={consented} onChange={setConsented} />
+      <AdoptConsent checked={consented} onChange={setConsented} path="ai-system" />
 
       <button
         type="submit"

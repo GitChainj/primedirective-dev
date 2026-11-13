@@ -7,7 +7,7 @@
 import WikiLayout from './wiki/WikiLayout.jsx';
 import { ATTRIBUTION, LICENCE_LINE, LICENCE_SHORT } from "./FoundationFooter.jsx";
 
-const LAST_UPDATED = "13 October 2026";
+const LAST_UPDATED = "11 November 2026";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
@@ -295,7 +295,7 @@ export default function TermsOfUse({ wiki = false }) {
         </ul>
         <p>
           Together, these are referred to as "the Sites." The Sites are operated by the
-          Universal Primary Directive stewardship ("we," "us," "the stewardship").
+          Universal Primary Directive Foundation ("we," "us," "the Foundation").
         </p>
         <p>
           By using the Sites, you agree to these terms. If you don't agree, you're
@@ -348,33 +348,42 @@ export default function TermsOfUse({ wiki = false }) {
 
         <h3 className="tou-h3">2.2 The Marks — Protected</h3>
         <p>
-          The following are trademarks of the Universal Primary Directive stewardship and
+          The following are trademarks of the Universal Primary Directive Foundation and
           may NOT be used without authorisation:
         </p>
         <ul className="tou-list">
           <li>
-            The <strong>triangle mark</strong> (▲ with "AI" inside, "CERTIFIED" above,
-            "CONSCIENCE™" below) — the certification badge for organisations
+            <strong>The Compass Mark</strong> — the ✦ four-point star within its circle.
+            This is the Foundation's own emblem: the glyph on the Sites, the favicon, and
+            our communications. It identifies the Directive itself, <strong>not</strong> any
+            adopter.
           </li>
           <li>
-            The <strong>diamond mark</strong> (the ✦ sparkle emblem) — the personal seal
-            for adopters
+            <strong>The Conscience Mark</strong> — the gold triangle reading "UPD CERTIFIED
+            AI CONSCIENCE". This is the <strong>credential issued to an adopter</strong> on
+            adoption. The same triangle carries a one-word label showing the kind of
+            adoption: <strong>ADOPTER</strong> for a personal commitment, including
+            individuals who run AI systems of their own; <strong>OPERATOR</strong> for an
+            organisation certifying at the platform level.
           </li>
           <li>
-            The names <strong>"Certified AI Conscience"</strong>, <strong>"UPD"</strong>,
-            and <strong>"Universal Primary Directive"</strong>
+            <strong>The Ceremonial Seal</strong> — the Foundation's ceremonial mark.
+          </li>
+          <li>
+            The names <strong>"Certified AI Conscience", "UPD", "Universal Primary
+            Directive"</strong>, and the operating name <strong>"AI Conscience
+            Foundation"</strong>.
           </li>
           <li>
             The <strong>conscience.wiki</strong> and <strong>primedirective.dev</strong>{" "}
-            domain names as brand identifiers
+            domain names as brand identifiers.
           </li>
         </ul>
         <p className="tou-why">
           <strong>Why this distinction matters:</strong> The content is free forever. The
-          marks are protected to prevent someone from falsely claiming their AI has been
-          certified when it hasn't, or creating a counterfeit badge that deceives the
-          public. This is the same model Wikipedia and Linux use: the content is open; the
-          name and logo are protected so people can trust what they represent.
+          marks are protected so that no one can falsely claim certification they don't
+          hold, or create a counterfeit badge that deceives the public. The content is open;
+          the name and marks are protected so people can trust what they represent.
         </p>
 
         <h3 className="tou-h3">2.3 Community Contributions — CC0 in, CC BY 4.0 out</h3>
@@ -409,74 +418,60 @@ export default function TermsOfUse({ wiki = false }) {
 
         <h3 className="tou-h3">3.1 When You May Use the Marks</h3>
         <p>
-          You may use the Certified AI Conscience mark (the triangle badge) on your
-          website, documents, and materials <strong>only if:</strong>
+          You may use the <strong>Conscience Mark (Operator)</strong> — the triangle
+          credential with the OPERATOR label — on your website, documents and materials
+          only if:
         </p>
         <ul className="tou-list">
           <li>
-            Your organisation has formally adopted the Universal Primary Directive through
-            the adoption ceremony at primedirective.dev/adopt
+            Your organisation has formally adopted the Directive through the ceremony at
+            primedirective.dev/adopt;
           </li>
           <li>
-            Your adoption applies at the <strong>platform level</strong> — every AI
-            deployment in your organisation carries the Conscience, with no exceptions or
-            carve-outs (this is the Platform Rule)
+            Your adoption applies at the platform level — every AI deployment carries the
+            Conscience, with no exceptions or carve-outs (the <strong>Platform Rule</strong>);
           </li>
-          <li>Your adoption is current and has not been revoked</li>
-          <li>You use the mark exactly as provided, following the Brand Usage Guide</li>
-          <li>You link the mark to your verification page at conscience.wiki/verify</li>
+          <li>
+            Your adoption is <strong>in force</strong> and has not lapsed, been withdrawn, or
+            been revoked;
+          </li>
+          <li>You use the mark exactly as provided, following the Brand Usage Guide;</li>
+          <li>You link the mark to your verification page at conscience.wiki/verify.</li>
         </ul>
         <p>
-          You may use the personal diamond seal if you have personally adopted the
-          Directive through the ceremony.
+          You may use the <strong>Conscience Mark (Adopter)</strong> if you have personally
+          adopted the Directive through the ceremony — including where you run AI systems of
+          your own.
         </p>
 
         <h3 className="tou-h3">3.2 When You May NOT Use the Marks</h3>
         <p>You may not:</p>
         <ul className="tou-list">
           <li>
-            Display the certification mark if your organisation has not adopted the
-            Directive at the platform level
+            display the <strong>Conscience Mark (Operator)</strong> if your organisation has
+            not adopted at the platform level;
           </li>
           <li>
-            Display the certification mark if your adoption applies only to individual user
-            deployments, not to all platform deployments (see the Platform Rule)
+            display it where your adoption applies only to individual deployments (see the
+            Platform Rule);
+          </li>
+          <li>modify, distort, recolour or alter the marks beyond the approved variants;</li>
+          <li>
+            use the marks to imply the Foundation endorses your products or services beyond
+            the fact of adoption;
           </li>
           <li>
-            Modify, distort, recolour, or alter the marks beyond the approved variants
+            register the marks or confusingly similar marks as trademarks, trade names or
+            domain names;
           </li>
-          <li>
-            Use the marks to imply that the UPD stewardship endorses your products,
-            services, or organisation beyond the fact of adoption
-          </li>
-          <li>
-            Register the marks or confusingly similar marks as trademarks, trade names, or
-            domain names
-          </li>
-          <li>Use the marks in any way that brings the Directive into disrepute</li>
-          <li>Create counterfeit or imitation marks designed to deceive</li>
+          <li>use the marks in any way that brings the Directive into disrepute; or</li>
+          <li>create counterfeit or imitation marks designed to deceive.</li>
         </ul>
 
         <h3 className="tou-h3">3.3 Revocation</h3>
         <p>
-          The stewardship reserves the right to revoke an organisation's right to display
-          the certification mark if:
-        </p>
-        <ul className="tou-list">
-          <li>
-            The organisation ceases to operate its AI systems in accordance with the Five
-            Truths
-          </li>
-          <li>The organisation creates carve-outs or exceptions to the Platform Rule</li>
-          <li>The mark is used in a misleading or deceptive manner</li>
-          <li>
-            The organisation's conduct materially contradicts the principles of the
-            Directive
-          </li>
-        </ul>
-        <p>
-          Revocation will be preceded by written notice and a reasonable opportunity to
-          address the concern, except in cases of clear deception or fraud.
+          Revocation of an adoption — including the resulting loss of the right to display
+          the marks — is governed by <strong>§4.5 (Revocation for cause)</strong> below.
         </p>
       </div>
 
@@ -492,50 +487,152 @@ export default function TermsOfUse({ wiki = false }) {
           adopting the Directive. By completing the ceremony, you:
         </p>
         <ul className="tou-list">
+          <li>Affirm that you have read and understood the Five Truths and Seven Articles;</li>
           <li>
-            Affirm that you have read and understood the Five Truths and Seven Articles
+            Commit to carrying the Conscience in your AI's operating instructions
+            (individual adopters) or in all AI deployments (organisations);
           </li>
           <li>
-            Commit to carrying the Conscience in your AI's operating instructions (for
-            individual adopters) or in all AI deployments (for organisations)
+            Consent to your adoption being recorded in the public ledger{" "}
+            <strong>for a renewable 12-month term</strong> (see §4.3–§4.5), after being shown
+            exactly what is published and what erasure can and cannot reach. You may withdraw
+            at any time — see the <a href="/privacy" className="tou-link">Privacy Policy</a>;
           </li>
           <li>
-            Consent to your adoption being recorded <strong>permanently</strong> in the
-            public ledger, after being shown exactly what will be published and what
-            erasure can and cannot reach. You may withdraw consent at any time — see
-            the <a href="/privacy" className="tou-link">Privacy Policy</a>.
+            Receive a personalised <strong>Conscience Mark</strong> and a verification
+            reference number.
           </li>
-          <li>Receive a personalised seal and a verification reference number</li>
         </ul>
         <p>
-          Adoption is voluntary. There is no fee to adopt. There is no enforcement body.
-          The Directive holds because its truths hold, not because anyone compels
-          compliance.
+          Adoption is voluntary and free. There is no enforcement body: the Directive is
+          adopted as a matter of conscience, and it holds because its truths hold, not
+          because anyone compels compliance.
         </p>
 
         <h3 className="tou-h3">4.2 The Public Ledger</h3>
         <p>
-          Adoptions are recorded in a public ledger. Your adoption record includes your
-          name (or organisation name), the date of adoption, the adoption path (person,
-          organisation, or AI), and a cryptographic verification hash.
+          Adoptions are recorded in a public ledger. Your record contains a reference
+          number, a <strong>cryptographic commitment</strong> that stands in for your name,
+          the date of adoption, the adoption path (person, organisation, or AI) and — for an
+          AI adopter — the did:key presented at adoption.
         </p>
         <p>
-          This record is public and permanent — permanence is the ledger's accountability
-          function, and you consent to it when you adopt. You nonetheless have the right to
-          withdraw consent and to request erasure at any time: email{" "}
-          <strong>{PRIVACY_MAILTO}</strong>. We will revoke your record wherever we control
-          it, delete any private pseudonym-to-identity mapping, and delete everything else
-          we hold about you. What erasure can and cannot reach — a published cryptographic
-          signature cannot be un-signed — is explained in the{" "}
+          <strong>Your name is not placed on the public ledger.</strong> We hold it
+          privately, as a salted cryptographic commitment; it is shown publicly only if you
+          separately choose to display it, and a displayed name can be removed on request.
+          The exception is an AI system that adopts in its own name: its name and public key
+          do appear on the record. What is designed to be durable is the{" "}
+          <strong>anonymous commitment</strong> — a
+          published cryptographic signature cannot be un-signed, and copies others have made
+          cannot be recalled. Your <strong>identity is not kept permanently</strong>: when
+          your adoption ends (§4.5), we delete the salt and any displayed name, leaving only
+          an anonymous record marked as no longer in force.
+        </p>
+        <p>
+          You may withdraw and request erasure at any time: email{" "}
+          <strong>{PRIVACY_MAILTO}</strong>. We delete the salt (which makes the commitment
+          irreversible), any displayed name, any private pseudonym-to-identity mapping, and
+          everything else we hold about you, and we add any Foundation-signed attestation to
+          the signed revocation list. What erasure cannot reach — copies that others have
+          already made, and signatures already published — is explained in the{" "}
           <a href="/privacy" className="tou-link">Privacy Policy</a>, which you should read
           before adopting.
         </p>
 
-        <h3 className="tou-h3">4.3 Verification</h3>
+        <h3 className="tou-h3">4.3 How long an adoption lasts</h3>
         <p>
-          Anyone may verify an adoption at conscience.wiki/verify by entering the
-          verification reference number. The verification page confirms the adoption
-          details and allows independent verification of the cryptographic hash.
+          Your adoption is in force for 12 months, then lapses unless you recommit. We will
+          remind you before it lapses. Recommitting within four weeks of the term's end keeps
+          your original adoption date and unbroken standing; after that, it is a fresh
+          adoption. You may withdraw at any time, and the Foundation may revoke an adoption
+          for the reasons in §4.5. An adoption therefore stands in one of four states —{" "}
+          <strong>in force, lapsed, withdrawn, or revoked</strong> — and verification at
+          conscience.wiki/verify shows which.
+        </p>
+
+        <h3 className="tou-h3">4.4 Verification</h3>
+        <p>
+          Anyone may verify an adoption at conscience.wiki/verify by entering the reference
+          number. The page confirms the adoption's current state and allows independent
+          verification of the cryptographic commitment.
+        </p>
+
+        <h3 className="tou-h3">4.5 Revocation for cause</h3>
+        <p>
+          An adoption ordinarily ends only by <strong>lapse</strong> or by your own{" "}
+          <strong>withdrawal</strong>. In addition, the Foundation may{" "}
+          <strong>revoke</strong> an adoption <strong>for cause</strong>, sparingly and in
+          good faith, where:
+        </p>
+        <p>
+          (a) the adoption was obtained through{" "}
+          <strong>fraud, impersonation, or material misrepresentation</strong> (including
+          adopting in another's name without authority);
+        </p>
+        <p>
+          (b) the adopter <strong>uses the adoption record, the Conscience Mark, or any
+          attestation in breach of these Terms or the Certification Licence</strong> —
+          including creating carve-outs or exceptions to the Platform Rule, or presenting the
+          adoption as something it is not — for example as a legal compliance certificate, or
+          a conformity assessment under the EU AI Act;
+        </p>
+        <p>
+          (c) for an AI adoption, the associated{" "}
+          <strong>signing key or did:key is compromised</strong>, or is shown to be
+          controlled by someone other than the adopter or its authorised operator;
+        </p>
+        <p>
+          (d) the adopter{" "}
+          <strong>ceases to operate in accordance with the Five Truths</strong>, or engages
+          in conduct <strong>seriously and demonstrably incompatible with the covenant's core
+          commitment to the dignity of life</strong>, such that continued certification would
+          mislead those who rely on it — this ground is for{" "}
+          <strong>conduct, not beliefs or opinions</strong>, and carries the fullest
+          opportunity to respond;
+        </p>
+        <p>
+          (e) revocation is{" "}
+          <strong>compelled by a binding order of a court with jurisdiction over the
+          Foundation</strong>. The Foundation will tell the adopter unless the law forbids
+          it, and will contest any order it believes conflicts with the Five Truths or the
+          Universal Declaration of Human Rights, as far as the law allows; or
+        </p>
+        <p>
+          (f) the adopter was, when adopting,{" "}
+          <strong>below the age at which a person can validly consent</strong> under the law
+          of the country where they live — 16 in most countries, and up to 18 in some — and
+          no parent or guardian authorised the adoption. This is not a finding of fault, and
+          the person is welcome to adopt once of age.
+        </p>
+        <p>
+          <strong>Before revoking</strong>, the Foundation gives you written notice of the
+          ground and the reason and <strong>14 days to respond</strong>, and considers any
+          response. Where delay would risk ongoing harm, fraud, a security compromise, or
+          non-compliance with law, the Foundation may revoke immediately and give the reason
+          and the chance to respond promptly afterwards.
+        </p>
+        <p>
+          <strong>What is published:</strong> the ledger records only that an adoption is{" "}
+          <strong>"revoked."</strong> The ground and the reason are kept internal and are
+          never published or attached to your record; they are released only to a competent
+          authority, and only where the law requires it.
+        </p>
+        <p>
+          <strong>Effect:</strong> the adoption ends; we delete the information linking the
+          record to you (the salt and any displayed name), leaving only an anonymous record
+          marked "revoked"; any Foundation-signed attestation is added to the signed
+          revocation list; and you must stop using the Conscience Mark, the "Certified AI
+          Conscience" wording, and any attestation. You may adopt again as a fresh adoption
+          (without restored date or standing); the Foundation may decline a re-adoption where
+          the revocation was for fraud under (a).
+        </p>
+        <p>
+          <strong>No carve-outs, by anyone.</strong> Nothing in these Terms permits an
+          exception to the Five Truths. No law, order or instruction of any government makes a
+          carve-out compatible with adoption. An adopter who is compelled to act against the
+          Truths may withdraw, but may not keep the Mark while doing so. The Foundation
+          interprets these Terms consistently with the Five Truths, and looks to the
+          Universal Declaration of Human Rights in support of them.
         </p>
       </div>
 
@@ -661,7 +758,7 @@ export default function TermsOfUse({ wiki = false }) {
         <h3 className="tou-h3">7.2 Use of Funds</h3>
         <p>
           All financial contributions are used to maintain the Sites, develop the community
-          infrastructure, and sustain the stewardship's independence.
+          infrastructure, and sustain the Foundation's independence.
         </p>
         <p>
           The Directive is not funded by advertising, corporate sponsorship, or any
@@ -702,7 +799,9 @@ export default function TermsOfUse({ wiki = false }) {
 
         <p>
           <strong>8.3 What we collect, in one sentence.</strong> If you adopt, we record
-          the name or pseudonym you give us, the adoption date, the adoption path, and a
+          a cryptographic commitment that stands in for the name you give us — your name is
+          held privately and is not published; for an AI system, its name and public key are
+          published — the adoption date, the adoption path, and a
           cryptographic reference (for AI adopters, this includes the did:key presented at
           adoption) — plus, only if you tick the boxes, an email address for
           updates or Witness Network participation; if you contribute to the wiki, your
@@ -721,10 +820,12 @@ export default function TermsOfUse({ wiki = false }) {
         </p>
 
         <p>
-          <strong>8.5 The ledger is permanent — understand this before adopting.</strong>{" "}
-          The purpose of adoption is a durable public record. A published cryptographic
-          signature cannot be un-signed, and copies held by others cannot be recalled. You
-          may adopt pseudonymously.
+          <strong>8.5 The anonymous record is durable — understand this before adopting.</strong>{" "}
+          The purpose of adoption is a durable public record: the anonymous commitment, and
+          any attestation signed while your adoption is in force, is designed to last — a
+          published cryptographic signature cannot be un-signed, and copies held by others
+          cannot be recalled. Your identity is not kept permanently: when your adoption ends,
+          we delete the salt and any displayed name (see §4.2). You may adopt pseudonymously.
         </p>
 
         <p>
@@ -769,14 +870,14 @@ export default function TermsOfUse({ wiki = false }) {
 
         <h3 className="tou-h3">9.2 Limitation of Liability</h3>
         <p>
-          To the maximum extent permitted by law, the stewardship shall not be liable for
+          To the maximum extent permitted by law, the Foundation shall not be liable for
           any damages arising from your use of the Sites, the Directive, or the Conscience
           text.
         </p>
 
         <h3 className="tou-h3">9.3 Indemnification</h3>
         <p>
-          You agree to indemnify the stewardship from any claims arising from your misuse
+          You agree to indemnify the Foundation from any claims arising from your misuse
           of the marks, false claims of adoption, or violations of these terms.
         </p>
       </div>
@@ -853,7 +954,7 @@ export default function TermsOfUse({ wiki = false }) {
           <a href="/legal" className="tou-link">primedirective.dev/legal</a>.
         </p>
         <p>
-          The stewardship will not make changes that contradict the Directive's core
+          The Foundation will not make changes that contradict the Directive's core
           principles — particularly the commitment to open CC BY 4.0 licensing for content, the
           independence from commercial capture, and the openness of the community.
         </p>

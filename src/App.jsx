@@ -2159,7 +2159,6 @@ import DonatePage from './DonatePage.jsx';
 import ProposalForm from './ProposalForm.jsx';
 import InteractiveSeal from './InteractiveSeal.jsx';
 import Organizations from './Organizations.jsx';
-import RegisterHuman from './RegisterHuman.jsx';
 import Adopt from './Adopt.jsx';
 import AdoptConfirm from './AdoptConfirm.jsx';
 import TruthsExplained from './TruthsExplained.jsx';
@@ -2244,9 +2243,13 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
     return <Organizations />;
   }
 
-  // Route to Human registration page
+  // /register-human is RETIRED. Like /register-ai, it was an unlinked, form-less
+  // page that captured no consent and submitted nowhere; the live human flow is
+  // /adopt. vercel.json redirects this path server-side in production; this
+  // covers `vite dev`, where vercel.json does not apply.
   if (path === '/register-human') {
-    return <RegisterHuman />;
+    if (typeof window !== 'undefined') window.location.replace('/adopt');
+    return null;
   }
 
   // Adoption email-confirmation landing (step 2 of the human flow)

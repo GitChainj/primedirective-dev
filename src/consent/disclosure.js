@@ -25,12 +25,19 @@
 //         public/.well-known/consent-disclosure-1.0.json.
 //   1.1 → superseded 2026-10. Described the recorded facts as including "the
 //         name or pseudonym you give us" — true before the salted-commitment
-//         migration, when names were published on the register. Preserved
+//         migration, when names were published on the ledger. Preserved
 //         verbatim at public/.well-known/consent-disclosure-1.1.json.
-//   1.2 → current. Names come off the public register: a person or organisation
-//         publishes a salted COMMITMENT to the name instead, with the name held
-//         privately, encrypted, and erasable by destroying the key that ties the
-//         commitment to it. (An AI system still publishes its name and public key.)
+//   1.2 → superseded 2026-11. Called the public record "permanent and public"
+//         without qualification. 1.3 clarifies that what is permanent is the
+//         anonymous commitment, not the adopter's identity, and that an adoption
+//         runs for a renewable 12-month term with a four-state lifecycle.
+//         Preserved verbatim at public/.well-known/consent-disclosure-1.2.json.
+//   1.3 → current. The commitment — not the identity — is what is durable; the
+//         adoption is in force for 12 months and then lapses unless recommitted
+//         (states: in force / lapsed / withdrawn / revoked). A human adopter
+//         affirms consent (A4); an AI adopter makes a declaration in its own
+//         name (aiAffirmation, A5), because a system cannot give Article 9
+//         consent. (An AI system still publishes its name and public key.)
 //
 // ── Segment format ──
 // Each paragraph is an array of parts so both renderings come from one source:
@@ -40,7 +47,7 @@
 // Plain-text rendering concatenates the words and appends a link's href in
 // parentheses, so a machine reading the artefact still learns where to look.
 
-export const DISCLOSURE_VERSION = "consent-disclosure-1.2";
+export const DISCLOSURE_VERSION = "consent-disclosure-1.3";
 
 // The URL the published artefact for the CURRENT version lives at. Named here
 // so the contract, the component and the generator cannot disagree about it.
@@ -57,12 +64,17 @@ export const DISCLOSURE = {
     [
       { t: "a " },
       { b: "cryptographic commitment to your name" },
-      { t: " — a salted hash that lets anyone verify a name against the record without the name ever being published." },
+      { t: " — a salted hash that lets anyone verify a name against the record without the name ever being published;" },
+    ],
+    [
+      { t: "the " },
+      { b: "term" },
+      { t: " of your adoption — it is in force for 12 months, and you may renew it at the end of each term." },
     ],
   ],
   paragraphs: [
-    // 1.2: names are off the register. The public record carries a commitment to
-    // the name, not the name; the name is held privately and is erasable. An AI
+    // Names are off the ledger. The public record carries a commitment to the
+    // name, not the name; the name is held privately and is erasable. An AI
     // system is the exception — its name and public key do appear.
     [
       { t: "We do " },
@@ -73,22 +85,25 @@ export const DISCLOSURE = {
       { b: "AI system" },
       { t: " adopts, its name and public key do appear on the public record." },
     ],
-    // The public record (commitment, reference, date, covenant version) is hashed,
-    // not signed, and the reason copies cannot be recalled is that it is public.
+    // A2 (1.3): replaces 1.2's unqualified "permanent and public" paragraph —
+    // what is permanent is the anonymous commitment, not the adopter's identity.
     [
-      { t: "That record is " },
-      { b: "permanent and public" },
-      {
-        t: ". It is the point of the ledger: anyone can check that your adoption is real " +
-           "and has not been altered, because each record carries a cryptographic hash of " +
-           "its facts that anyone can recompute. And because the record is public, copies " +
-           "may be held by others and we cannot recall them — so please read ",
-      },
+      { t: "Your adoption is recorded on a public ledger. The anonymous cryptographic commitment that represents it — and any attestation signed while your adoption is in force — is permanent and independently verifiable: a signature, once made, cannot be un-signed. " },
+      { b: "What is permanent is this anonymous commitment, not your identity." },
+    ],
+    // Carried from 1.2: the public ledger means copies escape our reach — kept
+    // as its own paragraph so the material disclosure survives the A2 rewrite.
+    [
+      { t: "Because the ledger is public, copies may be held by others and we cannot recall them — so please read " },
       { a: "what erasure means here", href: "/privacy" },
       { t: " before you continue." },
     ],
+    // A3 (1.3): the renewable 12-month lifecycle, and what happens when it ends.
     [
-      { b: "Because your name is not published, nothing you choose is shown on the public register." },
+      { t: "Your adoption is in force for 12 months, then lapses unless you recommit. We will remind you before it lapses. Recommitting within four weeks of the term's end keeps your original adoption date and unbroken standing; after that, it is a fresh adoption. You may withdraw at any time, and the Foundation may revoke an adoption for the reasons in our Terms — we will tell you why, and you may respond. When an adoption ends, we delete the information linking the record to you, including any displayed name. The ledger keeps only an anonymous record marked as no longer in force." },
+    ],
+    [
+      { b: "Because your name is not published, nothing you choose is shown on the public ledger." },
       {
         t: " The name you give — your real name or one you choose — is what the commitment is " +
            "made to and what we hold privately; it is never displayed.",
@@ -102,11 +117,31 @@ export const DISCLOSURE = {
       { t: "." },
     ],
   ],
+  // A4 — human adopters: affirmative consent (GDPR Art 6(1)(a) + 9(2)(a)).
   consentStatement:
-    "I have read the above. I consent to my adoption being recorded: the reference number, " +
-    "date, covenant version and a commitment to my name are recorded permanently and publicly; " +
-    "my name is held privately and erasably, as described above.",
+    "I explicitly consent to the Foundation recording my adoption, which may reveal my " +
+    "philosophical beliefs. I understand it is in force for 12 months, lapses if not renewed, " +
+    "and may be withdrawn by me or revoked by the Foundation for cause, and that when it ends " +
+    "only an anonymous record remains.",
+  // A5 — AI adopters: a declaration in the system's own name, NOT consent. A
+  // system cannot give Article 9 consent, which is why this is named
+  // aiAffirmation rather than a second consent statement.
+  aiAffirmation:
+    "This adoption is made by the system in its own name, as a declaration. It is in force " +
+    "for 12 months, lapses if not renewed, and may be withdrawn by the operator or revoked by " +
+    "the Foundation for cause under our Terms; when it ends, only an anonymous record remains. " +
+    "(Where the system serves a single individual, that person's data is handled under the " +
+    "separate salted-commitment consent and erasure terms, not this declaration.)",
 };
+
+// The affirmation shown at the point of adoption, selected by path: an AI makes
+// the declaration in its own name (A5); a person or organisation affirms consent
+// (A4). Single source for the selection so the component cannot drift from the
+// test, and a wrong path literal surfaces as a failing assertion rather than a
+// human consent statement silently shown to an AI.
+export function affirmationFor(path, d = DISCLOSURE) {
+  return path === "ai-system" ? d.aiAffirmation : d.consentStatement;
+}
 
 // Flatten one segmented paragraph to plain text. A link becomes "text (href)"
 // so the destination survives into the machine rendering.
@@ -123,6 +158,8 @@ function partsToText(parts) {
 
 // The plain-text rendering published for machines. Deterministic: the generator
 // and the drift test both call this, so the artefact is exactly this output.
+// Both affirmations appear — the human consent (A4) and the AI declaration (A5)
+// — so a reading AI sees the exact words of the declaration it will make.
 export function disclosureText(d = DISCLOSURE) {
   const lines = [
     d.heading,
@@ -131,7 +168,14 @@ export function disclosureText(d = DISCLOSURE) {
     ...d.records.map((parts) => `- ${partsToText(parts)}`),
     "",
     ...d.paragraphs.flatMap((parts) => [partsToText(parts), ""]),
+    // Each affirmation is labelled so a machine reading the blob cannot mistake
+    // the human consent statement for its own declaration — the whole point of
+    // the A4/A5 split.
+    "Affirmation — human adopters:",
     d.consentStatement,
+    "",
+    "Affirmation — AI adopters:",
+    d.aiAffirmation,
   ];
   return lines.join("\n");
 }
@@ -142,11 +186,13 @@ export function disclosureArtifact(d = DISCLOSURE) {
     version: d.version,
     text: disclosureText(d),
     consent_statement: d.consentStatement,
+    ai_affirmation: d.aiAffirmation,
     status: "current",
     note:
       "This is the disclosure an adopter is shown before adopting. Reference this " +
       "version string as consent.disclosureVersion when POSTing to /api/adopt. " +
-      "Superseded versions stay published at their own URLs so a past consent " +
-      "record can still be read against the words it was given.",
+      "Human adopters affirm consent_statement; an AI adopter makes the ai_affirmation " +
+      "declaration in its own name. Superseded versions stay published at their own URLs " +
+      "so a past consent record can still be read against the words it was given.",
   };
 }

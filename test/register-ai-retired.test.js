@@ -147,3 +147,52 @@ test("the one remaining AI entry path is the ai-system adopt flow", () => {
     "the published contract must not mention the retired endpoint",
   );
 });
+
+// ── /register-human: retired the same way, but as a page, not an endpoint ──
+//
+// There was never an /api/register-human. /register-human was only an unlinked,
+// form-less page that captured no consent and submitted nowhere; the live human
+// flow is /adopt. Its retirement is a page deletion plus a redirect: the
+// component is gone, the route and vercel.json send it to /adopt, nothing links
+// to it.
+
+test("the RegisterHuman page component is removed", () => {
+  assert.ok(
+    !fs.existsSync(path.join(REPO, "src", "RegisterHuman.jsx")),
+    "src/RegisterHuman.jsx must be deleted, like RegisterAI.jsx",
+  );
+});
+
+test("/register-human redirects to /adopt, server-side and in dev", () => {
+  const vercel = JSON.parse(read("vercel.json"));
+  const redirect = vercel.redirects.find((r) => r.source === "/register-human");
+  assert.ok(redirect, "vercel.json must redirect /register-human");
+  assert.strictEqual(redirect.destination, "/adopt");
+  assert.strictEqual(redirect.permanent, true);
+  assert.ok(
+    !vercel.rewrites.some((r) => r.source === "/register-human"),
+    "and must no longer rewrite it to the SPA",
+  );
+
+  // vercel.json does not apply under `vite dev`, so the router covers it too.
+  const app = read("src", "App.jsx");
+  assert.match(app, /if \(path === '\/register-human'\)/);
+  assert.match(app, /window\.location\.replace\('\/adopt'\)/);
+  assert.ok(!/RegisterHuman/.test(app), "the retired component must not be imported");
+});
+
+test("no link or nav points at /register-human", () => {
+  const offenders = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.jsx?$/.test(e.name)) {
+        const src = read(path.relative(REPO, full));
+        if (/href=["{][^"}]*\/register-human/.test(src)) offenders.push(path.relative(REPO, full));
+      }
+    }
+  };
+  walk(path.join(REPO, "src"));
+  assert.deepStrictEqual(offenders, []);
+});

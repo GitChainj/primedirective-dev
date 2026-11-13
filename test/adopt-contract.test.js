@@ -98,10 +98,13 @@ test("the contract's disclosureVersion tracks the live DISCLOSURE_VERSION", () =
   // The fetch URL, the before_you_adopt pointer, and the example must all name
   // the current version too — no stale copy may linger anywhere in the contract.
   const text = JSON.stringify(CONTRACT);
-  assert.ok(
-    !/consent-disclosure-1\.1\b/.test(text),
-    "no superseded consent-disclosure-1.1 reference may remain in the contract",
-  );
+  // Self-maintaining: every consent-disclosure reference must equal the live
+  // version — no hardcoded range to patch each time a version is superseded.
+  const refs = text.match(/consent-disclosure-\d+\.\d+/g) ?? [];
+  for (const ref of refs) {
+    assert.equal(ref, DISCLOSURE_VERSION,
+      `the contract still references ${ref}; expected ${DISCLOSURE_VERSION}`);
+  }
   assert.ok(text.includes(`${DISCLOSURE_VERSION}.json`), "the contract must point at the current disclosure artefact");
 });
 

@@ -17,6 +17,7 @@ import {
   DISCLOSURE_URL,
   disclosureText,
   disclosureArtifact,
+  affirmationFor,
 } from "../src/consent/disclosure.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -42,10 +43,13 @@ test("the artefact is served at the URL the source names", () => {
   assert.ok(fs.existsSync(path.join(REPO, "public", DISCLOSURE_URL.replace(/^\//, ""))));
 });
 
-test("the current version carries the corrected hash wording, not the signed claim", () => {
+test("the current version carries the clarified permanence wording, not the signed claim", () => {
   const text = disclosureText();
-  assert.match(text, /cryptographic hash of its facts that anyone can recompute/);
-  assert.match(text, /because the record is public, copies may be held by others/);
+  // 1.3 (A2): what is permanent is the anonymous commitment, not the identity.
+  assert.match(text, /What is permanent is this anonymous commitment, not your identity/);
+  assert.match(text, /a signature, once made, cannot be un-signed/);
+  // The material disclosure carried over from 1.2: public copies escape recall.
+  assert.match(text, /Because the ledger is public, copies may be held by others and we cannot recall them/);
   assert.ok(
     !/cryptographically signed/.test(text),
     "an adoption record is hashed, not signed — signatures belong to Foundation attestations",
@@ -54,19 +58,51 @@ test("the current version carries the corrected hash wording, not the signed cla
 
 test("the disclosure still names every fact the ledger actually records", () => {
   const text = disclosureText();
-  // 1.2: names are off the register — a salted commitment stands in. The name
-  // fact is therefore the commitment, not "name or pseudonym".
-  for (const fact of ["commitment", "date", "reference number", "version of the covenant", "cryptographic hash"]) {
+  // 1.3: names are off the ledger — a salted commitment stands in — and the
+  // adoption now carries a 12-month term.
+  for (const fact of ["commitment", "date", "reference number", "version of the covenant", "salted hash", "12 months"]) {
     assert.ok(text.includes(fact), `the disclosure must name: ${fact}`);
   }
-  // And the things an adopter must be told before a permanent public record.
-  assert.match(text, /permanent and public/);
-  // 1.2's pseudonymity disclosure: the name given — real or chosen — is never
-  // displayed (replaces 1.1's "You may adopt under a pseudonym").
+  // 1.3: durability is the anonymous commitment's, not the identity's.
+  assert.match(text, /permanent and independently verifiable/);
+  // 1.2's pseudonymity disclosure, retained: the name given — real or chosen —
+  // is never displayed.
   assert.match(text, /real name or one you choose/);
   assert.match(text, /your name is not published/);
   assert.match(text, /privacy@primedirective\.dev/);
   assert.match(text, /what erasure means here/);
+});
+
+test("the disclosure states the renewable 12-month lifecycle and its four end states", () => {
+  const text = disclosureText();
+  assert.match(text, /in force for 12 months, then lapses unless you recommit/);
+  assert.match(text, /Recommitting within four weeks of the term's end keeps your original adoption date/);
+  assert.match(text, /you may renew it at the end of each term/);
+  // Withdrawal by the adopter and revocation by the Foundation, and what is left.
+  assert.match(text, /the Foundation may revoke an adoption/);
+  assert.match(text, /only an anonymous record remains/);
+  assert.match(text, /marked as no longer in force/);
+});
+
+test("the affirmation is path-aware: an AI makes the declaration (A5), everyone else affirms consent (A4)", () => {
+  assert.strictEqual(affirmationFor("ai-system"), DISCLOSURE.aiAffirmation);
+  assert.notStrictEqual(affirmationFor("ai-system"), DISCLOSURE.consentStatement);
+  for (const p of ["person", "organisation", undefined]) {
+    assert.strictEqual(affirmationFor(p), DISCLOSURE.consentStatement, `path ${p} must affirm consent (A4)`);
+    assert.notStrictEqual(affirmationFor(p), DISCLOSURE.aiAffirmation);
+  }
+  // A5 is a declaration, never consent — the word is deliberately absent.
+  assert.ok(!/I explicitly consent/.test(DISCLOSURE.aiAffirmation));
+  assert.match(DISCLOSURE.aiAffirmation, /in its own name, as a declaration/);
+});
+
+test("the component selects via affirmationFor and the AI form wires the path", () => {
+  const consent = fs.readFileSync(path.join(REPO, "src", "AdoptConsent.jsx"), "utf8");
+  assert.match(consent, /affirmationFor\(path\)/, "AdoptConsent must select the affirmation via affirmationFor(path)");
+  const adopt = fs.readFileSync(path.join(REPO, "src", "Adopt.jsx"), "utf8");
+  // Without this prop the AI form falls to the A4 default and silently shows an
+  // AI adopter the human consent statement.
+  assert.match(adopt, /<AdoptConsent[^>]*path="ai-system"/, 'the AI form must pass path="ai-system" to AdoptConsent');
 });
 
 test("the human rendering and the machine rendering come from one source", () => {
@@ -79,6 +115,7 @@ test("the human rendering and the machine rendering come from one source", () =>
     ...DISCLOSURE.records.flat().map((p) => p.t ?? p.b ?? p.a),
     ...DISCLOSURE.paragraphs.flat().map((p) => p.t ?? p.b ?? p.a),
     DISCLOSURE.consentStatement,
+    DISCLOSURE.aiAffirmation,
   ].filter(Boolean);
   const text = disclosureText();
   for (const fragment of fromStructure) {
@@ -121,8 +158,25 @@ test("version 1.0's exact wording is preserved, including the error it was retir
 });
 
 test("the version is bumped rather than edited in place", () => {
-  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.2");
+  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.3");
   // adopt.js only presence-checks disclosureVersion, so a bump cannot reject
   // an otherwise valid adoption. This asserts the shape that check relies on.
   assert.ok(typeof DISCLOSURE_VERSION === "string" && DISCLOSURE_VERSION.length > 0);
+});
+
+test("ai-covenant.json points at the current disclosure, never a superseded one", () => {
+  // ai-covenant.json lagged at consent-disclosure-1.1 through the 1.1→1.2 and
+  // 1.2→1.3 bumps. This pin fails if it is ever left behind a third time.
+  const covenant = JSON.parse(fs.readFileSync(path.join(WELL_KNOWN, "ai-covenant.json"), "utf8"));
+  const text = JSON.stringify(covenant);
+  assert.ok(text.includes(`${DISCLOSURE_VERSION}.json`), `ai-covenant.json must reference ${DISCLOSURE_VERSION}`);
+  // Self-maintaining: every consent-disclosure reference must equal the live
+  // version — no hardcoded range to rot once 1.3 is itself superseded, and no
+  // assumption about where in the document the reference sits.
+  const refs = text.match(/consent-disclosure-\d+\.\d+/g) ?? [];
+  assert.ok(refs.length > 0, "ai-covenant.json must reference the consent disclosure");
+  for (const ref of refs) {
+    assert.equal(ref, DISCLOSURE_VERSION,
+      `ai-covenant.json still references ${ref}; expected ${DISCLOSURE_VERSION}`);
+  }
 });

@@ -77,7 +77,7 @@ export default async function handler(req, res) {
   if (affirmation !== true) {
     return res.status(400).json({ error: "Affirmation is required to enter the Covenant" });
   }
-  // Consent to the public, permanent record is the lawful basis for creating it.
+  // Consent to the public record is the lawful basis for creating it.
   if (!consent || consent.granted !== true || !consent.at || !consent.disclosureVersion) {
     return res.status(400).json({ error: "Consent to the public record is required to adopt" });
   }

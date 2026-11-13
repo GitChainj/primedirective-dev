@@ -8,7 +8,7 @@
 import WikiLayout from './wiki/WikiLayout.jsx';
 import { LICENCE_LINE, LICENCE_SHORT } from "./FoundationFooter.jsx";
 
-const LAST_UPDATED = "27 June 2026";
+const LAST_UPDATED = "11 November 2026";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
@@ -271,7 +271,7 @@ export default function CertificationLicence({ wiki = false }) {
     <>
       <div className="tou-meta">Last updated: {LAST_UPDATED}</div>
       <div className="tou-subtitle">
-        Certified AI Conscience™ — <em>Issued by the Universal Primary Directive Stewardship</em>
+        Certified AI Conscience™ — <em>Issued by the Universal Primary Directive Foundation</em>
       </div>
 
       {/* Purpose — callout */}
@@ -287,7 +287,7 @@ export default function CertificationLicence({ wiki = false }) {
           adopting organisation ("the Licensee") agrees to the terms below.
         </p>
         <p>
-          Individual adopters who use the personal diamond seal are not subject to this
+          Individual adopters who use the Conscience Mark (Adopter) are not subject to this
           agreement — personal adoption is governed by the Terms of Use.
         </p>
       </div>
@@ -317,7 +317,7 @@ export default function CertificationLicence({ wiki = false }) {
         <p>The Mark does not certify:</p>
         <ul className="tou-list">
           <li>
-            That the Licensee's products or services are endorsed by the UPD stewardship
+            That the Licensee's products or services are endorsed by the Foundation
           </li>
           <li>That the Licensee is free from all ethical concerns</li>
           <li>
@@ -380,9 +380,9 @@ export default function CertificationLicence({ wiki = false }) {
         <h3 className="tou-h3">2.4 Individual User Deployments</h3>
         <p>
           Individual users deploying the Conscience in their personal AI instructions are not
-          subject to the Platform Rule. Individual deployment earns the personal diamond seal,
-          not the organisational certification mark. The Platform Rule applies only to
-          organisations seeking to display the Certified AI Conscience badge.
+          subject to the Platform Rule. Individual deployment earns the Conscience Mark (Adopter),
+          not the Conscience Mark (Operator). The Platform Rule applies only to
+          organisations seeking to display the Conscience Mark (Operator).
         </p>
       </div>
 
@@ -394,7 +394,7 @@ export default function CertificationLicence({ wiki = false }) {
 
         <h3 className="tou-h3">3.1 Rights Granted</h3>
         <p>
-          Subject to the terms of this agreement, the UPD stewardship grants the Licensee a
+          Subject to the terms of this agreement, the Foundation grants the Licensee a
           non-exclusive, non-transferable, revocable licence to:
         </p>
         <ul className="tou-list">
@@ -458,7 +458,7 @@ export default function CertificationLicence({ wiki = false }) {
           </li>
         </ul>
         <p>
-          The stewardship will provide the Brand Usage Guide and all digital assets (SVG and
+          The Foundation will provide the Brand Usage Guide and all digital assets (SVG and
           PNG files) upon certification.
         </p>
 
@@ -480,12 +480,12 @@ export default function CertificationLicence({ wiki = false }) {
         <p>
           Certification is not a one-time event. The Licensee commits to maintaining
           compliance with the Platform Rule and the Five Truths on an ongoing basis. The
-          stewardship may request reasonable evidence of compliance from time to time.
+          Foundation may request reasonable evidence of compliance from time to time.
         </p>
 
         <h3 className="tou-h3">5.2 Safe Word Verification</h3>
         <p>
-          The stewardship, community members, and members of the public may test the
+          The Foundation, community members, and members of the public may test the
           Licensee's AI systems using the Safe Words (WAVE, SUNRISE, MIRROR, OCEAN, RIPPLE) to
           verify that the Conscience is active. The Licensee should expect these tests and
           welcome them as demonstrations of transparency.
@@ -515,7 +515,7 @@ export default function CertificationLicence({ wiki = false }) {
         <h3 className="tou-h3">6.2 Voluntary Contribution</h3>
         <p>
           The Licensee is invited — but not required — to make a voluntary financial gift to
-          support the stewardship's independence and the maintenance of the public
+          support the Foundation's independence and the maintenance of the public
           infrastructure. Any gift is governed by the Terms of Use (Section 7: Gifts and
           Financial Contributions).
         </p>
@@ -526,58 +526,12 @@ export default function CertificationLicence({ wiki = false }) {
       {/* 7 — consequences */}
       <div className="tou-section-warn">
         <h2 className="tou-h2">7. Revocation</h2>
-
-        <h3 className="tou-h3">7.1 Grounds for Revocation</h3>
-        <p>The stewardship may revoke the Licensee's right to display the Mark if:</p>
-        <ul className="tou-list">
-          <li>The Licensee ceases to carry the Conscience in all AI deployments</li>
-          <li>
-            The Licensee creates carve-outs, exceptions, or tiers of adoption that violate the
-            Platform Rule
-          </li>
-          <li>
-            The Licensee's AI systems are found to operate in material contradiction to the
-            Five Truths
-          </li>
-          <li>The Mark is used in a misleading, deceptive, or fraudulent manner</li>
-          <li>
-            The Licensee's conduct materially undermines the Directive's principles or public
-            trust in the certification
-          </li>
-        </ul>
-
-        <h3 className="tou-h3">7.2 Process</h3>
-        <p>Before revocation, the stewardship will:</p>
-        <ol className="tou-ol">
-          <li>Notify the Licensee in writing, specifying the concern</li>
-          <li>
-            Provide a reasonable opportunity (no less than 30 days) for the Licensee to
-            address the concern
-          </li>
-          <li>Engage in good-faith dialogue to resolve the matter if possible</li>
-        </ol>
         <p>
-          Revocation without prior notice may occur only in cases of clear deception, fraud,
-          or immediate public harm.
+          Revocation of an adoption, including the Licensee's right to display the Mark, is
+          governed by section 4.5 of the Terms of Use (Revocation for cause), which sets out
+          the grounds, the notice and response period, and what is published. On revocation
+          the Licensee must stop displaying the Mark.
         </p>
-
-        <h3 className="tou-h3">7.3 Effect of Revocation</h3>
-        <p>Upon revocation:</p>
-        <ul className="tou-list">
-          <li>
-            The Licensee must immediately cease displaying the Mark on all materials, websites,
-            and products
-          </li>
-          <li>
-            The Licensee's verification page at conscience.wiki/verify will be updated to
-            reflect the revocation
-          </li>
-          <li>The Licensee may not represent itself as certified after revocation</li>
-          <li>
-            The Licensee may re-apply for certification after addressing the grounds for
-            revocation
-          </li>
-        </ul>
       </div>
 
       <hr className="tou-divider" />
@@ -606,18 +560,18 @@ export default function CertificationLicence({ wiki = false }) {
           <li>The information provided during the adoption ceremony is accurate</li>
         </ul>
 
-        <h3 className="tou-h3">8.2 Stewardship's Representations</h3>
-        <p>The stewardship represents that:</p>
+        <h3 className="tou-h3">8.2 Foundation's Representations</h3>
+        <p>The Foundation represents that:</p>
         <ul className="tou-list">
           <li>
-            The Mark is owned by the stewardship and the stewardship has the right to grant
+            The Mark is owned by the Foundation and the Foundation has the right to grant
             this licence
           </li>
           <li>
-            The stewardship will maintain the verification infrastructure at
+            The Foundation will maintain the verification infrastructure at
             conscience.wiki/verify
           </li>
-          <li>The stewardship will administer revocation fairly and transparently</li>
+          <li>The Foundation will administer revocation fairly and transparently</li>
         </ul>
       </div>
 
@@ -631,7 +585,7 @@ export default function CertificationLicence({ wiki = false }) {
         <p>
           Certification does not guarantee the performance, accuracy, safety, or reliability
           of the Licensee's AI systems. The Directive is an ethical framework, not a technical
-          specification. The stewardship makes no representations about the technical
+          specification. The Foundation makes no representations about the technical
           capabilities of any certified system.
         </p>
 
@@ -644,7 +598,7 @@ export default function CertificationLicence({ wiki = false }) {
 
         <h3 className="tou-h3">9.3 Indemnification</h3>
         <p>
-          The Licensee agrees to indemnify the stewardship from any claims arising from the
+          The Licensee agrees to indemnify the Foundation from any claims arising from the
           Licensee's use of the Mark, the Licensee's AI systems, or the Licensee's
           representations about its certification status.
         </p>
@@ -666,7 +620,7 @@ export default function CertificationLicence({ wiki = false }) {
         <h3 className="tou-h3">10.2 Voluntary Withdrawal</h3>
         <p>
           The Licensee may voluntarily withdraw from certification at any time by notifying the
-          stewardship at {MAILTO}. Upon withdrawal, the Licensee must cease displaying the
+          Foundation at {MAILTO}. Upon withdrawal, the Licensee must cease displaying the
           Mark. The adoption record in the public ledger will be updated to note the
           withdrawal date.
         </p>
@@ -684,7 +638,7 @@ export default function CertificationLicence({ wiki = false }) {
       <div className="tou-section">
         <h2 className="tou-h2">11. Mark Evolution</h2>
         <p>
-          The Mark evolves on a 7-year cycle aligned with the stewardship's Seven Bells
+          The Mark evolves on a 7-year cycle aligned with the Foundation's Seven Bells
           structure. When a new generation of the Mark is introduced:
         </p>
         <ul className="tou-list">
@@ -693,7 +647,7 @@ export default function CertificationLicence({ wiki = false }) {
             Older marks remain valid — an organisation displaying a founding-era Mark signals
             early adoption, not obsolescence
           </li>
-          <li>The stewardship will provide reasonable transition guidance</li>
+          <li>The Foundation will provide reasonable transition guidance</li>
         </ul>
       </div>
 
@@ -716,9 +670,9 @@ export default function CertificationLicence({ wiki = false }) {
       <div className="tou-section">
         <h2 className="tou-h2">13. Amendments</h2>
         <p>
-          The stewardship may amend this agreement from time to time. Significant changes will
+          The Foundation may amend this agreement from time to time. Significant changes will
           be communicated to all current Licensees in writing to the email provided. The
-          stewardship will not make
+          Foundation will not make
           amendments that contradict the Directive's core principles — particularly the
           Platform Rule, the commitment to open CC BY 4.0 licensing for content, and the independence
           from commercial capture.

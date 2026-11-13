@@ -302,7 +302,8 @@ export default function PrivacyPolicy({ wiki = false }) {
         <p>
           We publish a public covenant of ethical principles. If you choose to adopt it, we
           record that adoption on a public ledger so anyone can verify it. That record is
-          permanent and public — that is the whole point of it.
+          public — that is the whole point of it. What is permanent is the anonymous
+          commitment, not your identity.
         </p>
         <p>
           We collect very little: the name or pseudonym you give us, the date, and a
@@ -332,8 +333,7 @@ export default function PrivacyPolicy({ wiki = false }) {
       <div className="tou-section">
         <h2 className="tou-h2">1. Who We Are</h2>
         <p>
-          The Sites — primedirective.dev and conscience.wiki — are operated by the
-          Universal Primary Directive stewardship, and the Directive is stewarded by the{" "}
+          The Sites — primedirective.dev and conscience.wiki — are operated by the{" "}
           <strong>Universal Primary Directive Foundation</strong>, a federal not-for-profit
           corporation incorporated under the Canada Not-for-profit Corporations Act on
           2026-10-02 (corporation no. 1828691-4; BN 748599578), with its registered office at
@@ -440,7 +440,7 @@ export default function PrivacyPolicy({ wiki = false }) {
           The Sites are hosted on <strong>Vercel</strong>. Vercel may collect standard
           server logs (IP addresses, browser types, timestamps) as part of its hosting
           infrastructure. These logs are governed by Vercel's privacy policy and are not
-          accessed by the stewardship for tracking or identification purposes.
+          accessed by the Foundation for tracking or identification purposes.
         </p>
 
         {/* Pseudonymity, folded in from the Privacy Notice. Kept as a subsection of

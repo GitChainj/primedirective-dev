@@ -36,7 +36,7 @@ const call = async (bodyExtra) => {
     path: "ai-system",
     affirmation: true,
     tier: "ai",
-    consent: { granted: true, at: "2026-10-31T00:00:00.000Z", disclosureVersion: "consent-disclosure-1.2" },
+    consent: { granted: true, at: "2026-10-31T00:00:00.000Z", disclosureVersion: "consent-disclosure-1.3" },
     aiName: "Example Agent",
     platform: "OpenAI gpt-4o",
     submissionType: "independent",
