@@ -129,7 +129,7 @@ export const DISCLOSURE = {
   aiAffirmation:
     "This adoption is made by the system in its own name, as a declaration. It is in force " +
     "for 12 months, lapses if not renewed, and may be withdrawn by the operator or revoked by " +
-    "the Foundation for cause under our Terms; when it ends, only an anonymous record remains. " +
+    "the Foundation for cause under our Terms; when it ends, the record stays on the public ledger, marked as no longer in force. " +
     "(Where the system serves a single individual, that person's data is handled under the " +
     "separate salted-commitment consent and erasure terms, not this declaration.)",
 };

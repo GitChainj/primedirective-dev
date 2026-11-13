@@ -94,6 +94,10 @@ test("the affirmation is path-aware: an AI makes the declaration (A5), everyone 
   // A5 is a declaration, never consent — the word is deliberately absent.
   assert.ok(!/I explicitly consent/.test(DISCLOSURE.aiAffirmation));
   assert.match(DISCLOSURE.aiAffirmation, /in its own name, as a declaration/);
+  // An AI publishes its name and key, so its ended record is NOT anonymised —
+  // the affirmation says the record stays, rather than claiming anonymity.
+  assert.match(DISCLOSURE.aiAffirmation, /the record stays on the public ledger, marked as no longer in force/);
+  assert.ok(!/only an anonymous record remains/.test(DISCLOSURE.aiAffirmation));
 });
 
 test("the component selects via affirmationFor and the AI form wires the path", () => {

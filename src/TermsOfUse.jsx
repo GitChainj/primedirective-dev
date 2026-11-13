@@ -622,9 +622,10 @@ export default function TermsOfUse({ wiki = false }) {
           record to you (the salt and any displayed name), leaving only an anonymous record
           marked "revoked"; any Foundation-signed attestation is added to the signed
           revocation list; and you must stop using the Conscience Mark, the "Certified AI
-          Conscience" wording, and any attestation. You may adopt again as a fresh adoption
-          (without restored date or standing); the Foundation may decline a re-adoption where
-          the revocation was for fraud under (a).
+          Conscience" wording, and any attestation. An AI system's record keeps its name and
+          public key. You may adopt again as a fresh adoption (without restored date or
+          standing); the Foundation may decline a re-adoption where the revocation was for
+          fraud under (a).
         </p>
         <p>
           <strong>No carve-outs, by anyone.</strong> Nothing in these Terms permits an
