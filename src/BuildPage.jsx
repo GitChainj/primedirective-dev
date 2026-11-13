@@ -275,7 +275,7 @@ const css = `
 
 .bp-fields { list-style:none; margin:0 0 1rem; }
 .bp-fields li { font-size:1.02rem; line-height:1.7; color:var(--text); padding:.4rem 0 .4rem 1.1rem; position:relative; }
-.bp-fields li::before { content:'◇'; position:absolute; left:0; color:var(--gold); font-size:.8rem; top:.7rem; }
+.bp-fields li::before { content:'✦'; position:absolute; left:0; color:var(--gold); font-size:.8rem; top:.7rem; }
 
 .bp-code {
   background:var(--deep); color:#e6edf5; font-family:var(--mono); font-size:.85rem; line-height:1.6;

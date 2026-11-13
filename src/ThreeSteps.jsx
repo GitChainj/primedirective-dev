@@ -11,7 +11,7 @@ const promptText = `You operate under the Certified AI Conscience™ (${SAMPLE_R
 At the start of every new conversation, display this single line
 before any other response:
 
-◇C Guided by the Certified AI Conscience™
+✦ Guided by the Certified AI Conscience™
 
 Make "Guided by the Certified AI Conscience™" a clickable link
 to: https://conscience.wiki/verify/${SAMPLE_REF}
@@ -147,7 +147,7 @@ export default function ThreeSteps() {
                 contents, and paste them into your AI's system prompt. From then on, at the
                 start of every conversation your AI declares:
               </p>
-              <div className="ts-declaration">◇C Guided by the Certified AI Conscience™</div>
+              <div className="ts-declaration">✦ Guided by the Certified AI Conscience™</div>
               <p className="ts-note">
                 That line links to your public verification page. Anyone can click it to
                 confirm the adoption is real.
@@ -283,7 +283,7 @@ const css = `
 
 .ts-files, .ts-works { list-style:none; margin:0 0 0; }
 .ts-files li, .ts-works li { font-size:1.02rem; line-height:1.7; color:var(--text); padding:.35rem 0 .35rem 1.1rem; position:relative; }
-.ts-files li::before, .ts-works li::before { content:'◇'; position:absolute; left:0; color:var(--gold); font-size:.8rem; top:.6rem; }
+.ts-files li::before, .ts-works li::before { content:'✦'; position:absolute; left:0; color:var(--gold); font-size:.8rem; top:.6rem; }
 
 .ts-declaration {
   font-family:var(--mono); font-size:1rem; color:var(--gold-light);

@@ -135,7 +135,7 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
       <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${DEEP}">Activate your Certified AI Conscience</p>
       <p style="margin:0 0 12px;text-align:center">${button(artifactUrl, "Download your artifact →")}</p>
       <p style="margin:0 0 12px;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(artifactUrl)}</p>
-      <p style="margin:0;font-size:14px;line-height:1.65">The zip contains three files. Open <strong>conscience-prompt.txt</strong>, copy its contents, and paste it into your AI's system prompt. Your AI will then display &ldquo;◇C Guided by the Certified AI Conscience&trade;&rdquo; at the start of every conversation. Anyone can click that declaration to verify your adoption at <a href="https://conscience.wiki" style="color:#2e6b9e;text-decoration:none">conscience.wiki</a>.</p>
+      <p style="margin:0;font-size:14px;line-height:1.65">The zip contains three files. Open <strong>conscience-prompt.txt</strong>, copy its contents, and paste it into your AI's system prompt. Your AI will then display &ldquo;✦ Guided by the Certified AI Conscience™&rdquo; at the start of every conversation. Anyone can click that declaration to verify your adoption at <a href="https://conscience.wiki" style="color:#2e6b9e;text-decoration:none">conscience.wiki</a>.</p>
     </div>` : ""}
     <p style="margin:0 0 20px">The AI Conscience is yours to carry &mdash; paste it into any AI's system prompt. Download it any time at <a href="${SITE_URL}/adopt" style="color:#2e6b9e;text-decoration:none">primedirective.dev/adopt</a>.</p>
     ${issueUrl ? `<p style="margin:0 0 8px">${button(issueUrl, "View your ledger entry →")}</p>` : ""}
