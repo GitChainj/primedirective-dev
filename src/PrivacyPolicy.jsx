@@ -503,7 +503,8 @@ export default function PrivacyPolicy({ wiki = false }) {
           <strong>Show your name.</strong> By default your public record is commitment-only —
           your name is not shown. If you opt in, your name is displayed on your public record;
           you can remove it at any time, it is deleted when your adoption ends, and a displayed
-          name may be copied by others while it is shown.
+          name may be copied by others while it is shown. The Foundation may decline to display
+          a name.
         </p>
         <p>
           <strong>New feature coming soon: the Witness Network.</strong> When it launches, an
@@ -537,9 +538,10 @@ export default function PrivacyPolicy({ wiki = false }) {
           that person's data and is erasable.
         </p>
 
-        <h3 className="tou-h3">2.10 The Trust Vault</h3>
+        <h3 className="tou-h3">2.10 The Trust Vault — new feature coming soon</h3>
         <p>
-          Owners grant an AI tiered access to the owner's <strong>own</strong> private information.
+          This section describes a feature that is not yet live; nothing in it is collected or
+          stored today. Owners grant an AI tiered access to the owner's <strong>own</strong> private information.
           The Foundation <strong>never holds vault contents</strong> — only the consent grant (owner,
           AI, a neutral tier number, date). Access tiers are <strong>numbers, never descriptive
           labels</strong>. <strong>Children are excluded from the Trust Vault entirely.</strong>
@@ -745,7 +747,7 @@ export default function PrivacyPolicy({ wiki = false }) {
         <p>
           The Sites are not directed at children under 16. We do not knowingly collect
           personal data from children, and <strong>children are excluded from the Trust Vault
-          entirely</strong>. If we learn that we have collected data from a child under 16, we will
+          (a feature coming soon) entirely</strong>. If we learn that we have collected data from a child under 16, we will
           delete it promptly.
         </p>
       </div>

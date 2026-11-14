@@ -158,8 +158,8 @@ export const DISCLOSURE = {
       label: "Show my name publicly on my adoption record.",
       consent:
         "If you show your name, others may copy it while it is displayed; removing it later " +
-        "cannot reach copies already made. You can turn this on or off at any time from the " +
-        "preferences link in your welcome email.",
+        "cannot reach copies already made. The Foundation may decline to display a name. You " +
+        "can turn this on or off at any time from the preferences link in your welcome email.",
     },
   },
 };

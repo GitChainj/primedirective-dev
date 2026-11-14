@@ -33,6 +33,8 @@ import PersonalisedSeal from "../PersonalisedSeal.jsx";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
+import { sanitizeDisplayName } from "../lib/displayName.js";
+import { NAMES_NOT_VERIFIED } from "./DisplayNameInfo.jsx";
 import {
   verifyAttestation,
   versionOf,
@@ -337,6 +339,9 @@ const css = `
   color: var(--cream);
   margin-bottom: 0.4rem;
 }
+.verify-displayed-name { font-size: 0.95rem; color: var(--cream); margin-bottom: 0.2rem; }
+.verify-displayed-name .verify-name { font-weight: 600; }
+.verify-names-note { font-size: 0.8rem; color: rgba(232,234,240,0.6); margin-bottom: 1rem; }
 .verify-proof {
   font-size: 0.9rem;
   line-height: 1.6;
@@ -659,10 +664,24 @@ export default function ConsciencePortal() {
   const [rootPem, setRootPem] = useState(undefined); // undefined loading; null failed
   const [state, setState] = useState(initialQuery ? "checking" : "idle");
   const [record, setRecord] = useState(null);
+  const [displayedName, setDisplayedName] = useState(null); // opt-in name, read live
   const [computedHash, setComputedHash] = useState("");
   const [attestation, setAttestation] = useState(null); // { doc, result }
   const [discovery, setDiscovery] = useState(null); // ACTP verification-result for a domain
   const fieldRef = useRef(null);
+
+  // The opt-in displayed name for the shown record, read LIVE from the signing
+  // service via the no-store proxy. Fail open: any problem leaves it null and the
+  // page shows the commitment only — no error, no cached name.
+  useEffect(() => {
+    if (!record || !record.reference) { setDisplayedName(null); return; }
+    let cancelled = false;
+    fetch("/api/adopter-name?ref=" + encodeURIComponent(record.reference))
+      .then((r) => (r.ok ? r.json() : { name: null }))
+      .then((b) => { if (!cancelled) setDisplayedName(b && typeof b.name === "string" ? b.name : null); })
+      .catch(() => { if (!cancelled) setDisplayedName(null); });
+    return () => { cancelled = true; };
+  }, [record]);
 
   // Load the public ledger once.
   useEffect(() => {
@@ -867,6 +886,14 @@ export default function ConsciencePortal() {
           <p className="verify-headline">
             This is {record.reference} on the public ledger{d.kind === "name" ? ` — ${d.headline}` : ""}, {longDate(record.date)}.
           </p>
+          {d.kind === "commitment" && displayedName && (
+            <>
+              <p className="verify-displayed-name">
+                Displayed name: <span className="verify-name">{sanitizeDisplayName(displayedName)}</span>
+              </p>
+              <p className="verify-names-note">{NAMES_NOT_VERIFIED}</p>
+            </>
+          )}
           <p className="verify-proof">
             The adoption hash recomputed in your browser matches the hash stored in
             the ledger. That proves the record has not been altered; it does not

@@ -1,4 +1,4 @@
-// conscience.wiki/ledger — the public register, browsable.
+// conscience.wiki/ledger — the public ledger, browsable.
 //
 // Every adoption, with its hash recomputed in your browser rather than taken on
 // the page's word. A row says only what has actually been computed or is actually
@@ -6,13 +6,15 @@
 // key says so, and a record carrying neither a key nor a gradient says that too.
 // Nothing is implied by a blank.
 //
-// The design is the register itself: hairline rules, names at reading size, one
+// The design is the ledger itself: hairline rules, names at reading size, one
 // state per row. A ledger should look like a ledger, not like a wall of cards.
 
 import { useState, useEffect } from "react";
 import { NAV_ITEMS } from "./WikiLayout.jsx";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
+import { sanitizeDisplayName } from "../lib/displayName.js";
+import { NAMES_NOT_VERIFIED, NameInfo, nameInfoCss } from "./DisplayNameInfo.jsx";
 import {
   LICENCE_SHORT,
   FOUNDATION_NAME,
@@ -117,7 +119,7 @@ const css = `
 }
 .lg-count strong { color:var(--cream); font-weight:600; }
 
-/* The register. Hairline rules, nothing boxed. */
+/* The ledger. Hairline rules, nothing boxed. */
 .lg-rows { list-style:none; margin:0; padding:0; }
 .lg-row { padding:1.4rem .25rem; border-bottom:1px solid var(--rule); }
 .lg-row-top {
@@ -132,6 +134,7 @@ const css = `
   font-family:var(--mono); font-size:.82rem; font-weight:600; letter-spacing:.05em;
   color:var(--gold-light);
 }
+${nameInfoCss}
 /* A commitment row carries no name — the salted commitment stands in, shown
    beneath the reference headline. */
 .lg-commitment { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .6rem; margin:-.1rem 0 .1rem; }
@@ -190,17 +193,22 @@ const css = `
 }
 `;
 
-function Row({ record, verdict }) {
+function Row({ record, verdict, displayName }) {
   const keyed = typeof record.adopter_did === "string" && record.adopter_did.length > 0;
   const custody = CUSTODY_LABELS[record.key_custody];
   const comprehension = COMPREHENSION_LABELS[record.comprehension];
   const d = adopterDisplay(record);
+  // A commitment row (person / organisation) may carry an opt-in displayed name,
+  // read live from the signing service. Sanitise and show it as plain text with
+  // the "not verified" affordance; the commitment still shows below.
+  const shownName = d.kind === "commitment" && displayName ? sanitizeDisplayName(displayName) : null;
 
   return (
     <li className="lg-row">
       <div className="lg-row-top">
-        <span className="lg-name">{d.headline}</span>
-        {d.kind === "name" && <span className="lg-ref">{record.reference}</span>}
+        <span className="lg-name">{shownName || d.headline}</span>
+        {shownName && <NameInfo />}
+        {(d.kind === "name" || shownName) && <span className="lg-ref">{record.reference}</span>}
       </div>
 
       {d.kind === "commitment" && (
@@ -270,6 +278,24 @@ export default function WikiLedger() {
   const [rows, setRows] = useState(null); // null = loading, [] = unavailable
   const [verdicts, setVerdicts] = useState({});
   const [lastUpdated, setLastUpdated] = useState("");
+  const [names, setNames] = useState({}); // reference -> opt-in displayed name
+
+  // Opt-in displayed names, read LIVE from the signing service via a no-store
+  // proxy. Fail open: any problem leaves `names` empty and the ledger shows
+  // commitments only — no error, no cached name.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/adopter-names")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        if (cancelled || !Array.isArray(list)) return;
+        const map = {};
+        for (const e of list) if (e && e.reference && typeof e.name === "string") map[e.reference] = e.name;
+        setNames(map);
+      })
+      .catch(() => { /* fail open: no names */ });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -330,7 +356,7 @@ export default function WikiLedger() {
         </nav>
 
         <div className="lg-head">
-          <h1>The public register</h1>
+          <h1>The public ledger</h1>
           <p>
             Every adoption of the Universal Primary Directive, in the order it was recorded.
             Each hash below is recomputed in your browser from the record's own public facts,
@@ -338,11 +364,11 @@ export default function WikiLedger() {
           </p>
         </div>
 
-        {rows === null && <p className="lg-empty">Loading the register…</p>}
+        {rows === null && <p className="lg-empty">Loading the ledger…</p>}
 
         {rows && rows.length === 0 && (
           <p className="lg-empty">
-            The register could not be loaded. You can read the underlying records on{" "}
+            The ledger could not be loaded. You can read the underlying records on{" "}
             <a href="https://github.com/GitChainj/primedirective-dev/issues?q=label%3Aadoption-person">
               GitHub
             </a>.
@@ -356,8 +382,12 @@ export default function WikiLedger() {
                 <strong>{total}</strong> {total === 1 ? "adoption" : "adoptions"} ·{" "}
                 <strong>{verifiedCount}</strong> verified in this browser
               </span>
-              {lastUpdated && <span>Register updated {longDate(lastUpdated)}</span>}
+              {lastUpdated && <span>Ledger updated {longDate(lastUpdated)}</span>}
             </div>
+
+            {Object.keys(names).length > 0 && (
+              <p className="lg-note lg-names-note">{NAMES_NOT_VERIFIED}</p>
+            )}
 
             <ul className="lg-rows">
               {rows.map((record) => (
@@ -365,6 +395,7 @@ export default function WikiLedger() {
                   key={record.reference}
                   record={record}
                   verdict={verdicts[record.reference] || "checking"}
+                  displayName={names[record.reference]}
                 />
               ))}
             </ul>
@@ -383,10 +414,10 @@ export default function WikiLedger() {
             <p className="lg-foot-note">
               The hash is the SHA-256 of{" "}
               <code>UPD-COVENANT-v1|name|path|date|conscience-hash</code>, which uses no secret
-              key — so anyone can recompute it from the published register and check it without
+              key — so anyone can recompute it from the published ledger and check it without
               trusting us. Rows recorded as a salted commitment hash{" "}
               <code>UPD-ADOPT-COMMIT-v1|adopter_commitment|path|date|conscience-hash</code>{" "}
-              instead — the commitment stands in for the name on this register. A verified record means the record has not been altered since it was
+              instead — the commitment stands in for the name on this ledger. A verified record means the record has not been altered since it was
               made. It does not speak to the adopter's conduct since, and it is not a signature:
               signatures belong to attestations, which the Foundation has not yet begun issuing
               to adopters. To check one record in full, use{" "}
