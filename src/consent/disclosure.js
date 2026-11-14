@@ -100,7 +100,7 @@ export const DISCLOSURE = {
     ],
     // A3 (1.3): the renewable 12-month lifecycle, and what happens when it ends.
     [
-      { t: "Your adoption is in force for 12 months, then lapses unless you recommit. We will remind you before it lapses. Recommitting within four weeks of the term's end keeps your original adoption date and unbroken standing; after that, it is a fresh adoption. You may withdraw at any time, and the Foundation may revoke an adoption for the reasons in our Terms — we will tell you why, and you may respond. When an adoption ends, we delete the information linking the record to you, including any displayed name. The ledger keeps only an anonymous record marked as no longer in force." },
+      { t: "Your adoption is in force for 12 months, then lapses unless you recommit. If you ask us to, we will remind you before it lapses. Recommitting within four weeks of the term's end keeps your original adoption date and unbroken standing; after that, it is a fresh adoption. You may withdraw at any time, and the Foundation may revoke an adoption for the reasons in our Terms — we will tell you why, and you may respond. When an adoption ends, we delete the information linking the record to you, including any displayed name. The ledger keeps only an anonymous record marked as no longer in force." },
     ],
     [
       { b: "Because your name is not published, nothing you choose is shown on the public ledger." },
@@ -132,6 +132,36 @@ export const DISCLOSURE = {
     "the Foundation for cause under our Terms; when it ends, the record stays on the public ledger, marked as no longer in force. " +
     "(Where the system serves a single individual, that person's data is handled under the " +
     "separate salted-commitment consent and erasure terms, not this declaration.)",
+  // The three optional opt-in boxes on the human adoption forms. Versioned here
+  // so the exact words an adopter was shown are in the published artifact. These
+  // are NOT affirmations: each is unticked by default and adoption works without
+  // them. (The Witness Network toggle is a disabled preview, not an opt-in, and
+  // deliberately does not appear here.)
+  optIns: {
+    reminder: {
+      label: "Email me a reminder before my adoption lapses.",
+      consent:
+        "We keep your email with your private record and use it only to remind you before " +
+        "your 12-month term ends. You can turn this on or off at any time from the preferences " +
+        "link in your welcome email; your email is erased when both email options are off, or " +
+        "when your adoption ends.",
+    },
+    updates: {
+      label: "Email me stewardship updates from the Foundation.",
+      consent:
+        "Occasional updates about the Directive. No marketing. Every message carries an " +
+        "unsubscribe link, and you can turn this on or off at any time from the preferences " +
+        "link in your welcome email; your email is erased when both email options are off, or " +
+        "when your adoption ends.",
+    },
+    display: {
+      label: "Show my name publicly on my adoption record.",
+      consent:
+        "If you show your name, others may copy it while it is displayed; removing it later " +
+        "cannot reach copies already made. You can turn this on or off at any time from the " +
+        "preferences link in your welcome email.",
+    },
+  },
 };
 
 // The affirmation shown at the point of adoption, selected by path: an AI makes
@@ -176,6 +206,9 @@ export function disclosureText(d = DISCLOSURE) {
     "",
     "Affirmation — AI adopters:",
     d.aiAffirmation,
+    "",
+    "Optional at adoption (unticked by default):",
+    ...Object.values(d.optIns).flatMap((o) => [`- ${o.label}`, `  ${o.consent}`]),
   ];
   return lines.join("\n");
 }
@@ -187,6 +220,7 @@ export function disclosureArtifact(d = DISCLOSURE) {
     text: disclosureText(d),
     consent_statement: d.consentStatement,
     ai_affirmation: d.aiAffirmation,
+    opt_ins: d.optIns,
     status: "current",
     note:
       "This is the disclosure an adopter is shown before adopting. Reference this " +

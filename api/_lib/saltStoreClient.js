@@ -27,8 +27,22 @@ export class SaltStoreUnavailableError extends Error {
 // { ok: true, status: 201 } only on 201; otherwise { ok: false, status, reason }
 // with reason one of "not_configured" | "timeout" | "network" | `http_<status>`.
 // Not configured -> no fetch is attempted.
-export async function putAdopterSalt({ reference, name, saltHex }, env = process.env) {
+export async function putAdopterSalt(
+  { reference, name, saltHex, email, remind, updates, display, expires, disclosureVersion },
+  env = process.env,
+) {
   if (!saltStoreConfigured(env)) return { ok: false, status: 0, reason: "not_configured" };
+
+  // Only the fields actually present are sent. email travels ONLY when a
+  // reminder or updates opt-in needs it (the caller gates this); otherwise it is
+  // used for the confirmation flow and never reaches the store.
+  const body = { reference, name, salt: saltHex };
+  if (expires) body.expires = expires;
+  if (email) body.email = email;
+  if (remind !== undefined) body.remind = Boolean(remind);
+  if (updates !== undefined) body.updates = Boolean(updates);
+  if (display !== undefined) body.display = Boolean(display);
+  if (disclosureVersion) body.disclosure_version = disclosureVersion;
 
   const url = env.UPD_SIGNING_SERVICE_URL.replace(/\/+$/, "") + "/adopter-salt";
   try {
@@ -38,7 +52,7 @@ export async function putAdopterSalt({ reference, name, saltHex }, env = process
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.UPD_SIGNING_SERVICE_TOKEN}`,
       },
-      body: JSON.stringify({ reference, name, salt: saltHex }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.status === 201) return { ok: true, status: 201 };

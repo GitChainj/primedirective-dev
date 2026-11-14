@@ -100,6 +100,18 @@ test("the affirmation is path-aware: an AI makes the declaration (A5), everyone 
   assert.ok(!/only an anonymous record remains/.test(DISCLOSURE.aiAffirmation));
 });
 
+test("the three opt-in box texts are versioned in the artifact, and the reminder is opt-in", () => {
+  const art = disclosureArtifact();
+  assert.ok(art.opt_ins && art.opt_ins.reminder && art.opt_ins.updates && art.opt_ins.display,
+    "opt_ins must be published in the artifact");
+  assert.match(DISCLOSURE.optIns.reminder.label, /reminder before my adoption lapses/);
+  assert.match(DISCLOSURE.optIns.updates.label, /stewardship updates from the Foundation/);
+  assert.match(DISCLOSURE.optIns.display.label, /Show my name publicly on my adoption record/);
+  // A3 now makes the reminder conditional on asking, matching the opt-in box.
+  assert.match(disclosureText(), /If you ask us to, we will remind you before it lapses/);
+  assert.ok(!/\bWe will remind you before it lapses/.test(disclosureText()), "the unconditional promise is gone");
+});
+
 test("the component selects via affirmationFor and the AI form wires the path", () => {
   const consent = fs.readFileSync(path.join(REPO, "src", "AdoptConsent.jsx"), "utf8");
   assert.match(consent, /affirmationFor\(path\)/, "AdoptConsent must select the affirmation via affirmationFor(path)");
@@ -120,6 +132,7 @@ test("the human rendering and the machine rendering come from one source", () =>
     ...DISCLOSURE.paragraphs.flat().map((p) => p.t ?? p.b ?? p.a),
     DISCLOSURE.consentStatement,
     DISCLOSURE.aiAffirmation,
+    ...Object.values(DISCLOSURE.optIns).flatMap((o) => [o.label, o.consent]),
   ].filter(Boolean);
   const text = disclosureText();
   for (const fragment of fromStructure) {

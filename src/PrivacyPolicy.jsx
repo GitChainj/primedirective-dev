@@ -376,11 +376,15 @@ export default function PrivacyPolicy({ wiki = false }) {
             the same erasable commitment route
           </li>
           <li>
-            <strong>Your email address</strong> (human adopters) — used once to confirm you
-            initiated the adoption, from a <strong>no-reply</strong> address, and then discarded —
-            unless you tick a distinct opt-in to receive stewardship updates or to join the Witness
-            Network, in which case we keep it for exactly that purpose until you unsubscribe or
-            withdraw. Never published, never shared, never used for marketing.
+            {/* CONSCIENCE-MARK-SWAP: credential named ahead of the Seal→Conscience Mark swap */}
+            <strong>Your email address</strong> (human adopters) — used to send your adoption
+            confirmation and your welcome email (with your Conscience Mark), from a{" "}
+            <strong>no-reply</strong> address, and then discarded —
+            unless you tick one of the optional boxes (a lapse reminder or stewardship updates),
+            in which case we keep it, stored with your private record, for exactly that purpose and
+            erase it when your adoption ends or when you turn the option off. A separate Witness
+            Network box is a new feature coming soon (see 2.7). Never published, never shared,
+            never used for marketing.
           </li>
         </ul>
         <p className="tou-why">
@@ -470,42 +474,53 @@ export default function PrivacyPolicy({ wiki = false }) {
           prevent it entirely.
         </p>
 
-        {/* The opt-in lists are a new processing activity, described here before the
-            checkboxes ship. Matches the recorded Piece 4 design: standing_witness
-            default-off, email + boolean + signing token only, no open/click tracking,
-            one-click removal. The Witness Network has not launched, so the consent is
-            to future enrolment and is described that way. */}
-        <h3 className="tou-h3">2.7 Optional email updates and the Witness Network</h3>
+        {/* Three live opt-ins (reminder, stewardship updates, name display) ship with the
+            adoption form; the Witness Network is described as coming soon. Witness design
+            (21 Oct): a standing witness signs ONE fixed solidarity pledge; co-signing a
+            specific declaration is a separate per-declaration choice — automatic co-signing of
+            future declarations was retired. Not launched, so nothing here is collected today. */}
+        <h3 className="tou-h3">2.7 Optional boxes at adoption</h3>
         <p>
-          At adoption you may tick either or both of two boxes. Both are unticked by
-          default, both are entirely optional, and adoption works identically without them.
+          At adoption you may tick any of three optional boxes. All are unticked by default,
+          all are entirely optional, and adoption works identically without them. Each
+          selection is stored with your private record and ends when your adoption ends.
+        </p>
+        <p>
+          <strong>Lapse reminder.</strong> If you opt in, we keep your email address to remind
+          you before your 12-month term ends. You can turn it off at any time; your email is
+          erased when you do (unless you also opted into stewardship updates), or when your
+          adoption ends.
         </p>
         <p>
           <strong>Stewardship updates.</strong> If you opt in, we keep your email address to
-          send you occasional updates about the Directive — significant changes to these
-          documents, major milestones, and matters affecting adopters. No marketing, no
-          fundraising pressure, nothing sold. Every message identifies us and carries a
-          working unsubscribe link; unsubscribing deletes your address from the list.
+          send occasional updates about the Directive — significant changes to these documents,
+          major milestones, and matters affecting adopters. No marketing, no fundraising
+          pressure, nothing sold. Every message identifies us and carries a working unsubscribe link; unsubscribing
+          erases your address (unless you also opted into the lapse reminder), as does the end of
+          your adoption.
         </p>
         <p>
-          <strong>The Witness Network.</strong> The Witness Network lets adopters facing
-          pressure to violate the covenant file a public pressure declaration, with other
-          adopters standing beside them as public co-signatures (see 2.8 for how a declaration
-          and any private identification are handled). If you opt in as a{" "}
-          <strong>standing witness</strong>, you consent to: (a) our keeping your email address
-          for this purpose; (b) your name or pseudonym being{" "}
-          <strong>automatically and publicly co-signed</strong> on pressure declarations
-          filed after your adoption; and (c) receiving an email notification of each
-          declaration you are co-signed on, with a one-click link to remove your signature
-          from that declaration — removals are logged and public, just as signatures are. We
-          store only your email address, the standing-witness flag, and a signing token. We
-          do not track whether you open or click these emails. You may withdraw entirely at
-          any time, which deletes your address and stops all future co-signing.
+          <strong>Show your name.</strong> By default your public record is commitment-only —
+          your name is not shown. If you opt in, your name is displayed on your public record;
+          you can remove it at any time, it is deleted when your adoption ends, and a displayed
+          name may be copied by others while it is shown.
+        </p>
+        <p>
+          <strong>New feature coming soon: the Witness Network.</strong> When it launches, an
+          adopter facing pressure to violate the covenant will be able to file a public pressure
+          declaration, and other adopters will be able to stand beside them. A{" "}
+          <strong>standing witness</strong> will sign a single, fixed solidarity pledge — a
+          general statement of support. Co-signing a specific declaration will be a separate,
+          per-declaration choice; there is no automatic co-signing of future declarations. We
+          will store only your email address, the standing-witness flag, and a signing token,
+          and you will be able to withdraw at any time. This feature is not yet live and no box
+          for it is active today.
         </p>
 
-        <h3 className="tou-h3">2.8 The Witness Network</h3>
+        <h3 className="tou-h3">2.8 The Witness Network — new feature coming soon</h3>
         <p>
-          A declaration names no one by default. If you file one, we record your reference, the
+          This section describes a feature that is not yet live; nothing in it is collected or
+          stored today. A declaration names no one by default. If you file one, we record your reference, the
           signed statement and a timestamp (<strong>explicit consent</strong>). If you privately
           identify the party who pressured you, we hold that in a <strong>private, unpublished
           store</strong> (legitimate interests) — never shown publicly, released only to a competent
@@ -609,8 +624,11 @@ export default function PrivacyPolicy({ wiki = false }) {
           <li><strong>Consent records</strong> — life of the adoption + 6 years</li>
           <li><strong>Data-subject-request register</strong> — 3 years</li>
           <li><strong>Breach register</strong> — 5 years</li>
-          <li><strong>Confirmation email addresses</strong> — discarded once confirmation completes; never published</li>
-          <li><strong>Opt-in email addresses</strong> (stewardship updates, Witness Network) — until you unsubscribe or withdraw, then deleted</li>
+          <li><strong>Confirmation and welcome email addresses</strong> — discarded once your welcome email is sent; never published</li>
+          <li><strong>Lapse-reminder / stewardship-update email</strong> (if you opt in) — stored encrypted with your name and salt on the signing server; erased when you turn the option off (and the other is also off), or when your adoption ends</li>
+          <li><strong>Displayed name</strong> (if you opt in) — served from the signing server while shown; removed from public view at once when you turn it off; the name stays in your private record and is deleted when your adoption ends</li>
+          <li><strong>Witness Network email</strong> <em>(coming soon)</em> — not collected yet</li>
+          <li><strong>Encrypted salt-store backups</strong> — a rolling 30-day cycle; when we erase your record it is gone from live data at once and from all backups within 30 days</li>
           <li><strong>Server logs</strong> — the shortest provider setting (≤ 30 days)</li>
         </ul>
       </div>
@@ -788,7 +806,7 @@ export default function PrivacyPolicy({ wiki = false }) {
             <tbody>
               <tr>
                 <td>Hetzner</td>
-                <td>EU host — adopter name+salt, ledger/attestation, Witness private store, grant records</td>
+                <td>EU host — adopter name+salt, opt-in email and selections, ledger/attestation, Witness private store (coming soon), Trust Vault grant records (coming soon)</td>
                 <td>Finland (EEA)</td>
               </tr>
               <tr>

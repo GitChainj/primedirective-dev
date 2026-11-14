@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import AiIdentityKey from "./AiIdentityKey.jsx";
 import { isDidKey } from "./lib/didKey.js";
 import AdoptConsent, { DISCLOSURE_VERSION, identityClassFor } from "./AdoptConsent.jsx";
+import { DISCLOSURE } from "./consent/disclosure.js";
 import PersonalisedSeal from "./PersonalisedSeal.jsx";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
@@ -134,6 +135,9 @@ const INITIAL_PERSON = {
   introducedAIName: "",
   introducedAIPlatform: "",
   optionalAffirmation: "",
+  remind: false,
+  updates: false,
+  display: false,
 };
 
 // Founding Venture — path "person", venture name carried in fullName (D1 /
@@ -148,6 +152,9 @@ const INITIAL_VENTURE = {
   introducedAIName: "",
   introducedAIPlatform: "",
   optionalAffirmation: "",
+  remind: false,
+  updates: false,
+  display: false,
 };
 
 const INITIAL_ORG = {
@@ -167,6 +174,9 @@ const INITIAL_ORG = {
   aiCount: "",
   aiSystems: "",
   optionalAffirmation: "",
+  remind: false,
+  updates: false,
+  display: false,
 };
 
 const INITIAL_AI = {
@@ -781,6 +791,34 @@ html { scroll-behavior: smooth; }
   color: var(--text-light);
   margin-top: 0.2rem;
   font-style: italic;
+}
+/* The three opt-in boxes, then a divider, then the disabled Witness preview. */
+.adopt-optins { margin: 1.5rem 0 1.25rem; }
+.adopt-optins-divider {
+  border: none;
+  border-top: 1px solid rgba(212, 168, 83, 0.25);
+  margin: 1.1rem 0 0.9rem;
+}
+.adopt-form-toggle-disabled { opacity: 0.55; cursor: not-allowed; }
+.adopt-form-toggle-disabled .adopt-form-toggle-box {
+  width: 18px; height: 18px;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(212, 168, 83, 0.4);
+  border-radius: 3px;
+  background: rgba(212, 168, 83, 0.08);
+}
+.adopt-form-soon-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(212, 168, 83, 0.18);
+  color: var(--mid);
 }
 
 /* Inline sub-fields revealed by toggle */
@@ -1681,6 +1719,39 @@ function CheckEmailPanel({ email, onResend, resending }) {
 
 /* ===== Forms ===== */
 
+// The three optional opt-in boxes on the human adoption forms. Their exact copy
+// is drawn from the versioned disclosure, so the words shown are the words in the
+// 1.3 artifact. Below them, visually separated, a DISABLED preview of the Witness
+// Network — deliberately NOT a form field: it has no <input>, binds to no state,
+// and submits/stores nothing.
+function OptInBoxes({ data, update }) {
+  const box = (optInKey, dataKey) => (
+    <label className="adopt-form-toggle">
+      <input type="checkbox" checked={!!data[dataKey]} onChange={(e) => update(dataKey, e.target.checked)} />
+      <span className="adopt-form-toggle-text">
+        {DISCLOSURE.optIns[optInKey].label}
+        <em>{DISCLOSURE.optIns[optInKey].consent}</em>
+      </span>
+    </label>
+  );
+  return (
+    <div className="adopt-optins">
+      {box("reminder", "remind")}
+      {box("updates", "updates")}
+      {box("display", "display")}
+      <hr className="adopt-optins-divider" />
+      <div className="adopt-form-toggle adopt-form-toggle-disabled" aria-disabled="true">
+        <span className="adopt-form-toggle-box" aria-hidden="true" />
+        <span className="adopt-form-toggle-text">
+          Join the Witness Network{" "}
+          <span className="adopt-form-soon-badge">Feature not yet live</span>
+          <em>Stand with any person, organisation or AI that is pressured to act against their Conscience and refuses. They do not stand alone.</em>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function PersonForm({ data, setData, onSubmit, submitting, consented, setConsented }) {
   const update = (key, value) => setData((prev) => ({ ...prev, [key]: value }));
   const valid =
@@ -1785,6 +1856,8 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
           onChange={(e) => update("optionalAffirmation", e.target.value)}
         />
       </div>
+
+      <OptInBoxes data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 
@@ -1943,6 +2016,8 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
           onChange={(e) => update("optionalAffirmation", e.target.value)}
         />
       </div>
+
+      <OptInBoxes data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 
@@ -2220,6 +2295,8 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
           onChange={(e) => update("optionalAffirmation", e.target.value)}
         />
       </div>
+
+      <OptInBoxes data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 

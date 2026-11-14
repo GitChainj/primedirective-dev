@@ -49,6 +49,7 @@ import {
 // leaf modules the browser and attestation.js use — not re-mirrored here.
 import { newSalt, commitAdopterName } from "../../src/lib/adopterCommitment.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
+import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
 import { putAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
 
 export const REPO_OWNER = "GitChainj";
@@ -396,7 +397,7 @@ async function findExistingByHash(octokit, hash) {
 // adoptionDate is authoritative for the hash and is pinned by the caller (for
 // human paths it is the date the confirmation token was minted, so confirming
 // later never changes the recorded adoption date).
-export async function createAdoptionIssue(octokit, { path, data, adoptionDate }, opts = {}) {
+export async function createAdoptionIssue(octokit, { path, data, adoptionDate, disclosureVersion }, opts = {}) {
   // Injection seam, like octokit: tests pass a fake; production uses the real
   // client. The salt and name travel only through this call.
   const saltStore = opts.saltStore ?? { put: putAdopterSalt };
@@ -459,7 +460,19 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate },
   // published — the caller turns this into a try-again response. Never a
   // cleartext fallback.
   if (useCommitment) {
-    const stored = await saltStore.put({ reference, name: adopterName, saltHex });
+    // Opt-in selections + the 12-month expiry travel with the name and salt.
+    // email is sent ONLY when a reminder or updates opt-in needs it; display and
+    // the term need no address. (The AI single-individual path sends neither.)
+    const wantsEmail = data.remind === true || data.updates === true;
+    const stored = await saltStore.put({
+      reference, name: adopterName, saltHex,
+      expires: expiresFromDate(adoptionDate),
+      remind: data.remind === true,
+      updates: data.updates === true,
+      display: data.display === true,
+      email: wantsEmail ? data.email : undefined,
+      disclosureVersion,
+    });
     if (!stored.ok) throw new SaltStoreUnavailableError(stored);
   }
 

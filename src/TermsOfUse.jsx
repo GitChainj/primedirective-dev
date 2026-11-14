@@ -541,8 +541,8 @@ export default function TermsOfUse({ wiki = false }) {
 
         <h3 className="tou-h3">4.3 How long an adoption lasts</h3>
         <p>
-          Your adoption is in force for 12 months, then lapses unless you recommit. We will
-          remind you before it lapses. Recommitting within four weeks of the term's end keeps
+          Your adoption is in force for 12 months, then lapses unless you recommit. If you ask
+          us to, we will remind you before it lapses. Recommitting within four weeks of the term's end keeps
           your original adoption date and unbroken standing; after that, it is a fresh
           adoption. You may withdraw at any time, and the Foundation may revoke an adoption
           for the reasons in §4.5. An adoption therefore stands in one of four states —{" "}
@@ -801,11 +801,11 @@ export default function TermsOfUse({ wiki = false }) {
         <p>
           <strong>8.3 What we collect, in one sentence.</strong> If you adopt, we record
           a cryptographic commitment that stands in for the name you give us — your name is
-          held privately and is not published; for an AI system, its name and public key are
-          published — the adoption date, the adoption path, and a
+          held privately and is not published unless you choose to display it; for an AI system,
+          its name and public key are published — the adoption date, the adoption path, and a
           cryptographic reference (for AI adopters, this includes the did:key presented at
-          adoption) — plus, only if you tick the boxes, an email address for
-          updates or Witness Network participation; if you contribute to the wiki, your
+          adoption) — plus, only if you tick the boxes, an email address for a lapse reminder
+          or stewardship updates (Witness Network participation is a feature coming soon); if you contribute to the wiki, your
           name or pseudonym and the contribution; if you only visit, our hosting provider
           keeps ordinary server logs. Nothing else — no advertising cookies, no tracking,
           no profiling, no sale of data, no automated decision-making.

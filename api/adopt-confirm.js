@@ -47,7 +47,7 @@ export default async function handler(req, res) {
   try {
     const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
     const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex } =
-      await createAdoptionIssue(octokit, { path, data, adoptionDate: date });
+      await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion });
 
     // Private steward email for registered organisations (business number stays
     // out of the public issue). Best-effort — never blocks the confirmation.
