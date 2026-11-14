@@ -1,0 +1,22 @@
+# Display-name allow-list — tokens the blocklist would catch that are
+# predominantly ordinary names or places, so they are NOT auto-blocked.
+#
+# This file is OURS (not vendored). A blocked name tells a person their own name
+# is unacceptable, so each entry here is a deliberate exception with its reason.
+# Lines beginning with '#' and blank lines are ignored by the loader.
+#
+# NOT whitelisted, on purpose: coon, coons, negro, mong — these are also
+# protected-class slurs, so a rare person who genuinely bears one is handled by a
+# human (privacy@ appeal + the Steward display-off/on CLI), rather than having the
+# software quietly re-admit a slur.
+
+butt         # surname Butt (English + South Asian)
+cumming      # surname Cumming (e.g. Alan Cumming); town Cumming, Georgia
+dick         # given name Dick (Richard); surname (Philip K. Dick)
+gay          # given name / surname Gay (John Gay)
+hooker       # surname Hooker (John Lee Hooker); town Hooker, Oklahoma
+intercourse  # town Intercourse, Pennsylvania
+pansy        # given name Pansy
+quim         # Catalan / Portuguese given name (short for Joaquim)
+santorum     # surname Santorum (the obscene sense is a deliberate 2003 coinage)
+wang         # surname Wang — one of the commonest surnames on Earth

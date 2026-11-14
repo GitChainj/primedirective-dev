@@ -48,6 +48,7 @@ import {
 // Salted adopter-name commitment (non-AI paths) and recipe-A hash, from the same
 // leaf modules the browser and attestation.js use — not re-mirrored here.
 import { newSalt, commitAdopterName } from "../../src/lib/adopterCommitment.js";
+import { isBlockedName } from "../../src/lib/displayNameFilter.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
 import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
 import { putAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
@@ -404,6 +405,13 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   const adoptionYear = adoptionDate.slice(0, 4);
   const adopterName = displayName(path, data);
   const isAiSystem = path === "ai-system";
+  // Offensive-name gate, display-ON only. If the adopter asked to show their name
+  // but it hits the blocklist, the adoption still completes — the name is simply
+  // not shown and the record keeps its commitment. We never record which word
+  // matched or the rejected name; only this boolean leaves the check.
+  const wantsDisplay = data.display === true;
+  const displayBlocked = wantsDisplay && isBlockedName(adopterName);
+  const effectiveDisplay = wantsDisplay && !displayBlocked;
   // R6a (Sana B-3): an AI that serves a single individual takes the ERASABLE
   // route — crypto-erasure parity with the person path. It still keeps its
   // did:key, so the record is a HYBRID: salted commitment in the hashed slot,
@@ -448,6 +456,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
       hash: adoptionHash,
       date: adoptionDate,
       adopterName,
+      displayBlocked: false,
       reused: true,
     };
   }
@@ -469,7 +478,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
       expires: expiresFromDate(adoptionDate),
       remind: data.remind === true,
       updates: data.updates === true,
-      display: data.display === true,
+      display: effectiveDisplay,
       email: wantsEmail ? data.email : undefined,
       disclosureVersion,
     });
@@ -555,7 +564,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     assignees: ["GitChainj"],
   });
 
-  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, reused: false };
+  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, displayBlocked, reused: false };
   // Every commitment route returns its salt + commitment so the adopter can save
   // the salt (it is what erasure destroys) — person, organisation, AND the
   // single-individual AI (R6a). A legacy ai-system has none.

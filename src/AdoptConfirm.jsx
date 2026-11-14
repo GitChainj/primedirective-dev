@@ -168,6 +168,17 @@ export default function AdoptConfirm() {
           <div className="ac-success">
             <h2 className="ac-welcome">Welcome to the Covenant.</h2>
 
+            {result.display_blocked && (
+              <div className="ac-display-blocked" role="status">
+                <p>
+                  Your adoption is complete. The name you gave is not shown on the
+                  public ledger; your record shows your commitment only. If you
+                  think this is a mistake, write to us at{" "}
+                  <a href="mailto:privacy@primedirective.dev">privacy@primedirective.dev</a>.
+                </p>
+              </div>
+            )}
+
             {/* Primary certificate — the Seal, always issued */}
             <div className="ac-cert">
               <div className="ac-cert-label">
@@ -311,6 +322,10 @@ const css = `
 .ac-cert-label { font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:600; margin-bottom:1rem; text-align:center; }
 .ac-cert-caption { margin-top:1rem; font-family:var(--serif); font-style:italic; color:var(--text-light); text-align:center; }
 .ac-verified-badge { color:#1b7a4b; font-weight:700; font-size:.95rem; margin-bottom:1rem; }
+.ac-display-blocked { background:rgba(212,168,83,.07); border:1px solid rgba(212,168,83,.4); border-radius:10px; padding:1.1rem 1.35rem; max-width:480px; margin:0 auto 2rem; }
+.ac-display-blocked p { color:var(--text); line-height:1.65; font-size:.95rem; margin:0; }
+.ac-display-blocked a { color:var(--sky); text-decoration:none; }
+.ac-display-blocked a:hover { color:var(--gold); }
 .ac-pending { background:rgba(212,168,83,.07); border:1px dashed rgba(212,168,83,.4); border-radius:10px; padding:1.25rem 1.4rem; max-width:420px; }
 .ac-pending p { color:var(--text); line-height:1.65; font-size:.95rem; }
 .ac-pending a, .ac-meta a, .ac-panel a { color:var(--sky); text-decoration:none; }

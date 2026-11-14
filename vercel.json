@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/adopt-confirm.js": { "includeFiles": "src/data/registries.json" },
+    "api/adopt-confirm.js": { "includeFiles": "src/data/**" },
     "api/generate-artifact.js": { "includeFiles": "api/_artifact/**" }
   },
   "headers": [

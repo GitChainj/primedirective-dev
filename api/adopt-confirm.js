@@ -46,7 +46,7 @@ export default async function handler(req, res) {
 
   try {
     const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex } =
+    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked } =
       await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion });
 
     // Private steward email for registered organisations (business number stays
@@ -121,6 +121,11 @@ export default async function handler(req, res) {
       salt: saltHex,
       path,
       tier: tier || null,
+      // True only when the adopter opted to display their name AND it hit the
+      // offensive-name gate: the adoption is complete, the name is simply not
+      // shown. The page explains this without saying which word matched (nothing
+      // here or in any log records the matched word or the rejected name).
+      display_blocked: displayBlocked === true,
       // Facts the confirmation page needs to render the certificate(s):
       adopterName,                       // hashed identity (person/venture/org name)
       email: data.email || null,
