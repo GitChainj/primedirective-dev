@@ -1,5 +1,6 @@
 {
   "functions": {
+    "api/adopt.js": { "includeFiles": "src/data/**" },
     "api/adopt-confirm.js": { "includeFiles": "src/data/**" },
     "api/generate-artifact.js": { "includeFiles": "api/_artifact/**" }
   },

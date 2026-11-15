@@ -54,9 +54,11 @@ export function normalizeToTokens(raw) {
 
 function buildLists() {
   // Resolved at call time (not import time), so the gate loads lazily on first
-  // use: importing this module — and so api/adopt.js at step 1 — never reads a
-  // file. Only api/adopt-confirm.js, where the gate actually runs, needs the
-  // lists bundled (vercel.json includeFiles: src/data/**).
+  // use: merely importing this module never reads a file. Both functions that
+  // RUN the gate must bundle the lists (vercel.json includeFiles: src/data/**):
+  // api/adopt.js (the AI self-adoption path) and api/adopt-confirm.js (the
+  // person/org display opt-in). Without that, the read fails and the fail-safe
+  // below rejects every name.
   const dir = join(process.cwd(), "src", "data");
   const parse = (file) =>
     readFileSync(join(dir, file), "utf8")

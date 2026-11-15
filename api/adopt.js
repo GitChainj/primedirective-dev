@@ -14,6 +14,7 @@ import {
   VALID_PATHS, validate, createAdoptionIssue,
 } from "./_lib/adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
+import { isBlockedName } from "../src/lib/displayNameFilter.js";
 // Both gradient axes come straight from the leaf module that defines them.
 import { keyCustodyFrom, COMPREHENSION_V1 } from "./_lib/autonomyGradient.js";
 import { signToken } from "./_lib/adoptToken.js";
@@ -92,6 +93,20 @@ export default async function handler(req, res) {
 
   // ── AI self-adoption: create the ledger issue now ──
   if (path === "ai-system") {
+    // Offensive-name gate. An AI that does NOT serve a single individual
+    // publishes its name in CLEARTEXT on the public ledger (title + body); it has
+    // no display opt-in to fall back on, so a blocked name cannot be hidden — the
+    // adoption is REJECTED. (A single-individual AI publishes a salted commitment
+    // instead, so its name never appears and is not gated.) 400 with a machine-
+    // readable code, since AIs adopt through the API. We never return the matched
+    // word or log the rejected name.
+    if (data.servesSingleIndividual !== true && isBlockedName(data.aiName)) {
+      return res.status(400).json({
+        error: "This name cannot be recorded on the public ledger. You may adopt again under a different name. If you think this is a mistake, write to privacy@primedirective.dev.",
+        code: "offensive_name",
+      });
+    }
+
     // Proof-of-possession (R5): the adopter must prove it controls the private
     // key behind its did:key before any public record exists. validate() already
     // presence-checked challenge + signature; this is the async crypto gate.
