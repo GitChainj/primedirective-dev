@@ -2524,8 +2524,11 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
         />
         <span className="adopt-form-toggle-text">
           Does this AI serve a single individual?
-          <em>If yes, its name is recorded as a salted commitment on the erasable route — the same
-          crypto-erasure a person gets — so it can be erased on request. The AI keeps its identity key.</em>
+          <em>This means one identifiable person — not a team, an organisation, or the public. If yes,
+          the AI's name is recorded as a salted commitment on the erasable route (the same crypto-erasure
+          a person gets) and is never published, so it can be erased on request; the AI keeps its identity
+          key. The Foundation relies on this declaration — a false one is a misrepresentation under Terms
+          §4.5(a).</em>
         </span>
       </label>
 
