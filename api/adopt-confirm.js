@@ -46,7 +46,7 @@ export default async function handler(req, res) {
 
   try {
     const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked } =
+    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked, prefsKey } =
       await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion });
 
     // Private steward email for registered organisations (business number stays
@@ -119,6 +119,10 @@ export default async function handler(req, res) {
       adopter_commitment: adopterCommitment,
       commitment_recipe: "UPD-ADOPTER-v1",
       salt: saltHex,
+      // The preferences key, minted once by the signing service. The page forwards
+      // it to send-welcome so the welcome email can carry the preferences link; it
+      // is never written to the public record.
+      prefs_key: prefsKey || null,
       path,
       tier: tier || null,
       // True only when the adopter opted to display their name AND it hit the

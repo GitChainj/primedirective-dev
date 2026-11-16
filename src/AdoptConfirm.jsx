@@ -101,6 +101,7 @@ export default function AdoptConfirm() {
           adopterCommitment: result.adopter_commitment,
           saltHex: result.salt,
           commitmentRecipe: result.commitment_recipe,
+          prefsKey: result.prefs_key,
         }),
       });
       setEmailState(res.ok ? "sent" : "failed");

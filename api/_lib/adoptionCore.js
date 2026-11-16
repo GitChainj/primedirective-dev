@@ -412,6 +412,10 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   const wantsDisplay = data.display === true;
   const displayBlocked = wantsDisplay && isBlockedName(adopterName);
   const effectiveDisplay = wantsDisplay && !displayBlocked;
+  // The adopter's preferences key, returned once by the salt store's PUT (only on
+  // the commitment paths that store a record). Threaded out so the welcome email
+  // can carry the preferences link; never stored here.
+  let prefsKey;
   // R6a (Sana B-3): an AI that serves a single individual takes the ERASABLE
   // route — crypto-erasure parity with the person path. It still keeps its
   // did:key, so the record is a HYBRID: salted commitment in the hashed slot,
@@ -483,6 +487,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
       disclosureVersion,
     });
     if (!stored.ok) throw new SaltStoreUnavailableError(stored);
+    prefsKey = stored.prefsKey;
   }
 
   const baseBody = [
@@ -564,7 +569,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     assignees: ["GitChainj"],
   });
 
-  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, displayBlocked, reused: false };
+  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, displayBlocked, prefsKey, reused: false };
   // Every commitment route returns its salt + commitment so the adopter can save
   // the salt (it is what erasure destroys) — person, organisation, AND the
   // single-individual AI (R6a). A legacy ai-system has none.

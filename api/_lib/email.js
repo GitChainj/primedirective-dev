@@ -111,7 +111,7 @@ export async function sendStewardEmail({ adopterName, representativeName, orgTyp
 
 // ── Welcome pack with Seal/Mark PNGs (D5) ──
 // Body builder — pure (no send), exported so the HTML can be unit-verified.
-export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe }) {
+export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe, prefsKey }) {
   const verifyUrl = reference ? `https://conscience.wiki/verify/${encodeURIComponent(reference)}` : null;
   const artifactUrl = reference ? `${SITE_URL}/api/generate-artifact?ref=${encodeURIComponent(reference)}` : null;
   // Rendered only when a salt is supplied (non-AI paths). The salt is the
@@ -125,11 +125,32 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
       <p style="margin:0 0 12px;font-size:12px;word-break:break-all;font-family:monospace;color:${DEEP}">${esc(saltHex)}</p>
       <p style="margin:0;font-size:14px;line-height:1.65">Keep this salt. It is your copy. With it you can prove this record is yours (recipe ${esc(commitmentRecipe || "UPD-ADOPTER-v1")}); without it, nothing public links the record to your name. We hold an encrypted copy so we can honour an erasure request &mdash; deleting it is how your name is erased.</p>
     </div>` : "";
+
+  // The preferences link carries the adopter's prefs_key as a query parameter
+  // (unavoidable for an email link); the /preferences page strips it from the URL
+  // on load and the proxy never puts it in a query string. Rendered only when a
+  // prefs_key is present (the salted-commitment paths that have a mutable record).
+  // PHASE-D-GATED: when 3d-d (the Recommit button) ships, extend the intro line to
+  // "...change whether your name appears on the public ledger, or recommit when the
+  // time comes:" — this is the one place to update.
+  const prefsUrl = (reference && prefsKey)
+    ? `${SITE_URL}/preferences?ref=${encodeURIComponent(reference)}&key=${encodeURIComponent(prefsKey)}`
+    : null;
+  const prefsBlock = prefsUrl ? `
+    <div style="margin:0 0 20px;padding:16px 18px;background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px">
+      <p style="margin:0 0 10px;font-weight:700;color:${DEEP}">Manage your adoption</p>
+      <p style="margin:0 0 12px;font-size:14px;line-height:1.65">Turn reminders and updates on or off, or change whether your name appears on the public ledger:</p>
+      <p style="margin:0 0 12px">${button(prefsUrl, "Your preferences page →")}</p>
+      <p style="margin:0 0 12px;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(prefsUrl)}</p>
+      <p style="margin:0;font-size:14px;line-height:1.65"><strong>Keep this email. It is your key to managing your adoption.</strong> Anyone who has this link can change these settings, so please don't forward it.</p>
+    </div>` : "";
+
   return shell(`
     <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Covenant${adopterName ? `, ${esc(adopterName)}` : ""}.</strong></p>
     <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Seal is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
     ${saltBlock}
+    ${prefsBlock}
     ${artifactUrl ? `
     <div style="margin:0 0 20px;padding:18px 20px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.3);border-radius:10px">
       <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${DEEP}">Activate your Certified AI Conscience</p>
@@ -143,8 +164,11 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
   `);
 }
 
-export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, attachments }) {
-  const html = welcomeEmailHtml({ adopterName, reference, issueUrl });
+export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, attachments, prefsKey }) {
+  // prefsKey is passed; saltHex deliberately is NOT. The salt is shown on the
+  // confirmation page only and must never travel by email. The preferences link
+  // is the reverse — it has to persist in the adopter's inbox to be useful.
+  const html = welcomeEmailHtml({ adopterName, reference, issueUrl, prefsKey });
   // Attachments arrive as { filename, content } with content base64-encoded.
   // nodemailer treats a bare string as UTF-8, so the base64 must be declared
   // explicitly or the PNG would be corrupted in transit.

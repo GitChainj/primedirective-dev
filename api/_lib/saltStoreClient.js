@@ -24,9 +24,17 @@ export class SaltStoreUnavailableError extends Error {
 }
 
 // PUT the (reference -> name, salt) record. Never throws. Returns
-// { ok: true, status: 201 } only on 201; otherwise { ok: false, status, reason }
-// with reason one of "not_configured" | "timeout" | "network" | `http_<status>`.
-// Not configured -> no fetch is attempted.
+// { ok: true, status: 201 } on 201, with `prefsKey` added ONLY when the signing
+// service minted one (the adopter's preferences key, returned once here); the
+// field is ABSENT, not undefined, otherwise. This differs ON PURPOSE from the
+// adopt-confirm response convention in this same step (where `expires` and
+// `prefs_key` are always present, null when unset): those are consumed by a page
+// that branches on them, so a stable shape matters; this is an internal return
+// read by one caller, where absent and undefined are identical, and leaving the
+// no-key shape untouched preserves backwards compatibility with existing callers
+// and tests. Otherwise { ok: false, status, reason } with reason one of
+// "not_configured" | "timeout" | "network" | `http_<status>`. Not configured ->
+// no fetch is attempted.
 export async function putAdopterSalt(
   { reference, name, saltHex, email, remind, updates, display, expires, disclosureVersion },
   env = process.env,
@@ -55,7 +63,23 @@ export async function putAdopterSalt(
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (res.status === 201) return { ok: true, status: 201 };
+    if (res.status === 201) {
+      // The prefs_key is minted and returned once, here; we pass it back to be
+      // threaded into the welcome-email link and never store it. A 201 without a
+      // body (older service) simply yields no key.
+      let prefsKey;
+      try { prefsKey = (await res.json())?.prefs_key; } catch { /* body optional */ }
+      const result = { ok: true, status: 201 };
+      if (typeof prefsKey === "string") {
+        result.prefsKey = prefsKey; // omitted when absent
+      } else {
+        // Not an error — the adoption succeeded — but this adopter will get no
+        // preferences link and the key cannot be re-minted, and nobody would ever
+        // learn it happened without this line. Reference only, never the key.
+        console.warn(`adopter-salt PUT returned 201 with no prefs_key for ${reference} — the welcome email will carry no preferences link and the key cannot be re-minted; the Steward must act for this adopter.`);
+      }
+      return result;
+    }
     return { ok: false, status: res.status, reason: `http_${res.status}` };
   } catch (err) {
     const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
