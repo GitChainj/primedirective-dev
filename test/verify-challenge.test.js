@@ -274,19 +274,10 @@ test("a status change mid-window invalidates an outstanding challenge", async (t
   assert.match(res.body.reason, /revoked by the Foundation/);
 });
 
-test("the LIVE whitelist is exactly {confirmed, provisional}; the curator's live branch matches it", async () => {
-  // Source-level, because the point is the SHAPE of the check: a blacklist would
-  // wave through a status nobody thought of, which is the failure mode here.
+test("verify-challenge delegates liveness to the shared module and defines no status set of its own", async () => {
   const src = fs.readFileSync(path.join(REPO, "api", "verify-challenge.js"), "utf8");
-  assert.match(src, /const LIVE_STATUSES = new Set\(\["confirmed", "provisional"\]\)/);
-  assert.match(src, /LIVE_STATUSES\.has\(/, "the check must consult the whitelist");
-  // The curator produces four statuses — confirmed, provisional (live) and the
-  // terminal revoked / withdrawn — but exactly TWO are live, and this pins that
-  // the curator's live branch yields precisely those two, so the endpoint and the
-  // curator cannot drift on what "live" means. (The terminal pair is refused by
-  // not being in LIVE_STATUSES.)
-  const curator = fs.readFileSync(path.join(REPO, "scripts", "curate-ledger.mjs"), "utf8");
-  assert.match(curator, /provisional \? "provisional" : "confirmed"/);
+  assert.match(src, /import \{ liveness \} from "\.\/_lib\/liveness\.js"/, "the endpoint imports the shared liveness");
+  assert.ok(!/LIVE_STATUSES\s*=/.test(src), "the endpoint must not redefine the whitelist");
 });
 
 test("an unknown reference 404s and a keyless adoption 409s", async () => {
