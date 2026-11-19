@@ -1,6 +1,6 @@
 // src/lib/adopterDisplay.js
 //
-// How an adoption identifies itself on the public register and the verify page.
+// How an adoption identifies itself on the public ledger and the verify page.
 //
 // A legacy or ai-system row carries a cleartext name and shows it. A v2.1
 // commitment row carries no name — the adopter's identity is a salted commitment
