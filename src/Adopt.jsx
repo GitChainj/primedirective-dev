@@ -3,7 +3,7 @@ import AiIdentityKey from "./AiIdentityKey.jsx";
 import { isDidKey } from "./lib/didKey.js";
 import AdoptConsent, { DISCLOSURE_VERSION, identityClassFor } from "./AdoptConsent.jsx";
 import { DISCLOSURE } from "./consent/disclosure.js";
-import PersonalisedSeal from "./PersonalisedSeal.jsx";
+import ConscienceMark from "./ConscienceMark.jsx";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
@@ -1562,7 +1562,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
     <div className="adopt-seal">
       <h2 className="adopt-seal-welcome">Welcome to the Covenant.</h2>
 
-      <PersonalisedSeal
+      <ConscienceMark
         kind="seal"
         orientation="vertical"
         name={displayName}
@@ -1681,7 +1681,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
 function SealPreview({ name }) {
   return (
     <div className="adopt-seal-preview">
-      <PersonalisedSeal
+      <ConscienceMark
         mode="preview"
         kind="seal"
         orientation="vertical"

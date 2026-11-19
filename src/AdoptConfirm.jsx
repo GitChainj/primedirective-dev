@@ -7,7 +7,7 @@
 // /api/adopt-status until a steward verifies it, revealing the Mark (D6).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import PersonalisedSeal, { renderSealPngBlob } from "./PersonalisedSeal.jsx";
+import ConscienceMark, { renderSealPngBlob } from "./ConscienceMark.jsx";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
 function tokenFromUrl() {
@@ -185,7 +185,7 @@ export default function AdoptConfirm() {
               <div className="ac-cert-label">
                 {isOrg ? "Your personal Seal" : "Your Seal"}
               </div>
-              <PersonalisedSeal
+              <ConscienceMark
                 kind="seal"
                 orientation="vertical"
                 name={sealName}
@@ -207,7 +207,7 @@ export default function AdoptConfirm() {
                 {verified ? (
                   <>
                     <div className="ac-verified-badge">✓ Verified organisation</div>
-                    <PersonalisedSeal
+                    <ConscienceMark
                       kind="mark"
                       orientation="vertical"
                       name={adopterName}

@@ -124,7 +124,7 @@ export async function renderSealPngBlob({ kind = "seal", orientation = "vertical
 
 /* ---------------- Component ---------------- */
 
-export default function PersonalisedSeal({
+export default function ConscienceMark({
   kind = "seal",
   orientation = "vertical",
   name,

@@ -29,7 +29,7 @@ import {
   PRIVACY_EMAIL,
   SOCIAL_LINKS,
 } from "../FoundationFooter.jsx";
-import PersonalisedSeal from "../PersonalisedSeal.jsx";
+import ConscienceMark from "../ConscienceMark.jsx";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
@@ -908,7 +908,7 @@ export default function ConsciencePortal() {
               </div>
             </div>
             <div className="verify-cert">
-              <PersonalisedSeal
+              <ConscienceMark
                 kind={markKind(record.path)}
                 mode="display"
                 orientation="vertical"
