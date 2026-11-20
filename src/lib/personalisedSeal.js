@@ -91,19 +91,26 @@ export function injectSeal(svg, { name, date, reference, orientation, refSans = 
   const anchorAttr = vertical ? ' text-anchor="middle"' : "";
   const styleAttr = fill ? ` style="fill:${fill}"` : "";   // inline style beats the class fill
 
-  // NAME wrapping + original inter-field gaps (preserved).
+  // NAME wrapping + original inter-field gaps (preserved). When no name is
+  // displayed (a commitment adopter who has not opted in), the name line is
+  // OMITTED entirely rather than rendered as an empty slot, and the date/ref move
+  // up into its place so there is no blank gap. (Pre-B3 render fix; prerequisite
+  // for the preferences page, where turning display off must leave no empty line.)
+  const hasName = String(name).trim() !== "";
   const maxW = vertical ? W * 0.82 : W - N.tx - 24;
-  const lines = wrapWords(String(name).toUpperCase(), maxW, N.fs);
+  const lines = hasName ? wrapWords(String(name).toUpperCase(), maxW, N.fs) : [];
   const nameLH = N.fs * 1.2;
-  const shift = (lines.length - 1) * nameLH;
+  const shift = hasName ? (lines.length - 1) * nameLH : 0;
   const gapND = D.ty - N.ty;
   const gapDR = R.ty - D.ty;
-  const span = shift + gapND + gapDR;           // first name baseline -> ref baseline
+  // With a name: name -> shift -> gapND -> date -> gapDR -> ref.
+  // Without a name: only date -> gapDR -> ref (the date takes the name's baseline).
+  const span = hasName ? (shift + gapND + gapDR) : gapDR;
 
-  // First name baseline: horizontal recentres the whole group on the mark's
-  // vertical midpoint (H/2); vertical keeps the designer's baseline and grows down.
-  const firstBaseline = vertical ? N.ty : (H / 2 - span / 2 + 0.30 * N.fs);
-  const dateY = firstBaseline + shift + gapND;
+  // First baseline: horizontal recentres the whole group on the mark's vertical
+  // midpoint (H/2); vertical keeps the designer's baseline and grows down.
+  const firstBaseline = vertical ? N.ty : (H / 2 - span / 2 + 0.30 * (hasName ? N.fs : D.fs));
+  const dateY = hasName ? (firstBaseline + shift + gapND) : firstBaseline;
   const refY = dateY + gapDR;
 
   const buildText = (field, y, value, isMulti) => {
@@ -119,7 +126,7 @@ export function injectSeal(svg, { name, date, reference, orientation, refSans = 
     return `<text transform="matrix(1 0 0 1 ${anchorX} ${y})"${clsAttr}${anchor}${styleAttr}>${escapeXml(value)}</text>`;
   };
 
-  const nameEl = buildText(N, firstBaseline, "", true);
+  const nameEl = hasName ? buildText(N, firstBaseline, "", true) : "";
   const dateEl = buildText(D, dateY, String(date).toUpperCase(), false);
   const refEl = buildText(R, refY, String(reference), false);
 
