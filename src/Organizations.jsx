@@ -298,9 +298,9 @@ export default function Organizations() {
           <div className="register-section-title">What adoption means for your organization</div>
           <ul className="org-list">
             <li>A conscience for your AI systems — one that holds when no one is watching.</li>
-            <li>Your AI systems receive a cryptographically signed UPD Seal.</li>
-            <li>Adoption is recorded in the public registry.</li>
-            <li>You receive a verified mark for use in communications and product documentation.</li>
+            <li>Your organisation receives the Conscience Mark.</li>
+            <li>Adoption is recorded in the public ledger.</li>
+            <li>Use the Conscience Mark in your communications and product documentation.</li>
             <li>Your organization joins a growing community of responsible AI stewards.</li>
           </ul>
         </div>
@@ -348,7 +348,7 @@ export default function Organizations() {
             </div>
             <div className="org-step">
               <div className="org-step-num">3</div>
-              <div className="org-step-title">Receive your verified Seal and public registry entry.</div>
+              <div className="org-step-title">Receive your Conscience Mark (Operator) and public registry entry.</div>
             </div>
           </div>
         </div>

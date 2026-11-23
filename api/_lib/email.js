@@ -70,7 +70,7 @@ const button = (href, label) =>
 export async function sendConfirmationEmail({ to, confirmUrl, adopterName }) {
   const html = shell(`
     <p style="margin:0 0 14px">You are one step from entering the Covenant${adopterName ? `, <strong>${esc(adopterName)}</strong>` : ""}.</p>
-    <p style="margin:0 0 20px">To complete your adoption and receive your Seal, confirm this was you. The link is valid for 24 hours.</p>
+    <p style="margin:0 0 20px">To complete your adoption and receive your Conscience Mark, confirm this was you. The link is valid for 24 hours.</p>
     <p style="margin:0 0 22px;text-align:center">${button(confirmUrl, "Confirm my adoption →")}</p>
     <p style="margin:0 0 6px;font-size:13px;color:#6b7280">If the button does not work, paste this into your browser:</p>
     <p style="margin:0;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(confirmUrl)}</p>
@@ -147,8 +147,9 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
 
   return shell(`
     <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Covenant${adopterName ? `, ${esc(adopterName)}` : ""}.</strong></p>
-    <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Seal is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
+    <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Conscience Mark is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
+    <p style="margin:0 0 16px">Your adoption is recorded as a salted cryptographic commitment &mdash; a SHA-256 fingerprint of your name that anyone can check against the public ledger. Your name itself is published only if you chose to show it.</p>
     ${saltBlock}
     ${prefsBlock}
     ${artifactUrl ? `

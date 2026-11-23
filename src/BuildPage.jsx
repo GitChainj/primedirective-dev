@@ -146,8 +146,8 @@ export default function BuildPage() {
           <p>
             It returns a zip containing three files: <code className="bp-code-inline">conscience-prompt.txt</code>{" "}
             (the system-prompt text, pre-populated with your reference),{" "}
-            <code className="bp-code-inline">conscience-mark.svg</code>, and{" "}
-            <code className="bp-code-inline">README.txt</code>.
+            <code className="bp-code-inline">compass-mark.svg</code> (the Compass Mark, the UPD logo), and{" "}
+            <code className="bp-code-inline">README.txt</code>. Your Conscience Mark is downloaded separately.
           </p>
         </section>
 

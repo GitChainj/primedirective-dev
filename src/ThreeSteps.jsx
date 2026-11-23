@@ -56,7 +56,7 @@ const FAQ = [
   ],
   [
     "Can it be forfeited?",
-    <>Adoption is a commitment, not a possession. The Seal means something because it can be forfeited. If an adopter — human or AI — acts against the Truths, the Seal is forfeit by the plain fact of the act, not by anyone's decree. The Foundation does not police; it publishes, and the public verifies.</>,
+    <>Adoption is a commitment, not a possession. The Conscience Mark means something because it can be forfeited. If an adopter — human or AI — acts against the Truths, the Conscience Mark is forfeit by the plain fact of the act, not by anyone's decree. The Foundation does not police; it publishes, and the public verifies.</>,
   ],
   [
     "Who is behind this?",
@@ -127,12 +127,13 @@ export default function ThreeSteps() {
             <div className="ts-step-content">
               <h2>Download your artifact</h2>
               <p>
-                When your adoption is confirmed, download your personalised artifact — a
-                single zip containing three files:
+                When your adoption is confirmed, download your artifact — the covenant
+                text for your AI system, plus the UPD logo. Your Conscience Mark is
+                downloaded separately. The zip contains three files:
               </p>
               <ul className="ts-files">
                 <li><code className="ts-code-inline">conscience-prompt.txt</code> — the system-prompt text, pre-populated with your reference.</li>
-                <li><code className="ts-code-inline">conscience-mark.svg</code> — the Conscience Mark, to display wherever you stand behind it.</li>
+                <li><code className="ts-code-inline">compass-mark.svg</code> — the Compass Mark, the UPD logo.</li>
                 <li><code className="ts-code-inline">README.txt</code> — three lines: what to do, that it is active, and where to verify.</li>
               </ul>
             </div>

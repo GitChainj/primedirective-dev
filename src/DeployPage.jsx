@@ -613,7 +613,7 @@ export default function DeployPage({ wiki = false }) {
             <p>
               After deployment, adopt formally at{" "}
               <a href="/adopt" className="deploy-cta-link">primedirective.dev/adopt</a>{" "}
-              to be listed in the public ledger and receive your Seal.
+              to be listed in the public ledger and receive your Conscience Mark.
             </p>
           </div>
         </div>

@@ -85,7 +85,7 @@ export default function AdoptConfirm() {
       const sealBlob = await renderSealPngBlob({
         kind: "seal", orientation: "vertical", name: sealName, date: dateLong, reference, uid: "seal",
       });
-      attachments.push({ filename: `${reference || "UPD"}-seal.png`, content: await blobToBase64(sealBlob) });
+      attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(sealBlob) });
       // Include the organisation Mark too, once it has been verified.
       if (isOrg && verified) {
         const markBlob = await renderSealPngBlob({
@@ -183,7 +183,7 @@ export default function AdoptConfirm() {
             {/* Primary certificate — the Seal, always issued */}
             <div className="ac-cert">
               <div className="ac-cert-label">
-                {isOrg ? "Your personal Seal" : "Your Seal"}
+                Your Conscience Mark
               </div>
               <ConscienceMark
                 kind="seal"
@@ -203,7 +203,7 @@ export default function AdoptConfirm() {
             {/* Organisation Mark — gated on steward verification (D6) */}
             {isOrg && (
               <div className="ac-cert">
-                <div className="ac-cert-label">Your organisation Mark — {adopterName}</div>
+                <div className="ac-cert-label">Your Conscience Mark — {adopterName}</div>
                 {verified ? (
                   <>
                     <div className="ac-verified-badge">✓ Verified organisation</div>
@@ -221,13 +221,13 @@ export default function AdoptConfirm() {
                       Your organisation Mark unlocks once a steward has verified your
                       registration against the public registry. This page updates
                       automatically — you may keep it open, or return via your welcome
-                      email. Your Seal above is yours to use now.
+                      email. Your Conscience Mark above is yours to use now.
                     </p>
                   </div>
                 ) : (
                   <div className="ac-pending">
                     <p>
-                      Unregistered groups receive the Seal. If you register the entity
+                      Unregistered groups receive the Conscience Mark. If you register the entity
                       later, write to{" "}
                       <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>{" "}
                       to add the Mark.
@@ -279,12 +279,12 @@ export default function AdoptConfirm() {
             </div>
 
             <div className="ac-email-status">
-              {emailState === "sending" && <span>Emailing your Seal…</span>}
+              {emailState === "sending" && <span>Emailing your Conscience Mark…</span>}
               {emailState === "sent" && (
-                <span>We've emailed your Seal to you. Not arrived? <button type="button" className="ac-link-btn" onClick={sendWelcome}>Resend email</button></span>
+                <span>We've emailed your Conscience Mark to you. Not arrived? <button type="button" className="ac-link-btn" onClick={sendWelcome}>Resend email</button></span>
               )}
               {emailState === "failed" && (
-                <span>We couldn't email your Seal. <button type="button" className="ac-link-btn" onClick={sendWelcome}>Try again</button> — it is downloadable above regardless.</span>
+                <span>We couldn't email your Conscience Mark. <button type="button" className="ac-link-btn" onClick={sendWelcome}>Try again</button> — it is downloadable above regardless.</span>
               )}
             </div>
           </div>

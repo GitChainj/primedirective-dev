@@ -1375,7 +1375,7 @@ function StepsNav({ step }) {
       <span className="adopt-step-separator"> · </span>
       <span className={cls(2)}>Register</span>
       <span className="adopt-step-separator"> · </span>
-      <span className={cls(3)}>Seal</span>
+      <span className={cls(3)}>Mark</span>
       <div className="adopt-steps-progress" aria-hidden="true">
         <div
           className="adopt-steps-progress-fill"
@@ -1572,7 +1572,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
 
       <p className="adopt-seal-intro">
         You now carry the Directive. The AI Conscience is yours —
-        paste it into any AI's system prompt. The Seal is your
+        paste it into any AI's system prompt. The Conscience Mark is your
         identity — display it wherever you stand behind the Five Truths.
         Together they form a complete adoption.
       </p>
@@ -1609,7 +1609,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
             href={`/downloads/${d.file}`}
             download={d.file}
             className="adopt-seal-download-card"
-            aria-label={`Download Seal ${d.label}`}
+            aria-label={`Download Conscience Mark ${d.label}`}
           >
             <img
               src={`/downloads/${d.file}`}
@@ -1701,7 +1701,7 @@ function CheckEmailPanel({ email, onResend, resending }) {
       <p>
         We've sent a confirmation link to{" "}
         <span className="adopt-check-email-email">{email}</span>. Open it to
-        complete your adoption and receive your Seal.
+        complete your adoption and receive your Conscience Mark.
       </p>
       <p className="adopt-check-email-hint">
         The link is valid for 24 hours. If it doesn't arrive within a few minutes,
@@ -1893,7 +1893,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
       <div className="adopt-form-field">
         <FieldLabel required>Venture name</FieldLabel>
         <span className="adopt-form-hint">
-          (The name your work is known by, or will be.) This is the name on your Seal.
+          (The name your work is known by, or will be.) This is the name on your Conscience Mark.
         </span>
         <input
           className="adopt-form-input"
@@ -2071,7 +2071,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
         <FieldLabel required>Organisation type</FieldLabel>
         <span className="adopt-form-hint">
           Registered entities can provide a business number and become eligible for
-          the verified Mark. An unregistered group receives the Seal.
+          the verified Mark. An unregistered group receives the Conscience Mark.
         </span>
         <select
           className="adopt-form-select"
@@ -2630,7 +2630,7 @@ function AlreadyAdoptedBlock() {
         className={`adopt-already-body${expanded ? " is-open" : ""}`}
       >
         <p className="adopt-already-intro">
-          Your Conscience and Seal are always available. No need to repeat the ceremony.
+          Your Conscience and Mark are always available. No need to repeat the ceremony.
         </p>
 
         <a
@@ -2651,7 +2651,7 @@ function AlreadyAdoptedBlock() {
               href={`/downloads/${d.file}`}
               download={d.file}
               className="adopt-seal-download-card"
-              aria-label={`Download Seal ${d.label}`}
+              aria-label={`Download Conscience Mark ${d.label}`}
             >
               <img
                 src={`/downloads/${d.file}`}
@@ -2665,7 +2665,7 @@ function AlreadyAdoptedBlock() {
         </div>
 
         <p className="adopt-already-note">
-          These are the standard Seal files. They are the same for all adopters.
+          These are the standard Conscience Mark files. They are the same for all adopters.
           Your adoption record is in the public ledger.
         </p>
       </div>
@@ -2873,12 +2873,12 @@ export default function Adopt() {
               name, with the date and a reference number — your name itself is kept private and
               erasable — a permanent, verifiable record that this commitment was made. This is how
               the Covenant maintains trust: every adoption is transparent, and every
-              Seal can be verified by anyone.
+              Conscience Mark can be verified by anyone.
             </p>
             <p>There are only two circumstances under which your adoption may be removed:</p>
             <ul className="adopt-transparency-list">
               <li>You request anonymisation — your personal details and adoption are removed, but your record is preserved.</li>
-              <li>If an AI system adopted under this Covenant is found to act against it, the associated Seal may be revoked.</li>
+              <li>If an AI system adopted under this Covenant is found to act against it, the associated Conscience Mark may be revoked.</li>
             </ul>
             <p>Contact <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>.</p>
           </div>

@@ -154,7 +154,7 @@ export default function WikiPlatformRule() {
         <div className="wiki-pr-marks">
           <div className="wiki-pr-mark-card">
             <div className="wiki-pr-mark-glyph"><img src="/brand/mark/compass-gold-64px.svg" alt="" style={{display:'block',margin:'0 auto',width:'32px',height:'32px'}} /></div>
-            <div className="wiki-pr-mark-name">The Diamond Seal (personal)</div>
+            <div className="wiki-pr-mark-name">The Conscience Mark (Adopter)</div>
             <p>
               Earned by anyone who adopts. Recognises your personal commitment. It
               does <strong>not</strong> certify the platform.
@@ -162,7 +162,7 @@ export default function WikiPlatformRule() {
           </div>
           <div className="wiki-pr-mark-card">
             <div className="wiki-pr-mark-glyph">▲</div>
-            <div className="wiki-pr-mark-name">The Triangle Badge (Certified AI Conscience)</div>
+            <div className="wiki-pr-mark-name">The Conscience Mark (Operator)</div>
             <p>
               Earned <strong>only</strong> by platforms that adopt at platform level. Means
               every deployment carries the Conscience. Cannot be earned by individual

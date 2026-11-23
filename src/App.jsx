@@ -1498,7 +1498,7 @@ function Hero() {
         // the animation.
         <img
           src="/hero-poster.png"
-          alt="The Seal of the Universal Primary Directive — a golden compass mark"
+          alt="A gold four-pointed star within a circle of fine gold lines, ringed by the words The Universal Primary Directive, Established 2026"
           className="hero-lottie"
           style={{
             display: 'block',
@@ -1514,7 +1514,7 @@ function Hero() {
           loop
           autoplay
           role="img"
-          aria-label="The Seal of the Universal Primary Directive — a golden compass mark, animating"
+          aria-label="A gold four-pointed star within a circle of fine gold lines, ringed by the words The Universal Primary Directive, Established 2026"
           style={{
             display: 'block',
             margin: '0 auto 0.5rem',

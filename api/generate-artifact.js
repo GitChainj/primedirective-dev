@@ -1,8 +1,10 @@
 // api/generate-artifact.js
 //
 // Generates the personalised "Certified AI Conscience" download on demand: a zip
-// containing three files (conscience-prompt.txt, conscience-mark.svg, README.txt)
-// with the adopter's reference substituted in. Served as an attachment so a
+// containing three files (conscience-prompt.txt, compass-mark.svg, README.txt)
+// with the adopter's reference substituted in. compass-mark.svg is the Compass
+// Mark (the UPD logo, placeholder artwork), not the adopter's credential — the
+// Conscience Mark is downloaded separately at confirmation. Served as an attachment so a
 // plain <a href="/api/generate-artifact?ref=…"> triggers the download.
 //
 // The reference is validated in three tiers before anything is generated
@@ -22,7 +24,7 @@ import { REPO_OWNER, REPO_NAME } from "./_lib/adoptionCore.js";
 // fallback deriveReference() can emit (UPD-YYYY-Tnnnnn).
 const REFERENCE_RE = /^UPD-\d{4}-(?:\d{4}|T\d{1,15})$/;
 
-const ARTIFACT_FILES = ["conscience-prompt.txt", "conscience-mark.svg", "README.txt"];
+export const ARTIFACT_FILES = ["conscience-prompt.txt", "compass-mark.svg", "README.txt"];
 const ARTIFACT_DIR = join(process.cwd(), "api", "_artifact");
 
 // ── Template cache (bundled via vercel.json includeFiles) ──

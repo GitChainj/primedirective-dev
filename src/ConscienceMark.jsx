@@ -1,8 +1,11 @@
 import { useId, useMemo, useState, useEffect, useCallback } from "react";
 import { injectSeal } from "./lib/personalisedSeal.js";
 
-// Designer templates (raw SVG strings). Marks = compact triangle; Seals =
-// ceremonial diamond. Each in vertical + horizontal, display + print variants.
+// Designer templates (raw SVG strings). Every per-adopter credential is the
+// Conscience Mark; it has two artworks while the designer finishes the triangle:
+// the seal-* family is the superseded diamond (still issued to individuals), the
+// unprefixed family is the triangle. `kind` selects the artwork, not a second
+// credential. Each in vertical + horizontal, display + print variants.
 import markVDisplay from "./assets/seals/vertical/display.svg?raw";
 import markVPrint from "./assets/seals/vertical/print.svg?raw";
 import markHDisplay from "./assets/seals/horizontal/display.svg?raw";
@@ -151,7 +154,7 @@ export default function ConscienceMark({
     [kind, orientation, fields.name, fields.date, fields.reference, uid]
   );
 
-  const altText = `UPD ${isSeal(kind) ? "Ceremonial Seal" : "Trust Mark"} — ${fields.name}, adopted ${fields.date}, reference ${fields.reference}`;
+  const altText = `UPD Conscience Mark — ${fields.name}, adopted ${fields.date}, reference ${fields.reference}`;
 
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => {
@@ -172,7 +175,7 @@ export default function ConscienceMark({
       });
       const background = which === "display" && isSeal(kind) ? PARCHMENT : null;
       const blob = await svgToPngBlob(svg, { background });
-      triggerDownload(blob, `${refPrefix(fields.reference)}-${kind}-${orientation}-${which}.png`);
+      triggerDownload(blob, `${refPrefix(fields.reference)}-mark-${orientation}-${which}.png`);
     } finally {
       setBusy(null);
     }
@@ -191,7 +194,7 @@ export default function ConscienceMark({
           className={`pseal-frame ${seal ? "is-seal" : "is-mark"}`}
           dangerouslySetInnerHTML={{ __html: displaySvg }}
           role="img"
-          aria-label={`Universal Primary Directive ${seal ? "Adoption Seal" : "Trust Mark"}`}
+          aria-label="Universal Primary Directive Conscience Mark"
         />
       </div>
     );

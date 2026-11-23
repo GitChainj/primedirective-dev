@@ -502,7 +502,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     ``,
     `**Anonymisation.** The adopter may request anonymisation at any time by contacting human@primedirective.dev — personal details and adoption are removed; the record is preserved.`,
     ``,
-    `**Seal revocation.** If an AI system adopted under this Covenant is found to act against it, the associated Seal may be revoked.`,
+    `**Conscience Mark revocation.** If an AI system adopted under this Covenant is found to act against it, the associated Conscience Mark may be revoked.`,
   ];
 
   // The Verification block the ledger curator parses. These exact labels are the
