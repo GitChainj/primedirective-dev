@@ -33,6 +33,9 @@ import { isDidKey, rawPublicKeyFromDidKey, spkiPemFromRawPublicKey } from "../..
 // Axis B from the leaf module. Imported, not re-exported: one definition and one
 // import path, so no consumer can reach it by two routes.
 import { COMPREHENSION_V1, keyCustodyFrom } from "./autonomyGradient.js";
+// The one 12-month rule, shared with the ledger row and the salt store, so the
+// attestation's not_after can never disagree with the adoption's `expires`.
+import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
 
 const V2_SCHEMA = "https://primedirective.dev/schemas/ai-conscience/v2";
 const TIMEOUT_MS = 6000;
@@ -108,6 +111,12 @@ export function attestationEnabled(env = process.env) {
 export const AI_KEY_REQUIRED =
   "an ai-system adoption requires the adopter's did:key — a keyless record cannot answer a verification challenge";
 
+// An ai-system subject is EITHER its public name OR a salted commitment (an AI
+// serving a single individual, R6a) — never both, never neither. Both would sign
+// the very name the ledger withholds; neither leaves the document no subject.
+export const AI_SUBJECT_EXACTLY_ONE =
+  "an ai-system attestation takes exactly one of adopterName or adopterCommitment";
+
 export function pathSupported(adoptionPath) {
   return adoptionPath === "person" || adoptionPath === "organisation" || adoptionPath === "ai-system";
 }
@@ -178,13 +187,27 @@ export function buildUnsignedAttestation(facts) {
   // for this path, and a record that cannot answer a challenge cannot take part
   // in the network the key exists for.
   if (isAiSystem && !isDidKey(adopterDid)) throw new Error(AI_KEY_REQUIRED);
-  // Every non-ai-system path publishes a salted commitment (UPD-ADOPTER-v1),
-  // never the cleartext name. The builder takes a precomputed commitment and
-  // never sees a salt; a missing or malformed one fails closed rather than
-  // falling back to the name.
+  // The subject is chosen by whether a commitment was SUPPLIED, not by path:
+  // every erasable record — person, organisation, and the single-individual AI —
+  // publishes a salted commitment (UPD-ADOPTER-v1) and never the cleartext name.
+  // The builder takes a precomputed commitment and never sees a salt; a missing
+  // or malformed one fails closed rather than falling back to the name.
+  const hasCommitment = adopterCommitment != null && String(adopterCommitment) !== "";
   if (!isAiSystem && !ADOPTER_COMMITMENT_RE.test(String(adopterCommitment || ""))) {
     throw new Error("adopter_commitment is required on non-AI paths (UPD-ADOPTER-v1)");
   }
+  if (isAiSystem) {
+    const hasName = adopterName != null && String(adopterName).trim() !== "";
+    if (hasName === hasCommitment) throw new Error(AI_SUBJECT_EXACTLY_ONE);
+    if (hasCommitment && !ADOPTER_COMMITMENT_RE.test(String(adopterCommitment))) {
+      throw new Error("adopter_commitment is malformed (UPD-ADOPTER-v1)");
+    }
+  }
+  // not_after is the adoption's own `expires`, live through the whole expiry day
+  // (the same boundary liveness.js uses). No expiry, no attestation: a signed
+  // statement with no end would outlive the 12-month term it describes.
+  const expires = expiresFromDate(adoptionDate);
+  if (!expires) throw new Error(`not_after cannot be derived from adoption date ${JSON.stringify(adoptionDate)}`);
 
   const base = siteUrl.replace(/\/+$/, "");
   // The key and the gradient appear only for the path they describe.
@@ -196,12 +219,12 @@ export function buildUnsignedAttestation(facts) {
         comprehension: COMPREHENSION_V1,
       }
     : {};
-  // ai-system keeps the cleartext adopter (its identity is a public key, not a
-  // person); every other path publishes the commitment in the same slot and
-  // never the name.
-  const subject = isAiSystem
-    ? { adopter: adopterName }
-    : { adopter_commitment: adopterCommitment };
+  // A commitment, when supplied, always wins the subject slot. Only an ai-system
+  // that does not serve a single individual keeps its cleartext name (its
+  // identity is a public key, not a person).
+  const subject = hasCommitment
+    ? { adopter_commitment: adopterCommitment }
+    : { adopter: adopterName };
   return {
     schema: V2_SCHEMA,
     status: "adopted",
@@ -209,6 +232,7 @@ export function buildUnsignedAttestation(facts) {
     reference,
     ...subject,
     adopted_date: adoptionDate,
+    not_after: `${expires}T23:59:59Z`,
     truths_version: TRUTHS_VERSION,
     truths_version_hash: TRUTHS_VERSION_HASH,
     articles_version: ARTICLES_VERSION,

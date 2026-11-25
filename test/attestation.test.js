@@ -21,6 +21,7 @@ import {
   pathSupported,
   requestAttestation,
   AI_KEY_REQUIRED,
+  AI_SUBJECT_EXACTLY_ONE,
   TRUTHS_VERSION,
   TRUTHS_VERSION_HASH,
   ARTICLES_VERSION,
@@ -146,6 +147,96 @@ test("the ai-system path keeps the cleartext adopter and emits no commitment", (
   const doc = buildUnsignedAttestation(AI_FACTS);
   assert.strictEqual(doc.adopter, AI_FACTS.adopterName);
   assert.strictEqual(doc.adopter_commitment, undefined);
+});
+
+// ── Commitment-only subjects on every erasable path ──
+
+test("[ai-system, commitment supplied] a single-individual AI signs the commitment, never its name", () => {
+  const { adopterName, ...noName } = AI_FACTS;
+  const commitment = commitAdopterName(adopterName, TEST_SALT);
+  const doc = buildUnsignedAttestation({ ...noName, adopterCommitment: commitment });
+  assert.strictEqual(doc.adopter_commitment, commitment);
+  assert.strictEqual("adopter" in doc, false, "no adopter key at all");
+  assert.ok(!JSON.stringify(doc).includes(adopterName), "the name appears nowhere in the document");
+  // Still a keyed AI record: the fingerprint and did are what the v2 ai-system
+  // conditional requires, and the commitment does not displace them.
+  assert.match(doc.adopter_public_key_fingerprint, /^[0-9a-f]{16}$/);
+  assert.strictEqual(doc.adopter_did, AI_FACTS.adopterDid);
+});
+
+test("[ai-system, both name and commitment] refused — exactly one subject", () => {
+  const commitment = commitAdopterName(AI_FACTS.adopterName, TEST_SALT);
+  assert.throws(
+    () => buildUnsignedAttestation({ ...AI_FACTS, adopterCommitment: commitment }),
+    (err) => err.message === AI_SUBJECT_EXACTLY_ONE,
+  );
+});
+
+test("[ai-system, neither name nor commitment] refused — exactly one subject", () => {
+  const { adopterName, ...noName } = AI_FACTS;
+  assert.throws(() => buildUnsignedAttestation(noName), (err) => err.message === AI_SUBJECT_EXACTLY_ONE);
+  assert.throws(
+    () => buildUnsignedAttestation({ ...noName, adopterName: "   " }),
+    (err) => err.message === AI_SUBJECT_EXACTLY_ONE,
+    "a blank name is no name",
+  );
+});
+
+test("[ai-system, malformed commitment] fails closed", () => {
+  const { adopterName, ...noName } = AI_FACTS;
+  assert.throws(
+    () => buildUnsignedAttestation({ ...noName, adopterCommitment: "sha256-salted:abc" }),
+    /adopter_commitment is malformed/,
+  );
+});
+
+// ── not_after: the adoption's own expiry ──
+
+test("[not_after, every path] equals the adoption's expires, live through the expiry day", async () => {
+  const { expiresFromDate } = await import("../src/lib/adoptionTerm.js");
+  const person = buildUnsignedAttestation(FACTS);
+  assert.strictEqual(person.not_after, "2027-10-01T23:59:59Z");
+  const org = buildUnsignedAttestation({ ...FACTS, adoptionPath: "organisation", identityClass: "organizational" });
+  assert.strictEqual(org.not_after, `${expiresFromDate(FACTS.adoptionDate)}T23:59:59Z`);
+  const ai = buildUnsignedAttestation(AI_FACTS);
+  assert.strictEqual(ai.not_after, `${expiresFromDate(AI_FACTS.adoptionDate)}T23:59:59Z`);
+  assert.strictEqual(ai.not_after, "2027-10-14T23:59:59Z");
+  // 29 Feb: there is no 29 Feb the following year, and the shared 12-month rule
+  // (Date.UTC month overflow) carries it to 1 March — pinned so a change to the
+  // rule is a visible decision, not drift.
+  const leap = buildUnsignedAttestation({ ...FACTS, adoptionDate: "2028-02-29" });
+  assert.strictEqual(leap.not_after, "2029-03-01T23:59:59Z");
+});
+
+test("[not_after, expires is null] an underivable expiry throws rather than signing an open-ended statement", () => {
+  for (const adoptionDate of [undefined, "", "not-a-date", "2026/10/01"]) {
+    assert.throws(
+      () => buildUnsignedAttestation({ ...FACTS, adoptionDate }),
+      /not_after cannot be derived/,
+      `adoptionDate ${JSON.stringify(adoptionDate)}`,
+    );
+  }
+});
+
+// ── The steward record email's subject row ──
+
+test("[steward email, commitment subject] shows the commitment and not_after, never a blank Adopter row", async () => {
+  const { attestationRecordHtml } = await import("../api/_lib/email.js");
+  const doc = { ...buildUnsignedAttestation(FACTS), signed_at: "2026-11-25T00:00:00Z" };
+  const html = attestationRecordHtml(doc);
+  assert.ok(html.includes(">Adopter commitment</td>"), "commitment row present");
+  assert.ok(html.includes(FACTS.adopterCommitment));
+  assert.ok(!html.includes(">Adopter</td>"), "no Adopter row on a commitment path");
+  assert.ok(html.includes(">Not after</td>") && html.includes("2027-10-01T23:59:59Z"));
+  assert.ok(!html.includes(FACTS.adopterName), "the name never reaches the record");
+});
+
+test("[steward email, AI name subject] shows the Adopter row with the AI's public name", async () => {
+  const { attestationRecordHtml } = await import("../api/_lib/email.js");
+  const html = attestationRecordHtml(buildUnsignedAttestation(AI_FACTS));
+  assert.ok(html.includes(">Adopter</td>"));
+  assert.ok(html.includes(AI_FACTS.adopterName));
+  assert.ok(!html.includes(">Adopter commitment</td>"));
 });
 
 // ── Axis A: declared, never inferred ──

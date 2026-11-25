@@ -123,7 +123,7 @@ export default async function handler(req, res) {
 
     try {
       const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-      const { issue, reference, hash, date } = await createAdoptionIssue(octokit, {
+      const { issue, reference, hash, date, adopterCommitment } = await createAdoptionIssue(octokit, {
         path, data, adoptionDate,
       });
       // Signed attestation for this AI adoption (Piece 3 Phase B) — INERT unless
@@ -135,7 +135,12 @@ export default async function handler(req, res) {
         try {
           const result = await issueAttestation({
             reference,
-            adopterName: data.aiName,
+            // An AI serving a single individual took the erasable commitment
+            // route (R6a), so its attestation carries the commitment and NOT the
+            // name the ledger withholds. Exactly one of the two is ever passed.
+            ...(adopterCommitment
+              ? { adopterCommitment }
+              : { adopterName: data.aiName }),
             adoptionDate: date,
             adoptionPath: path,
             identityClass: (consent && consent.identityClass) || identityClassForPath(path),

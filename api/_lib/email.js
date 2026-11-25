@@ -233,17 +233,25 @@ export async function sendConsentRecordEmail({ reference, path, adopterName, con
 //
 // The attestation contains only facts already on the public ledger plus the
 // signature, the signing timestamp and the key fingerprint.
-export async function sendAttestationRecordEmail({ reference, attestation }) {
+//
+// The subject row follows the document: "Adopter" for an AI that keeps its public
+// name, "Adopter commitment" for every erasable record (which carries no name).
+// Pure, so the row choice is testable without a mail transport.
+export function attestationRecordHtml(attestation) {
+  const subjectRow = attestation && attestation.adopter != null && attestation.adopter !== ""
+    ? ["Adopter", attestation.adopter]
+    : ["Adopter commitment", attestation && attestation.adopter_commitment];
   const rows = [
     ["Reference", attestation && attestation.reference],
-    ["Adopter", attestation && attestation.adopter],
+    subjectRow,
     ["Adoption date", attestation && attestation.adopted_date],
+    ["Not after", attestation && attestation.not_after],
     ["Signed at", attestation && attestation.signed_at],
     ["Signing key", attestation && attestation.public_key_fingerprint],
     ["Truths version", attestation && `${attestation.truths_version} (${attestation.truths_version_hash})`],
     ["Articles version", attestation && `${attestation.articles_version} (${attestation.articles_version_hash})`],
   ];
-  const html = shell(`
+  return shell(`
     <p style="margin:0 0 14px"><strong>Signed attestation — internal record.</strong></p>
     <p style="margin:0 0 18px;font-size:14px;color:#6b7280">
       Phase B: issued and held privately. Not published — the certificate,
@@ -258,10 +266,13 @@ export async function sendAttestationRecordEmail({ reference, attestation }) {
     <p style="margin:18px 0 6px;font-size:13px;color:#6b7280">The attestation as issued:</p>
     <pre style="margin:0;padding:12px;background:rgba(0,0,0,.04);border-radius:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(attestation, null, 2))}</pre>
   `);
+}
+
+export async function sendAttestationRecordEmail({ reference, attestation }) {
   return send({
     from: FROM,
     to: STEWARD,
     subject: `Attestation issued — ${reference || "adoption"}`,
-    html,
+    html: attestationRecordHtml(attestation),
   });
 }
