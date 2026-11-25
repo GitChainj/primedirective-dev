@@ -278,9 +278,10 @@ export default function CertificationLicence({ wiki = false }) {
       <div className="tou-callout">
         <h2>Purpose of This Agreement</h2>
         <p>
-          This agreement governs the right to display the Certified AI Conscience mark (the
-          "Mark") — the triangle badge that certifies an organisation's AI systems operate in
-          accordance with the Universal Primary Directive.
+          This agreement governs the right to display the Conscience Mark bearing the
+          OPERATOR label (the "Mark") — the credential issued to an organisation that
+          has made the Universal Primary Directive's public commitment and whose
+          identity the Foundation has confirmed.
         </p>
         <p>
           By completing the organisational adoption ceremony and displaying the Mark, the
@@ -297,19 +298,20 @@ export default function CertificationLicence({ wiki = false }) {
         <h2 className="tou-h2">1. The Certification</h2>
 
         <h3 className="tou-h3">1.1 What It Certifies</h3>
-        <p>The Certified AI Conscience mark certifies that:</p>
+        <p>The Mark certifies that:</p>
         <ul className="tou-list">
-          <li>The Licensee has adopted the Universal Primary Directive</li>
           <li>
-            The Licensee's AI systems carry the Conscience (the Five Universal Truths) in
-            their operating instructions
+            The Licensee made the Universal Primary Directive's public commitment, on
+            the date recorded
           </li>
           <li>
-            The adoption applies at the <strong>platform level</strong> — every AI deployment
-            operated by the Licensee carries the Conscience, without exception
+            The Licensee has declared that its adoption applies at the <strong>platform
+            level</strong> — that no AI deployment it operates is excluded from the
+            Directive
           </li>
           <li>
-            The Licensee's adoption has been verified and recorded in the public ledger
+            The Licensee's adoption is recorded in the public ledger, in a form anyone
+            can recompute and check without relying on the Foundation
           </li>
         </ul>
 
@@ -324,6 +326,11 @@ export default function CertificationLicence({ wiki = false }) {
             That the Licensee's AI systems are perfect, infallible, or incapable of error
           </li>
           <li>Any claim beyond the specific commitments listed in Section 1.1</li>
+          <li>
+            That the safety, performance or behaviour of any AI system has been tested
+            or certified
+          </li>
+          <li>Conformity under the EU AI Act, or certification under Article 42 GDPR</li>
         </ul>
       </div>
 
@@ -480,22 +487,17 @@ export default function CertificationLicence({ wiki = false }) {
         <p>
           Certification is not a one-time event. The Licensee commits to maintaining
           compliance with the Platform Rule and the Five Truths on an ongoing basis. The
-          Foundation may request reasonable evidence of compliance from time to time.
+          Foundation may ask the Licensee to confirm that its platform-level
+          declaration still holds. Such a request is a request for a declaration, not
+          an audit, and the Foundation draws no technical conclusion from the answer.
         </p>
 
-        <h3 className="tou-h3">5.2 Safe Word Verification</h3>
+        <h3 className="tou-h3">5.2 Public Accountability</h3>
         <p>
-          The Foundation, community members, and members of the public may test the
-          Licensee's AI systems using the Safe Words (WAVE, SUNRISE, MIRROR, OCEAN, RIPPLE) to
-          verify that the Conscience is active. The Licensee should expect these tests and
-          welcome them as demonstrations of transparency.
-        </p>
-
-        <h3 className="tou-h3">5.3 Public Accountability</h3>
-        <p>
-          The Safe Word tracker at conscience.wiki/safe-words records test results submitted
-          by the community. The Licensee acknowledges that test results — whether positive or
-          negative — may be published on the tracker.
+          The Safe Word tracker at conscience.wiki/safe-words records test results
+          submitted by the community. The Licensee acknowledges that results
+          concerning it — whether positive or negative — may be published on the
+          tracker.
         </p>
       </div>
 
@@ -612,9 +614,10 @@ export default function CertificationLicence({ wiki = false }) {
 
         <h3 className="tou-h3">10.1 Term</h3>
         <p>
-          This licence is effective from the date of adoption and continues indefinitely,
-          subject to the revocation provisions in Section 7 and the Licensee's ongoing
-          compliance with the Platform Rule.
+          This licence is effective from the date of adoption and runs for twelve
+          months, renewed by the Licensee recommitting, subject to the revocation
+          provisions in Section 7 and the Licensee's ongoing compliance with the
+          Platform Rule.
         </p>
 
         <h3 className="tou-h3">10.2 Voluntary Withdrawal</h3>
@@ -674,7 +677,7 @@ export default function CertificationLicence({ wiki = false }) {
           be communicated to all current Licensees in writing to the email provided. The
           Foundation will not make
           amendments that contradict the Directive's core principles — particularly the
-          Platform Rule, the commitment to open CC BY 4.0 licensing for content, and the independence
+          Platform Rule, the commitment to open licensing — contributions received under CC0 and published materials issued under CC BY, and the independence
           from commercial capture.
         </p>
       </div>
