@@ -29,7 +29,10 @@ nodemailer.createTransport = () => ({
   verify: async () => true,
 });
 
-import handler from "../api/send-welcome.js";
+import { makeSendWelcomeHandler } from "../api/send-welcome.js";
+import { allowAllSends } from "./fake-claims.js";
+// The send cap is tested in test/confirm-single-use.test.js; here every send is allowed.
+const handler = makeSendWelcomeHandler({ claims: allowAllSends });
 import { consentRecordHtml } from "../api/_lib/email.js";
 import { nameIsDisplayed } from "../api/_lib/adoptionCore.js";
 import { signToken } from "../api/_lib/adoptToken.js";

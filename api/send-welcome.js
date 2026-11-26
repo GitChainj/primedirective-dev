@@ -4,15 +4,28 @@
 // recipient is taken from the verified token — never from the request body — so
 // this cannot be used to email arbitrary addresses. The reference / issue URL /
 // attachments are display-only and supplied by the confirmation page.
+//
+// CAPPED. Each send is counted against the token's confirmation claim at the
+// signing service: at most three in total (the automatic send plus two resends),
+// counted atomically. A send before the adoption is confirmed is refused; a
+// fourth is refused with a plain message; if the count cannot be checked,
+// nothing is sent (fail closed).
 
 import { verifyToken } from "./_lib/adoptToken.js";
 import { sendWelcomeEmail } from "./_lib/email.js";
 import { nameIsDisplayed, displayName } from "./_lib/adoptionCore.js";
+import { claimIdFor, serviceClaims } from "./_lib/confirmClaim.js";
 
 const MAX_ATTACHMENTS = 6;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024; // ~8MB guard
 
-export default async function handler(req, res) {
+export const SEND_LIMIT_MESSAGE =
+  "This welcome email has already been sent three times, which is the limit. Your Conscience Mark can still be downloaded on this page.";
+
+// deps (tests only): claims. Production uses the signing service.
+export function makeSendWelcomeHandler(deps = {}) {
+  return async function handler(req, res) {
+  const claims = deps.claims || serviceClaims();
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -37,6 +50,24 @@ export default async function handler(req, res) {
   const { path, data } = verified.payload;
   const to = data && data.email;
   if (!to) return res.status(400).json({ error: "No email on file for this adoption." });
+
+  // Count this send against the claim before sending. Fail closed.
+  let counted;
+  try { counted = await claims.countSend(claimIdFor(token)); } catch { counted = { ok: false, reason: "error" }; }
+  if (!counted.ok) {
+    console.error("Welcome send limit could not be checked — nothing sent:", counted.reason);
+    return res.status(503).json({ error: "Email is temporarily unavailable." });
+  }
+  if (counted.status === 429) {
+    return res.status(429).json({ error: "send_limit", message: SEND_LIMIT_MESSAGE });
+  }
+  if (counted.status === 404 || counted.status === 409) {
+    return res.status(409).json({ error: "not_confirmed" });
+  }
+  if (counted.status !== 200) {
+    console.error("Welcome send limit gave an unexpected answer — nothing sent:", counted.status);
+    return res.status(503).json({ error: "Email is temporarily unavailable." });
+  }
 
   // Sanitise attachments: keep only { filename, content(base64) }, within limits.
   let clean = [];
@@ -87,7 +118,11 @@ export default async function handler(req, res) {
     });
     return res.status(200).json({ success: true });
   } catch (err) {
+    // The error detail stays in the server log only, never in the response.
     console.error("Welcome email error:", err);
-    return res.status(500).json({ error: "Could not send the welcome email.", details: err.message });
+    return res.status(500).json({ error: "Could not send the welcome email." });
   }
+  };
 }
+
+export default makeSendWelcomeHandler();

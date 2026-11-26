@@ -6,10 +6,24 @@
 // steward verification email with the business number and a direct registry
 // link (D3 + Additions 2/3). Returns the display facts so the confirmation page
 // can render the Seal/Mark and trigger the welcome email, on any device.
+//
+// SINGLE-USE. A token creates at most one adoption, however many times (or
+// however concurrently) its link is opened. Before anything public, the token's
+// claim_id (an HMAC — never the token) is claimed at the signing service:
+//   201 claimed    -> this request creates the adoption, then finalises the
+//                     claim with the public result;
+//   200 done       -> a repeat opening: the same reference and Mark, built from
+//                     the stored result and the token, with NO salt and no
+//                     prefs_key; nothing is created and nothing is sent;
+//   200 pending    -> another opening is mid-flight: 409, the page retries;
+//   200 void       -> the adoption was erased: 410, nothing is created;
+//   anything else  -> fail closed: 503, nothing is created.
+// The claim is released only when the salt store refused (nothing public was
+// written). Any later failure leaves it pending, so a retry can never duplicate.
 
 import { Octokit } from "@octokit/rest";
 import {
-  createAdoptionIssue, displayName, isRegisteredOrgType,
+  createAdoptionIssue, displayName, isRegisteredOrgType, IssueNotCreatedError,
 } from "./_lib/adoptionCore.js";
 import { verifyToken } from "./_lib/adoptToken.js";
 import { confirmResponseBody } from "./_lib/confirmResponse.js";
@@ -17,8 +31,20 @@ import { registryLink } from "./_lib/registries.js";
 import { sendStewardEmail, sendConsentRecordEmail, sendAttestationRecordEmail } from "./_lib/email.js";
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
 import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
+import { claimIdFor, serviceClaims, issueNumberFrom } from "./_lib/confirmClaim.js";
+import { STUCK_MESSAGE } from "../src/lib/confirmPage.js";
 
-export default async function handler(req, res) {
+export const NOT_RECORDED_MESSAGE =
+  "Your adoption could not be recorded safely, so nothing was published. Please use your confirmation link again later.";
+export const ERASED_MESSAGE =
+  "This confirmation link has already been used, and the adoption it created has since been erased. To adopt again, start from the adoption form.";
+
+// deps (tests only): newOctokit, claims, saltStore. Production uses the defaults.
+export function makeAdoptConfirmHandler(deps = {}) {
+  const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
+  const issueOpts = deps.saltStore ? { saltStore: deps.saltStore } : {};
+  return async function handler(req, res) {
+  const claims = deps.claims || serviceClaims();
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -38,12 +64,88 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: msg, reason: verified.reason });
   }
 
-  const { path, date, tier, data, consent } = verified.payload;
+  const { path, date, tier, data, consent, exp } = verified.payload;
+
+  // ── Single-use guard: claim before anything public. Fail closed. ──
+  let claimId;
+  try { claimId = claimIdFor(token); } catch {
+    return res.status(503).json({ error: "confirmation_unavailable", message: NOT_RECORDED_MESSAGE });
+  }
+  const claimed = await claims.claim(claimId, exp);
+  if (!claimed.ok) {
+    console.error("Confirmation guard unavailable — nothing created:", claimed.reason);
+    return res.status(503).json({ error: "confirmation_unavailable", message: NOT_RECORDED_MESSAGE });
+  }
+  if (claimed.status === 410) {
+    return res.status(400).json({ error: "This confirmation link has expired. Please start your adoption again.", reason: "expired" });
+  }
+  if (claimed.status === 200) {
+    const state = claimed.json && claimed.json.state;
+    if (state === "done" && claimed.json.result) {
+      // A repeat opening: same reference, same Mark. No salt, no prefs_key, no
+      // issue, no salt-store record, no email of any kind.
+      const r = claimed.json.result;
+      return res.status(200).json({
+        ...confirmResponseBody({
+          issue: { html_url: r.issue_url, number: issueNumberFrom(r.issue_url) },
+          reference: r.reference, hash: null, adoptionDate: r.date,
+          adopterCommitment: r.adopter_commitment, saltHex: undefined, prefsKey: undefined,
+          path, tier, displayBlocked: r.display_blocked, nameDisplayed: r.name_displayed,
+          adopterName: displayName(path, data), data,
+        }),
+        already_confirmed: true,
+      });
+    }
+    if (state === "pending") {
+      return res.status(409).json({ error: "confirmation_in_progress" });
+    }
+    if (state === "void") {
+      return res.status(410).json({ error: "adoption_erased", message: ERASED_MESSAGE });
+    }
+  }
+  if (claimed.status !== 201) {
+    console.error("Confirmation guard gave an unexpected answer — nothing created:", claimed.status);
+    return res.status(503).json({ error: "confirmation_unavailable", message: NOT_RECORDED_MESSAGE });
+  }
 
   try {
-    const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked, nameDisplayed, prefsKey } =
-      await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion });
+    const octokit = newOctokit();
+    let created;
+    try {
+      created = await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion }, issueOpts);
+    } catch (err) {
+      // Nothing public was written in two cases, and the claim is released so
+      // the same link works on retry:
+      //   - the salt store refused, before any public write;
+      //   - GitHub ANSWERED and refused the issue (IssueNotCreatedError); the salt
+      //     write has already been undone inside createAdoptionIssue (or, if
+      //     the undo failed, a retry skips to the next reference).
+      // Any other failure (timeout, network, or after the issue exists) leaves
+      // the claim pending — an issue may exist, so a retry must not create.
+      if (err instanceof SaltStoreUnavailableError || err instanceof IssueNotCreatedError) {
+        const released = await claims.release(claimId);
+        if (!released.ok || released.status !== 204) {
+          console.error("Confirmation claim could not be released; the link will show as in progress until it expires.");
+        }
+      }
+      throw err;
+    }
+    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked, nameDisplayed, prefsKey } = created;
+
+    // Finalise the claim with the public result, before any side effect, so a
+    // repeat opening finds it. A failure here never undoes the adoption; the
+    // claim stays pending and repeat openings see "in progress", never a duplicate.
+    const finalized = await claims.finalize(claimId, {
+      reference,
+      issue_url: issue.html_url,
+      date: adoptionDate,
+      name_displayed: nameDisplayed === true,
+      display_blocked: displayBlocked === true,
+      ...(adopterCommitment ? { adopter_commitment: adopterCommitment } : {}),
+    });
+    if (!finalized.ok || finalized.status !== 200) {
+      console.error(`Confirmation claim not finalised for ${reference} (adoption recorded):`, finalized.ok ? finalized.status : finalized.reason);
+    }
 
     // Private steward email for registered organisations (business number stays
     // out of the public issue). Best-effort — never blocks the confirmation.
@@ -116,13 +218,29 @@ export default async function handler(req, res) {
       console.error("Adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
       return res.status(503).json({
         error: "adoption_not_recorded",
-        message: "Your adoption could not be recorded safely, so nothing was published. Please use your confirmation link again later.",
+        message: NOT_RECORDED_MESSAGE,
       });
     }
-    console.error("GitHub API error:", err);
+    if (err instanceof IssueNotCreatedError) {
+      // GitHub answered and refused: nothing public exists; the claim has been
+      // released and the salt write undone. Logged by reference only.
+      console.error(`Adoption not recorded — GitHub refused the issue for ${err.reference} (status ${err.status}).`);
+      return res.status(503).json({
+        error: "adoption_not_recorded",
+        message: NOT_RECORDED_MESSAGE,
+      });
+    }
+    // Outcome UNKNOWN (a 5xx, timeout, network error, or a failure after the
+    // issue exists): the claim stays pending and an issue may exist, so "try
+    // again" would mislead. The page shows the same words it shows when it stops
+    // retrying. The error detail stays in the server log only.
+    console.error("GitHub API error (outcome unknown; claim left pending):", err);
     return res.status(500).json({
-      error: "Failed to record your adoption. Please try again.",
-      details: err.message,
+      error: "adoption_outcome_unknown",
+      message: STUCK_MESSAGE,
     });
   }
+  };
 }
+
+export default makeAdoptConfirmHandler();

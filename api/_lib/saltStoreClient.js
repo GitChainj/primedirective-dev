@@ -86,3 +86,24 @@ export async function putAdopterSalt(
     return { ok: false, status: 0, reason: timedOut ? "timeout" : "network" };
   }
 }
+
+// Undo a salt record this site has only just written, when GitHub REFUSED to
+// create the public issue it was written for (upd-signing-service
+// POST /adopter-salt/<reference>/undo: service token; refused unless written
+// within five minutes and no finalised claim names the reference). Returns
+// { ok: true } on 204, otherwise { ok: false, status, reason }. Never throws.
+export async function undoAdopterSalt(reference, env = process.env) {
+  if (!saltStoreConfigured(env)) return { ok: false, status: 0, reason: "not_configured" };
+  const url = env.UPD_SIGNING_SERVICE_URL.replace(/\/+$/, "") + `/adopter-salt/${encodeURIComponent(reference)}/undo`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.UPD_SIGNING_SERVICE_TOKEN}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.status === 204 ? { ok: true, status: 204 } : { ok: false, status: res.status, reason: `http_${res.status}` };
+  } catch (err) {
+    const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return { ok: false, status: 0, reason: timedOut ? "timeout" : "network" };
+  }
+}

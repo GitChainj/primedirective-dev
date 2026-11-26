@@ -51,7 +51,7 @@ import { newSalt, commitAdopterName } from "../../src/lib/adopterCommitment.js";
 import { isBlockedName } from "../../src/lib/displayNameFilter.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
 import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
-import { putAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
+import { putAdopterSalt, undoAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
 
 export const REPO_OWNER = "GitChainj";
 export const REPO_NAME = "primedirective-dev";
@@ -364,6 +364,34 @@ async function countAdoptionsThisYear(octokit, year) {
   return total;
 }
 
+// How many references a commitment adoption tries when the salt PUT answers 409
+// (the reference already has a salt record), before failing closed.
+export const REFERENCE_ATTEMPTS = 5;
+
+// The reference after `ref`: UPD-YYYY-NNNN -> NNNN+1 (zero-padded), and the
+// timestamp form UPD-YYYY-T<n> -> T<n+1>.
+export function nextReference(ref) {
+  const m = /^UPD-(\d{4})-(T?)(\d+)$/.exec(String(ref));
+  if (!m) throw new Error(`not a reference: ${ref}`);
+  const [, year, t, n] = m;
+  const next = String(Number(n) + 1);
+  return t ? `UPD-${year}-T${next}` : `UPD-${year}-${next.padStart(4, "0")}`;
+}
+
+// GitHub ANSWERED with a 4xx and refused to create the issue: nothing public
+// exists, and the salt record written for `reference` has been undone (or, if
+// the undo failed, a retry skips past it). Distinct from an unknown outcome (a
+// 5xx, timeout or network error), which is rethrown as-is because an issue may
+// exist.
+export class IssueNotCreatedError extends Error {
+  constructor(reference, status) {
+    super(`GitHub refused to create the adoption issue (status ${status})`);
+    this.name = "IssueNotCreatedError";
+    this.reference = reference;
+    this.status = status;
+  }
+}
+
 async function deriveReference(octokit, year) {
   try {
     const count = await countAdoptionsThisYear(octokit, year);
@@ -427,7 +455,7 @@ async function findExistingByHash(octokit, hash) {
 export async function createAdoptionIssue(octokit, { path, data, adoptionDate, disclosureVersion }, opts = {}) {
   // Injection seam, like octokit: tests pass a fake; production uses the real
   // client. The salt and name travel only through this call.
-  const saltStore = opts.saltStore ?? { put: putAdopterSalt };
+  const saltStore = opts.saltStore ?? { put: putAdopterSalt, undo: undoAdopterSalt };
   const adoptionYear = adoptionDate.slice(0, 4);
   const adopterName = displayName(path, data);
   const isAiSystem = path === "ai-system";
@@ -495,7 +523,12 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   }
 
   const sections = buildSections(path, data);
-  const reference = await deriveReference(octokit, adoptionYear);
+  // `reference` is FINAL once the salt PUT has succeeded (or immediately, for a
+  // path with no salt record). Nothing before this point uses it — the sections
+  // and the adoption/commitment hash contain no reference — and everything after
+  // (the issue title and body, the returned result, and so the confirmation
+  // response, the claim finalisation and the attestation) reads this one variable.
+  let reference = await deriveReference(octokit, adoptionYear);
 
   // Fail closed: the salt must be durably stored under the signing key's custody
   // BEFORE any public record exists. If the store is unreachable, nothing is
@@ -506,15 +539,24 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     // email is sent ONLY when a reminder or updates opt-in needs it; display and
     // the term need no address. (The AI single-individual path sends neither.)
     const wantsEmail = data.remind === true || data.updates === true;
-    const stored = await saltStore.put({
-      reference, name: adopterName, saltHex,
-      expires: expiresFromDate(adoptionDate),
-      remind: data.remind === true,
-      updates: data.updates === true,
-      display: effectiveDisplay,
-      email: wantsEmail ? data.email : undefined,
-      disclosureVersion,
-    });
+    // A 409 means the reference already has a salt record (a concurrent adoption
+    // took it, or a stale record holds it): try the next reference, up to
+    // REFERENCE_ATTEMPTS in total, then fail closed. A BACKSTOP for references
+    // derived from a lagging search count; see deriveReference.
+    let stored;
+    for (let attempt = 1; ; attempt++) {
+      stored = await saltStore.put({
+        reference, name: adopterName, saltHex,
+        expires: expiresFromDate(adoptionDate),
+        remind: data.remind === true,
+        updates: data.updates === true,
+        display: effectiveDisplay,
+        email: wantsEmail ? data.email : undefined,
+        disclosureVersion,
+      });
+      if (stored.ok || stored.status !== 409 || attempt >= REFERENCE_ATTEMPTS) break;
+      reference = nextReference(reference);
+    }
     if (!stored.ok) throw new SaltStoreUnavailableError(stored);
     prefsKey = stored.prefsKey;
   }
@@ -586,17 +628,39 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     labels.push(ORG_PENDING_LABEL);
   }
 
-  const { data: issue } = await octokit.issues.create({
-    owner: REPO_OWNER,
-    repo: REPO_NAME,
-    // The title carries the name ONLY when the name is public (legacy ai-system).
-    // Every commitment route — person, organisation, and the single-individual AI
-    // (R6a) — uses the reference, so an erasable name never appears in the title.
-    title: useCommitment ? `Adoption (${path}): ${reference}` : `Adoption (${path}): ${adopterName}`,
-    body: issueBody,
-    labels,
-    assignees: ["GitChainj"],
-  });
+  let issue;
+  try {
+    ({ data: issue } = await octokit.issues.create({
+      owner: REPO_OWNER,
+      repo: REPO_NAME,
+      // The title carries the name ONLY when the name is public (legacy ai-system).
+      // Every commitment route — person, organisation, and the single-individual AI
+      // (R6a) — uses the reference, so an erasable name never appears in the title.
+      title: useCommitment ? `Adoption (${path}): ${reference}` : `Adoption (${path}): ${adopterName}`,
+      body: issueBody,
+      labels,
+      assignees: ["GitChainj"],
+    }));
+  } catch (err) {
+    // Only a 4xx ANSWER means "refused, nothing created": GitHub responded and
+    // rejected the request, so no issue exists. Undo our own salt write so the
+    // reference is free and no unpublished personal data is left, then report it
+    // as not created. Everything else is an UNKNOWN outcome — a 5xx can be
+    // returned after the issue was created, and a timeout or network error has
+    // no answer at all — so nothing is undone and the error is rethrown unchanged.
+    if (err && err.response && err.status >= 400 && err.status < 500) {
+      if (useCommitment) {
+        const undone = typeof saltStore.undo === "function"
+          ? await saltStore.undo(reference)
+          : { ok: false, reason: "no_undo" };
+        if (!undone || !undone.ok) {
+          console.error(`Salt record for ${reference} could not be undone after GitHub refused the issue (${undone && undone.reason}); a retry will skip to the next reference.`);
+        }
+      }
+      throw new IssueNotCreatedError(reference, err.status);
+    }
+    throw err;
+  }
 
   // nameDisplayed: nameIsDisplayed() for this adoption. The confirmation page
   // uses it to decide whether the Mark attached to the welcome email carries the

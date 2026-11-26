@@ -11,7 +11,7 @@
 
 import { Octokit } from "@octokit/rest";
 import {
-  VALID_PATHS, validate, createAdoptionIssue, aiConsentRecordName,
+  VALID_PATHS, validate, createAdoptionIssue, aiConsentRecordName, IssueNotCreatedError,
 } from "./_lib/adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 import { isBlockedName } from "../src/lib/displayNameFilter.js";
@@ -55,7 +55,15 @@ export const RATE_LIMIT_MESSAGE =
   "if you are a legitimate high-volume adopter or hub, contact " +
   "human@primedirective.dev for a raised limit.";
 
-export default async function handler(req, res) {
+export const NOTHING_PUBLISHED_MESSAGE = "Nothing was published. Please try again.";
+
+// deps (tests only): newOctokit, verifyPossession, saltStore. Production uses
+// the defaults.
+export function makeAdoptHandler(deps = {}) {
+  const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
+  const verifyPossession = deps.verifyPossession || verifyAdoptionPossession;
+  const issueOpts = deps.saltStore ? { saltStore: deps.saltStore } : {};
+  return async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -111,7 +119,7 @@ export default async function handler(req, res) {
     // key behind its did:key before any public record exists. validate() already
     // presence-checked challenge + signature; this is the async crypto gate.
     // Fail closed — a failed or unconfigured proof records nothing.
-    const pop = await verifyAdoptionPossession({
+    const pop = await verifyPossession({
       challenge: data.challenge, signature: data.signature, did: data.adopterDid,
     });
     if (!pop.ok) {
@@ -122,10 +130,10 @@ export default async function handler(req, res) {
     }
 
     try {
-      const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+      const octokit = newOctokit();
       const { issue, reference, hash, date, adopterCommitment } = await createAdoptionIssue(octokit, {
         path, data, adoptionDate,
-      });
+      }, issueOpts);
       // Signed attestation for this AI adoption (Piece 3 Phase B) — INERT unless
       // all three UPD_ATTESTATION_* vars are set, which they are not in
       // production. The ledger record above is already final; this is strictly
@@ -209,10 +217,16 @@ export default async function handler(req, res) {
         },
       });
     } catch (err) {
+      // GitHub answered with a 4xx and created nothing (any salt write has been
+      // undone): nothing public exists, so a retry is safe.
+      if (err instanceof IssueNotCreatedError) {
+        console.error(`AI adoption not recorded — GitHub refused the issue for ${err.reference} (status ${err.status}).`);
+        return res.status(503).json({ error: "adoption_not_recorded", message: NOTHING_PUBLISHED_MESSAGE });
+      }
+      // Error detail stays in the server log only, never in the response.
       console.error("GitHub API error:", err);
       return res.status(500).json({
         error: "Failed to record adoption. Please try again.",
-        details: err.message,
       });
     }
   }
@@ -231,7 +245,9 @@ export default async function handler(req, res) {
     console.error("Confirmation email error:", err);
     return res.status(500).json({
       error: "Could not send the confirmation email. Please try again.",
-      details: err.message,
     });
   }
+  };
 }
+
+export default makeAdoptHandler();

@@ -22,7 +22,10 @@ nodemailer.createTransport = () => ({
   verify: async () => true,
 });
 
-import handler from "../api/send-welcome.js";
+import { makeSendWelcomeHandler } from "../api/send-welcome.js";
+import { allowAllSends } from "./fake-claims.js";
+// The send cap is tested in test/confirm-single-use.test.js; here every send is allowed.
+const handler = makeSendWelcomeHandler({ claims: allowAllSends });
 import { welcomeEmailHtml } from "../api/_lib/email.js";
 import { signToken } from "../api/_lib/adoptToken.js";
 import { SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody } from "../src/lib/confirmPage.js";

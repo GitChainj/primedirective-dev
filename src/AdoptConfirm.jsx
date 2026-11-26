@@ -9,7 +9,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ConscienceMark, { renderSealPngBlob } from "./ConscienceMark.jsx";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
-import { SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody } from "./lib/confirmPage.js";
+import {
+  SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
+  confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
+} from "./lib/confirmPage.js";
 
 // The adopter's salt, shown once on this page and nowhere else. It is held only
 // in this view's memory: never emailed, logged, or written to storage.
@@ -93,22 +96,25 @@ export default function AdoptConfirm() {
     if (!token || confirmedRef.current) return;
     confirmedRef.current = true;
     (async () => {
-      try {
+      // Retries a small fixed number of times while another opening of this
+      // link is still being recorded (409), then stops — no endless retry.
+      const outcome = await confirmWithRetry(async () => {
         const res = await fetch("/api/adopt-confirm", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token }),
         });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.success) {
-          setResult(json);
-          setState("success");
-        } else {
-          setError(json.error || `Confirmation failed (status ${res.status}).`);
-          setState("error");
-        }
-      } catch (e) {
-        setError(e?.message || "Network error. Please try again.");
+        return { status: res.status, json: await res.json().catch(() => ({})) };
+      });
+      if (outcome.kind === "success") {
+        setResult(outcome.json);
+        setState("success");
+      } else if (outcome.kind === "stuck") {
+        setState("stuck");
+      } else if (outcome.kind === "erased") {
+        setState("erased");
+      } else {
+        setError(outcome.message);
         setState("error");
       }
     })();
@@ -142,16 +148,17 @@ export default function AdoptConfirm() {
         // No salt, commitment or recipe: the welcome email never carries them.
         body: JSON.stringify(welcomeRequestBody({ token, reference, result, attachments })),
       });
-      setEmailState(res.ok ? "sent" : "failed");
+      setEmailState(res.ok ? "sent" : res.status === 429 ? "limit" : "failed");
     } catch {
       setEmailState("failed");
     }
   };
 
-  // Auto-send the welcome once, on success.
+  // Auto-send the welcome once, on the FIRST opening only. A repeat opening
+  // (already_confirmed) sends nothing.
   const sentRef = useRef(false);
   useEffect(() => {
-    if (state === "success" && !sentRef.current) {
+    if (state === "success" && result && !result.already_confirmed && !sentRef.current) {
       sentRef.current = true;
       sendWelcome();
     }
@@ -189,6 +196,19 @@ export default function AdoptConfirm() {
       <div className="ac-body">
         {state === "confirming" && (
           <p className="ac-status">Confirming your adoption…</p>
+        )}
+
+        {state === "stuck" && (
+          <div className="ac-panel" role="status">
+            <p>{STUCK_MESSAGE}</p>
+          </div>
+        )}
+
+        {state === "erased" && (
+          <div className="ac-panel warn" role="status">
+            <p>{ERASED_TEXT}</p>
+            <p><a href="/adopt">The adoption form →</a></p>
+          </div>
         )}
 
         {state === "error" && (
@@ -275,6 +295,18 @@ export default function AdoptConfirm() {
               </div>
             )}
 
+            {result.already_confirmed && (
+              <div className="ac-salt" role="status">
+                <p className="ac-salt-text">{SECOND_OPENING_TEXT}</p>
+                {result.adopter_commitment && (
+                  <>
+                    <p className="ac-salt-label" style={{ marginTop: ".8rem" }}>{SALT_PANEL.commitmentLabel}</p>
+                    <p className="ac-salt-value">{result.adopter_commitment}</p>
+                  </>
+                )}
+              </div>
+            )}
+
             {showSaltPanel(result) && (
               <SaltPanel
                 salt={result.salt}
@@ -333,6 +365,7 @@ export default function AdoptConfirm() {
               {emailState === "failed" && (
                 <span>We couldn't email your Conscience Mark. <button type="button" className="ac-link-btn" onClick={sendWelcome}>Try again</button> — it is downloadable above regardless.</span>
               )}
+              {emailState === "limit" && <span>{SEND_LIMIT_TEXT}</span>}
             </div>
           </div>
         )}
