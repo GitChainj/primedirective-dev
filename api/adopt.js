@@ -11,7 +11,7 @@
 
 import { Octokit } from "@octokit/rest";
 import {
-  VALID_PATHS, validate, createAdoptionIssue,
+  VALID_PATHS, validate, createAdoptionIssue, aiConsentRecordName,
 } from "./_lib/adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 import { isBlockedName } from "../src/lib/displayNameFilter.js";
@@ -163,7 +163,12 @@ export default async function handler(req, res) {
 
       // Private accountability copy; a mail failure must never undo an adoption.
       try {
-        await sendConsentRecordEmail({ reference, path, adopterName: data.name || data.fullName || data.systemName || null, consent });
+        await sendConsentRecordEmail({
+          reference, path,
+          adopterName: aiConsentRecordName(data),
+          operatorName: (data.stewardName && String(data.stewardName).trim()) || null,
+          consent,
+        });
       } catch (mailErr) {
         console.error("Consent record email failed:", mailErr);
       }

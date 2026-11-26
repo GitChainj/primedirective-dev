@@ -120,6 +120,17 @@ function line(value) {
 // name is carried in fullName, so this returns the venture name and the hash
 // stays a plain person-path hash (D1). For an organisation it returns the org
 // name — the identity the hash and verify page attest (D2).
+// The AI path's "Adopter (as recorded)" in the PRIVATE consent record. An
+// ordinary AI's name is public anyway; an AI serving a single individual took
+// the commitment route, so even the private record withholds its name (it may
+// identify the person served) and states why instead.
+export const AI_NAME_WITHHELD = "(name withheld — commitment route)";
+export function aiConsentRecordName(d) {
+  if (d && d.servesSingleIndividual === true) return AI_NAME_WITHHELD;
+  const name = d && d.aiName && String(d.aiName).trim();
+  return name || null;
+}
+
 export function displayName(path, d) {
   if (path === "person") return d.fullName || "Anonymous adopter";
   if (path === "organisation") return d.organisationName || "Unnamed organisation";
@@ -254,11 +265,15 @@ function buildAIBody(d) {
     `### Brief Statement of Conscience`,
     line(d.briefStatement),
     ``,
-    `### Human Steward`,
+    `### Operator`,
     independent
       ? `_(optional — the adoption belongs to the AI)_`
       : `_(steward submitting on behalf of the AI)_`,
-    `**Name:** ${line(d.stewardName)}`,
+    // The operator's name is a person's contact detail, held privately like the
+    // email (Privacy §2.9) — it goes only to the private consent record, never
+    // onto this public issue. Most of all for a single-individual AI, whose
+    // operator is often the very person the commitment route protects.
+    `**Name:** ${privateNote(d.stewardName)}`,
     `**Email:** ${privateNote(d.stewardEmail)}`,
     ``,
     `### Optional Affirmation`,

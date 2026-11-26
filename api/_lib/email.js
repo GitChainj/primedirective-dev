@@ -193,17 +193,22 @@ export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, a
 // reference, hash.
 //
 // No new personal data is collected here. Everything below except the consent
-// timestamp and disclosure version is already on the public record.
-export async function sendConsentRecordEmail({ reference, path, adopterName, consent }) {
+// timestamp, the disclosure version and the AI operator's name is already on the
+// public record; the operator's name is held here precisely because it is NOT.
+// Pure, so the rows are testable without a mail transport.
+export function consentRecordHtml({ reference, path, adopterName, operatorName, consent }) {
   const rows = [
     ["Reference", reference],
     ["Adoption path", path],
     ["Adopter (as recorded)", adopterName],
+    // The AI path's operator contact: kept here, privately, because it is no
+    // longer on the public issue. Present only when one was given.
+    ...(operatorName ? [["Operator (private contact)", operatorName]] : []),
     ["Consent given at", consent && consent.at],
     ["Disclosure version", consent && consent.disclosureVersion],
     ["Identity class", consent && consent.identityClass],
   ];
-  const html = shell(`
+  return shell(`
     <p style="margin:0 0 14px"><strong>Consent record — internal accountability copy.</strong></p>
     <p style="margin:0 0 18px;font-size:14px;color:#6b7280">
       Retain this as the Article 7(1) record for the adoption below. Do not publish it.
@@ -215,11 +220,14 @@ export async function sendConsentRecordEmail({ reference, path, adopterName, con
       </tr>`).join("")}
     </table>
   `);
+}
+
+export async function sendConsentRecordEmail(record) {
   return send({
     from: FROM,
     to: STEWARD,
-    subject: `Consent record — ${reference || "adoption"}`,
-    html,
+    subject: `Consent record — ${record.reference || "adoption"}`,
+    html: consentRecordHtml(record),
   });
 }
 
