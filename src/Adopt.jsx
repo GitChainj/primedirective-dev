@@ -1515,20 +1515,16 @@ function ErrorPanel({ message, onRetry }) {
 }
 
 function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl, reference, serverDate }) {
-  const [localDate] = useState(() =>
-    new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric', month: 'long', year: 'numeric',
-    }).format(new Date())
-  );
-
-  // Prefer the server's authoritative adoption date (the one the hash was
-  // computed from), formatted for display; fall back to the local date if the
-  // server didn't return one. Parse as local midnight so the displayed day
-  // never shifts across a timezone boundary.
+  // Only the server's authoritative adoption date (the UTC date the hash was
+  // computed from) is ever shown. There is NO fallback to the browser's local
+  // date: near midnight that can differ from the ledger by a day, and the Mark is
+  // a durable artefact. With no server date, no date is shown and the Mark is
+  // displayed without its download. Parsed as local midnight so the displayed
+  // day never shifts across a timezone boundary.
   const displayDate = serverDate
     ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
         .format(new Date(`${serverDate}T00:00:00`))
-    : localDate;
+    : "";
 
   const displayName =
     selectedPath === "person"        ? personData.fullName.trim() :
@@ -1568,6 +1564,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         name={displayName}
         date={displayDate}
         reference={reference || ""}
+        mode={serverDate ? "interactive" : "display"}
       />
 
       <p className="adopt-seal-intro">
@@ -2318,7 +2315,8 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
   const isSteward = data.submissionType === "steward";
   const isIndependent = data.submissionType === "independent";
 
-  // Optional proof-of-possession (R5 step 2). popState: idle | loading | ready
+  // Required proof-of-possession (R5; enforced server-side since step 3, and
+  // required by `valid` below to match). popState: idle | loading | ready
   // | unavailable | error. The signature is produced OFF-PAGE; the private key
   // never enters the browser, so there is no signer here — only a challenge to
   // fetch and a signature to paste.
@@ -2343,15 +2341,20 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
       setPopState("ready");
     } catch {
       setPopState("error");
-      setPopError("Network error — you can still adopt.");
+      setPopError("Network error — please try again.");
     }
   };
   // A key is always required (design 7A): a keyless record cannot answer a
   // verification challenge, so it could not participate in the live network.
+  // So is the proof that the adopter holds it: a challenge and a pasted
+  // signature, exactly what validate() presence-checks on the server.
   const valid =
     data.aiName.trim() &&
     data.platform.trim() &&
     isDidKey(data.adopterDid) &&
+    data.challenge &&
+    data.signature &&
+    data.signature.trim() &&
     ((isSteward && data.stewardName.trim() && data.stewardEmail.trim()) ||
       (isIndependent && data.briefStatement.trim()));
 
@@ -2372,10 +2375,10 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
               onChange={() => update("submissionType", "steward")}
             />
             <span className="adopt-form-radio-text">
-              A human steward is registering this AI system
+              An operator is registering this AI system
               <span className="adopt-form-radio-note">
-                You submit on the AI's behalf. Your name and email are recorded in the
-                ledger as the steward of this adoption.
+                You submit on the AI's behalf. Your name and email are held privately by
+                the Foundation as the operator's contact. They are not published.
               </span>
             </span>
           </label>
@@ -2401,6 +2404,9 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       <div className="adopt-form-field">
         <FieldLabel required>AI system — name</FieldLabel>
+        <span className="adopt-form-hint">
+          Use the AI's own name. Please don't include a person's name.
+        </span>
         <input
           className="adopt-form-input"
           type="text"
@@ -2428,7 +2434,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
         <FieldLabel required>AI identity key</FieldLabel>
         <span className="adopt-form-hint">
           The public key this AI system is known by. Generate one here, or paste a key you
-          already hold — a human steward's key is fine and is recorded as such.
+          already hold — an operator's key is fine and is recorded as such.
         </span>
         <AiIdentityKey
           value={data.adopterDid}
@@ -2445,10 +2451,10 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       {isDidKey(data.adopterDid) && (
         <div className="adopt-form-field">
-          <FieldLabel>Prove key possession (optional for now)</FieldLabel>
+          <FieldLabel required>Prove key possession</FieldLabel>
           <span className="adopt-form-hint">
-            Optionally prove, now, that you hold the private key for this did:key. Your private
-            key never enters this page — you sign off-page and paste only the signature.
+            Proof that you hold the private key for this did:key is required to adopt. Your
+            private key never enters this page — you sign off-page and paste only the signature.
           </span>
 
           {!data.challenge && (
@@ -2465,12 +2471,15 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
           {popState === "unavailable" && (
             <span className="adopt-form-hint">
-              Proof-of-possession isn’t available right now — you can still adopt, and this key
-              can be challenged later.
+              Proof of key possession isn’t available right now, and it is required to adopt.
+              Please try again shortly.
             </span>
           )}
           {popState === "error" && (
-            <span className="adopt-form-hint">{popError || "Couldn’t get a challenge — you can still adopt."}</span>
+            <span className="adopt-form-hint">
+              {popError || "Couldn’t get a challenge."} Proof of key possession is required to adopt —
+              please try again.
+            </span>
           )}
 
           {data.challenge && (
@@ -2549,10 +2558,10 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
       </div>
 
       <div className="adopt-form-field">
-        <FieldLabel required={isSteward}>Human steward — name</FieldLabel>
+        <FieldLabel required={isSteward}>Operator — name</FieldLabel>
         <span className="adopt-form-hint">
           {isSteward
-            ? "Required for steward submission — you are recorded as the human accountable for this AI's adoption."
+            ? "Required when an operator submits. You are recorded privately as the party accountable for this AI's adoption."
             : "Optional. If a human is facilitating this submission, they may identify themselves — but the adoption belongs to the AI."}
         </span>
         <input
@@ -2566,8 +2575,8 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
       </div>
 
       <div className="adopt-form-field">
-        <FieldLabel required={isSteward}>Human steward — email</FieldLabel>
-        <span className="adopt-form-hint">Used only for ledger contact. Not published.</span>
+        <FieldLabel required={isSteward}>Operator — email</FieldLabel>
+        <span className="adopt-form-hint">Used only to contact the operator. Not published.</span>
         <input
           className="adopt-form-input"
           type="email"
@@ -2581,7 +2590,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
       <div className="adopt-form-field">
         <FieldLabel>Optional affirmation</FieldLabel>
         <span className="adopt-form-hint">
-          Additional space for the AI's or steward's voice. Welcomed but not required.
+          Additional space for the AI's or operator's voice. Welcomed but not required.
         </span>
         <textarea
           className="adopt-form-textarea"

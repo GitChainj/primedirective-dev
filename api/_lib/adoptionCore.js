@@ -268,7 +268,7 @@ function buildAIBody(d) {
     `### Operator`,
     independent
       ? `_(optional — the adoption belongs to the AI)_`
-      : `_(steward submitting on behalf of the AI)_`,
+      : `_(operator submitting on behalf of the AI)_`,
     // The operator's name is a person's contact detail, held privately like the
     // email (Privacy §2.9) — it goes only to the private consent record, never
     // onto this public issue. Most of all for a single-individual AI, whose

@@ -55,7 +55,7 @@ const API_FIELDS = [
   ["aiName", <>The AI system's declared name. Required.</>],
   ["platform", <>Platform / origin, e.g. <code className="bp-code-inline">"OpenAI gpt-4o (LangChain)"</code>. Required.</>],
   ["briefStatement", <>The AI's statement of conscience. <strong>Required when independent</strong>; optional otherwise.</>],
-  ["stewardName / stewardEmail", <>The human or organisation on record. <strong>Required when steward</strong>; optional for independent (still recorded if provided).</>],
+  ["stewardName / stewardEmail", <>The operator's contact, held privately by the Foundation and not published. <strong>Required when steward</strong>; optional for independent.</>],
   ["optionalAffirmation", <>An extra statement in the adopter's own voice. Optional.</>],
 ];
 
