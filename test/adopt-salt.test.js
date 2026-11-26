@@ -8,9 +8,9 @@
 //       and the salt-put is only reached after a working octokit. The
 //       fail-closed throw is proven at its origin by (b)/(c) below, so the
 //       guarantee is not left uncovered. Not refactoring the handler to test it.
-//   (i) send-welcome.js forwarding — sendWelcomeEmail is a static import that
-//       hits Proton SMTP; no seam to assert what it forwards without a refactor.
-//       welcomeEmailHtml (the pure function it calls) is covered by (h).
+//   (i) send-welcome.js forwarding — covered elsewhere now: the welcome email
+//       carries no salt at all (test/salt-panel.test.js), so (h) asserts the
+//       absence rather than the old salt block.
 
 import test from "node:test";
 import assert from "node:assert";
@@ -218,14 +218,11 @@ test("(f) saltStoreClient: not_configured makes no fetch; status/reason mapping"
   }
 });
 
-test("(h) welcomeEmailHtml renders the salt block only when saltHex is present", () => {
+test("(h) welcomeEmailHtml never renders a salt block, even when a salt is passed", () => {
   const commitment = "sha256-salted:" + "a".repeat(64);
   const saltHex = "5a".repeat(16);
-  const withSalt = welcomeEmailHtml({ adopterName: "X", reference: "UPD-2026-0001", issueUrl: null, adopterCommitment: commitment, saltHex, commitmentRecipe: "UPD-ADOPTER-v1" });
-  assert.match(withSalt, /Your salt/);
-  assert.ok(withSalt.includes(saltHex), "renders the salt");
-  assert.ok(withSalt.includes(commitment), "renders the commitment");
-
-  const without = welcomeEmailHtml({ adopterName: "X", reference: "UPD-2026-0001", issueUrl: null });
-  assert.ok(!without.includes("Your salt"), "no salt block when saltHex is absent (AI path)");
+  const html = welcomeEmailHtml({ reference: "UPD-2026-0001", issueUrl: null, adopterCommitment: commitment, saltHex, commitmentRecipe: "UPD-ADOPTER-v1" });
+  assert.ok(!html.includes("Your salt"), "no salt block");
+  assert.ok(!html.includes(saltHex), "the salt is never rendered");
+  assert.ok(!html.includes(commitment), "nor the commitment block");
 });

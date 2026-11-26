@@ -17,7 +17,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { token, reference, issueUrl, attachments, adopterCommitment, saltHex, commitmentRecipe, prefsKey } = req.body || {};
+  // The salt, commitment and recipe are deliberately NOT read: the welcome email
+  // never carries them, so accepting them would only widen exposure.
+  const { token, reference, issueUrl, attachments, prefsKey } = req.body || {};
   let verified;
   try {
     verified = verifyToken(token);
@@ -48,12 +50,6 @@ export default async function handler(req, res) {
     }
   }
 
-  // Salted-commitment facts come from the confirmation page (the token predates
-  // the salt). Validate and DROP anything malformed rather than erroring; never
-  // log them.
-  const safeSaltHex = typeof saltHex === "string" && /^[0-9a-f]{32}$/i.test(saltHex) ? saltHex : undefined;
-  const safeCommitment = typeof adopterCommitment === "string" && /^sha256-salted:[0-9a-f]{64}$/.test(adopterCommitment) ? adopterCommitment : undefined;
-  const safeRecipe = typeof commitmentRecipe === "string" ? commitmentRecipe : undefined;
   // INVARIANT (condition 1): the prefs_key is taken ONLY from the client (it was
   // minted once by the signing service and returned through the confirmation
   // page). This endpoint NEVER derives it from the reference — it holds no prefs
@@ -87,9 +83,6 @@ export default async function handler(req, res) {
       reference: reference || null,
       issueUrl: issueUrl || null,
       attachments: clean,
-      adopterCommitment: safeCommitment,
-      saltHex: safeSaltHex,
-      commitmentRecipe: safeRecipe,
       prefsKey: safePrefsKey,
     });
     return res.status(200).json({ success: true });

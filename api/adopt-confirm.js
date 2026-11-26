@@ -11,16 +11,12 @@ import { Octokit } from "@octokit/rest";
 import {
   createAdoptionIssue, displayName, isRegisteredOrgType,
 } from "./_lib/adoptionCore.js";
-import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 import { verifyToken } from "./_lib/adoptToken.js";
+import { confirmResponseBody } from "./_lib/confirmResponse.js";
 import { registryLink } from "./_lib/registries.js";
 import { sendStewardEmail, sendConsentRecordEmail, sendAttestationRecordEmail } from "./_lib/email.js";
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
 import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
-
-const SUBTYPE_LABELS = {
-  founder: "Founder", solopreneur: "Solopreneur", "sole-proprietor": "Sole Proprietor",
-};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -107,43 +103,12 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({
-      success: true,
-      issueUrl: issue.html_url,
-      issueNumber: issue.number,
-      reference,
-      hash,
-      conscienceVersion: CONSCIENCE_SHA256,
-      date: adoptionDate,
-      // The adopter's own copy of their salted-commitment facts — their channel
-      // to later prove the record is theirs (recipe UPD-ADOPTER-v1). The salt is
-      // returned here and never written to the public record.
-      adopter_commitment: adopterCommitment,
-      commitment_recipe: "UPD-ADOPTER-v1",
-      salt: saltHex,
-      // The preferences key, minted once by the signing service. The page forwards
-      // it to send-welcome so the welcome email can carry the preferences link; it
-      // is never written to the public record.
-      prefs_key: prefsKey || null,
-      path,
-      tier: tier || null,
-      // True only when the adopter opted to display their name AND it hit the
-      // offensive-name gate: the adoption is complete, the name is simply not
-      // shown. The page explains this without saying which word matched (nothing
-      // here or in any log records the matched word or the rejected name).
-      display_blocked: displayBlocked === true,
-      // nameIsDisplayed() for this adoption (opted in AND not blocked). The page
-      // puts a name on the Mark it attaches to the welcome email only when true.
-      name_displayed: nameDisplayed === true,
-      // Facts the confirmation page needs to render the certificate(s):
-      adopterName,                       // hashed identity (person/venture/org name)
-      email: data.email || null,
-      representativeName: data.representativeName || null,
-      subTypeLabel: data.subType ? (SUBTYPE_LABELS[data.subType] || null) : null,
-      orgType: path === "organisation" ? data.orgType : null,
-      // Registered orgs are eligible for the Mark once a steward verifies them.
-      markEligible: path === "organisation" && isRegisteredOrgType(data.orgType),
-    });
+    // The body is built by a pure function so its fields (path, salt, commitment,
+    // name_displayed …) are pinned by test/salt-panel.test.js.
+    return res.status(200).json(confirmResponseBody({
+      issue, reference, hash, adoptionDate, adopterCommitment, saltHex, prefsKey,
+      path, tier, displayBlocked, nameDisplayed, adopterName, data,
+    }));
   } catch (err) {
     if (err instanceof SaltStoreUnavailableError) {
       // Fail closed: the salt could not be stored, so NOTHING was published and

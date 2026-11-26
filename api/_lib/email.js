@@ -119,20 +119,13 @@ export async function sendStewardEmail({ adopterName, representativeName, orgTyp
 // Primary Directive.", not in the body.
 // The attached Mark follows the same condition (gated on the confirmation page,
 // which renders the attachment).
-export function welcomeEmailHtml({ greetingName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe, prefsKey }) {
+//
+// The welcome email NEVER carries the salt: it has no salt parameter and no
+// salt block. The salt is shown to the adopter once, on the confirmation page
+// (src/lib/confirmPage.js), and travels by email to no one.
+export function welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey }) {
   const verifyUrl = reference ? `https://conscience.wiki/verify/${encodeURIComponent(reference)}` : null;
   const artifactUrl = reference ? `${SITE_URL}/api/generate-artifact?ref=${encodeURIComponent(reference)}` : null;
-  // Rendered only when a salt is supplied (non-AI paths). The salt is the
-  // adopter's copy; it appears here and in nothing published.
-  const saltBlock = saltHex ? `
-    <div style="margin:0 0 20px;padding:16px 18px;background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px">
-      <p style="margin:0 0 10px;font-weight:700;color:${DEEP}">Your public record is a commitment, not your name.</p>
-      <p style="margin:0 0 4px;font-size:13px;color:#6b7280">Adopter commitment</p>
-      <p style="margin:0 0 12px;font-size:12px;word-break:break-all;font-family:monospace;color:${DEEP}">${esc(adopterCommitment)}</p>
-      <p style="margin:0 0 4px;font-size:13px;color:#6b7280">Your salt</p>
-      <p style="margin:0 0 12px;font-size:12px;word-break:break-all;font-family:monospace;color:${DEEP}">${esc(saltHex)}</p>
-      <p style="margin:0;font-size:14px;line-height:1.65">Keep this salt. It is your copy. With it you can prove this record is yours (recipe ${esc(commitmentRecipe || "UPD-ADOPTER-v1")}); without it, nothing public links the record to your name. We hold an encrypted copy so we can honour an erasure request &mdash; deleting it is how your name is erased.</p>
-    </div>` : "";
 
   // The preferences link carries the adopter's prefs_key as a query parameter
   // (unavoidable for an email link); the /preferences page strips it from the URL
@@ -159,7 +152,6 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, adopterCom
     <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Conscience Mark is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
     <p style="margin:0 0 16px">Your adoption is recorded as a salted cryptographic commitment &mdash; a SHA-256 fingerprint of your name that anyone can check against the public ledger. Your name itself is published only if you chose to show it.</p>
-    ${saltBlock}
     ${prefsBlock}
     ${artifactUrl ? `
     <div style="margin:0 0 20px;padding:18px 20px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.3);border-radius:10px">
@@ -175,9 +167,10 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, adopterCom
 }
 
 export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, attachments, prefsKey }) {
-  // prefsKey is passed; saltHex deliberately is NOT. The salt is shown on the
-  // confirmation page only and must never travel by email. The preferences link
-  // is the reverse — it has to persist in the adopter's inbox to be useful.
+  // prefsKey is passed; the salt is not — welcomeEmailHtml has no salt
+  // parameter. The salt is shown on the confirmation page only and must never
+  // travel by email. The preferences link is the reverse — it has to persist in
+  // the adopter's inbox to be useful.
   // greetingName is present only when the adopter's name is displayed.
   const html = welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey });
   // Attachments arrive as { filename, content } with content base64-encoded.
