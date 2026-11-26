@@ -7,6 +7,7 @@
 
 import { verifyToken } from "./_lib/adoptToken.js";
 import { sendWelcomeEmail } from "./_lib/email.js";
+import { nameIsDisplayed, displayName } from "./_lib/adoptionCore.js";
 
 const MAX_ATTACHMENTS = 6;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024; // ~8MB guard
@@ -79,7 +80,10 @@ export default async function handler(req, res) {
   try {
     await sendWelcomeEmail({
       to,
-      adopterName: path === "organisation" ? data.organisationName : data.fullName,
+      // The greeting names the adopter ONLY when their name is displayed (the
+      // same condition as the ledger and the Mark); otherwise nothing is passed
+      // and the email reads "Dear Adopter,".
+      ...(nameIsDisplayed(path, data) ? { greetingName: displayName(path, data) } : {}),
       reference: reference || null,
       issueUrl: issueUrl || null,
       attachments: clean,

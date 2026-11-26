@@ -138,6 +138,17 @@ export function displayName(path, d) {
   return "Adopter";
 }
 
+// THE one display condition: the adopter opted to display their name AND it
+// passed the offensive-name gate. The ledger's display flag, the name on the
+// welcome email's Mark attachment and the welcome email's greeting all follow
+// this single function, so they can never disagree. Only the human paths have a
+// display choice; an ai-system never sets `display`, so this is false for it.
+export function nameIsDisplayed(path, d) {
+  if (!d || d.display !== true) return false;
+  if (path !== "person" && path !== "organisation") return false;
+  return !isBlockedName(displayName(path, d));
+}
+
 // Contact email is PRIVATE, like the business number (D3 / integrity-audit F1):
 // the public issue never carries it. The address is used only for the
 // confirmation and welcome emails (sent via Proton SMTP from the submitted form
@@ -426,7 +437,8 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   // matched or the rejected name; only this boolean leaves the check.
   const wantsDisplay = data.display === true;
   const displayBlocked = wantsDisplay && isBlockedName(adopterName);
-  const effectiveDisplay = wantsDisplay && !displayBlocked;
+  // The same condition every other surface uses (see nameIsDisplayed).
+  const effectiveDisplay = nameIsDisplayed(path, data);
   // The adopter's preferences key, returned once by the salt store's PUT (only on
   // the commitment paths that store a record). Threaded out so the welcome email
   // can carry the preferences link; never stored here.
@@ -476,6 +488,8 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
       date: adoptionDate,
       adopterName,
       displayBlocked: false,
+      // Same condition as a new issue, so a reused adoption renders the same Mark.
+      nameDisplayed: effectiveDisplay,
       reused: true,
     };
   }
@@ -584,7 +598,10 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     assignees: ["GitChainj"],
   });
 
-  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, displayBlocked, prefsKey, reused: false };
+  // nameDisplayed: nameIsDisplayed() for this adoption. The confirmation page
+  // uses it to decide whether the Mark attached to the welcome email carries the
+  // name.
+  const result = { issue, reference, hash: adoptionHash, date: adoptionDate, adopterName, displayBlocked, nameDisplayed: effectiveDisplay, prefsKey, reused: false };
   // Every commitment route returns its salt + commitment so the adopter can save
   // the salt (it is what erasure destroys) — person, organisation, AND the
   // single-individual AI (R6a). A legacy ai-system has none.

@@ -82,14 +82,19 @@ export default function AdoptConfirm() {
     setEmailState("sending");
     try {
       const attachments = [];
+      // The Mark that travels by email carries a name ONLY when the adopter's
+      // name is displayed (opted in and not blocked — the server's
+      // name_displayed). Otherwise it goes with an empty name, which injectSeal
+      // omits cleanly (91a3096).
+      const nameOnMark = result.name_displayed === true;
       const sealBlob = await renderSealPngBlob({
-        kind: "seal", orientation: "vertical", name: sealName, date: dateLong, reference, uid: "seal",
+        kind: "seal", orientation: "vertical", name: nameOnMark ? sealName : "", date: dateLong, reference, uid: "seal",
       });
       attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(sealBlob) });
       // Include the organisation Mark too, once it has been verified.
       if (isOrg && verified) {
         const markBlob = await renderSealPngBlob({
-          kind: "mark", orientation: "vertical", name: adopterName, date: dateLong, reference, uid: "mark",
+          kind: "mark", orientation: "vertical", name: nameOnMark ? adopterName : "", date: dateLong, reference, uid: "mark",
         });
         attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(markBlob) });
       }

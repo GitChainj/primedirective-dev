@@ -46,7 +46,7 @@ export default async function handler(req, res) {
 
   try {
     const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked, prefsKey } =
+    const { issue, reference, hash, date: adoptionDate, adopterName, adopterCommitment, saltHex, displayBlocked, nameDisplayed, prefsKey } =
       await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion });
 
     // Private steward email for registered organisations (business number stays
@@ -97,9 +97,11 @@ export default async function handler(req, res) {
     // given at step 1 and travelled in the confirmation token, so the timestamp
     // is the moment the adopter ticked the box — not the moment they confirmed.
     // Internal only: never written to the public ledger issue. Best-effort.
+    // No adopter name: on the person and organisation paths the record is
+    // reference, path, consent time, disclosure version and identity class only.
     if (consent) {
       try {
-        await sendConsentRecordEmail({ reference, path, adopterName, consent });
+        await sendConsentRecordEmail({ reference, path, consent });
       } catch (mailErr) {
         console.error("Consent record email failed (adoption still recorded):", mailErr && mailErr.message);
       }
@@ -130,6 +132,9 @@ export default async function handler(req, res) {
       // shown. The page explains this without saying which word matched (nothing
       // here or in any log records the matched word or the rejected name).
       display_blocked: displayBlocked === true,
+      // nameIsDisplayed() for this adoption (opted in AND not blocked). The page
+      // puts a name on the Mark it attaches to the welcome email only when true.
+      name_displayed: nameDisplayed === true,
       // Facts the confirmation page needs to render the certificate(s):
       adopterName,                       // hashed identity (person/venture/org name)
       email: data.email || null,

@@ -111,7 +111,15 @@ export async function sendStewardEmail({ adopterName, representativeName, orgTyp
 
 // ── Welcome pack with Seal/Mark PNGs (D5) ──
 // Body builder — pure (no send), exported so the HTML can be unit-verified.
-export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe, prefsKey }) {
+//
+// The greeting follows the adopter's display choice. greetingName is passed ONLY
+// when nameIsDisplayed() holds (opted in and not blocked); then it reads
+// "Dear {name},". Otherwise it reads "Dear Adopter,". No name appears anywhere
+// else — not in the subject, not in the headline "Welcome to the Universal
+// Primary Directive.", not in the body.
+// The attached Mark follows the same condition (gated on the confirmation page,
+// which renders the attachment).
+export function welcomeEmailHtml({ greetingName, reference, issueUrl, adopterCommitment, saltHex, commitmentRecipe, prefsKey }) {
   const verifyUrl = reference ? `https://conscience.wiki/verify/${encodeURIComponent(reference)}` : null;
   const artifactUrl = reference ? `${SITE_URL}/api/generate-artifact?ref=${encodeURIComponent(reference)}` : null;
   // Rendered only when a salt is supplied (non-AI paths). The salt is the
@@ -146,7 +154,8 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
     </div>` : "";
 
   return shell(`
-    <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Covenant${adopterName ? `, ${esc(adopterName)}` : ""}.</strong></p>
+    <p style="margin:0 0 10px">Dear ${greetingName ? esc(greetingName) : "Adopter"},</p>
+    <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Universal Primary Directive.</strong></p>
     <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Conscience Mark is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
     <p style="margin:0 0 16px">Your adoption is recorded as a salted cryptographic commitment &mdash; a SHA-256 fingerprint of your name that anyone can check against the public ledger. Your name itself is published only if you chose to show it.</p>
@@ -165,11 +174,12 @@ export function welcomeEmailHtml({ adopterName, reference, issueUrl, adopterComm
   `);
 }
 
-export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, attachments, prefsKey }) {
+export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, attachments, prefsKey }) {
   // prefsKey is passed; saltHex deliberately is NOT. The salt is shown on the
   // confirmation page only and must never travel by email. The preferences link
   // is the reverse — it has to persist in the adopter's inbox to be useful.
-  const html = welcomeEmailHtml({ adopterName, reference, issueUrl, prefsKey });
+  // greetingName is present only when the adopter's name is displayed.
+  const html = welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey });
   // Attachments arrive as { filename, content } with content base64-encoded.
   // nodemailer treats a bare string as UTF-8, so the base64 must be declared
   // explicitly or the PNG would be corrupted in transit.
@@ -189,21 +199,26 @@ export async function sendWelcomeEmail({ to, adopterName, reference, issueUrl, a
 // INTERNAL record: it goes to the steward mailbox and nowhere else. It is
 // deliberately NOT written into the public ledger issue — the RoPA lists consent
 // records as internal accountability records with no recipients, and publishing
-// them would contradict that. The public record stays minimal: name, date,
-// reference, hash.
+// them would contradict that.
 //
-// No new personal data is collected here. Everything below except the consent
-// timestamp, the disclosure version and the AI operator's name is already on the
-// public record; the operator's name is held here precisely because it is NOT.
+// On the person and organisation paths the record is minimal and carries NO
+// name: reference, path, consent time, disclosure version and identity class
+// only. A name kept in a mailbox would sit outside the salt store, where
+// crypto-erasure cannot reach it. The "Adopter (as recorded)" row exists only on
+// the ai-system path (an ordinary AI's public name, or the withheld marker for a
+// single-individual AI), together with the AI operator's private contact name.
+// The row is dropped here by path, whatever a caller passes, so a person's or
+// organisation's name cannot reach this record by mistake.
 // Pure, so the rows are testable without a mail transport.
 export function consentRecordHtml({ reference, path, adopterName, operatorName, consent }) {
+  const isAiSystem = path === "ai-system";
   const rows = [
     ["Reference", reference],
     ["Adoption path", path],
-    ["Adopter (as recorded)", adopterName],
+    ...(isAiSystem ? [["Adopter (as recorded)", adopterName]] : []),
     // The AI path's operator contact: kept here, privately, because it is no
     // longer on the public issue. Present only when one was given.
-    ...(operatorName ? [["Operator (private contact)", operatorName]] : []),
+    ...(isAiSystem && operatorName ? [["Operator (private contact)", operatorName]] : []),
     ["Consent given at", consent && consent.at],
     ["Disclosure version", consent && consent.disclosureVersion],
     ["Identity class", consent && consent.identityClass],
