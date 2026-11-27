@@ -41,7 +41,7 @@
     },
     "reference": {
       "type": "string",
-      "pattern": "^UPD-\\d{4}-(\\d{4}|T\\d{1,15})$",
+      "pattern": "^UPD-\\d{4}-(\\d{4,}|T\\d{1,15})$",
       "description": "Public adoption reference, e.g. UPD-2026-0001."
     },
     "adopter": {
