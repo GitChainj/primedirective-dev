@@ -5,6 +5,7 @@ import AdoptConsent, { DISCLOSURE_VERSION, identityClassFor } from "./AdoptConse
 import { DISCLOSURE } from "./consent/disclosure.js";
 import ConscienceMark from "./ConscienceMark.jsx";
 import { previewMarkName, aiMarkName } from "./lib/confirmPage.js";
+import { PUBLIC_HINTS } from "./lib/publicFieldHints.js";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
@@ -1804,7 +1805,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
 
       <div className="adopt-form-field">
         <FieldLabel>Country or region</FieldLabel>
-        <span className="adopt-form-hint">Optional. A geographic context, nothing more.</span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.countryRegion}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -1822,7 +1823,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
         />
         <span className="adopt-form-toggle-text">
           I am also introducing an AI system to the Covenant.
-          <em>If you steward or facilitate an AI's adoption, you may include it here.</em>
+          <em>If you steward or facilitate an AI's adoption, you may include it here. {PUBLIC_HINTS.introducingAIToggle}</em>
         </span>
       </label>
 
@@ -1830,6 +1831,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
         <div className="adopt-form-inline">
           <div className="adopt-form-field">
             <FieldLabel required>AI system — name</FieldLabel>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIName}</span>
             <input
               className="adopt-form-input"
               type="text"
@@ -1840,6 +1842,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
           </div>
           <div className="adopt-form-field">
             <FieldLabel required>AI system — platform / origin</FieldLabel>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIPlatform}</span>
             <input
               className="adopt-form-input"
               type="text"
@@ -1853,10 +1856,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
 
       <div className="adopt-form-field">
         <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">
-          Space for your own voice — why you are entering the Covenant, what it means
-          to you, or how you understand your role within it. Welcomed but not required.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.personAffirmation}</span>
         <textarea
           className="adopt-form-textarea"
           rows={4}
@@ -1913,6 +1913,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
 
       <div className="adopt-form-field">
         <FieldLabel required>You are a…</FieldLabel>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.ventureType}</span>
         <div className="adopt-form-radio-group">
           {VENTURE_SUBTYPES.map((s) => (
             <label
@@ -1964,7 +1965,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
 
       <div className="adopt-form-field">
         <FieldLabel>Country or region</FieldLabel>
-        <span className="adopt-form-hint">Optional. A geographic context, nothing more.</span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.countryRegion}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -1982,7 +1983,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
         />
         <span className="adopt-form-toggle-text">
           I am also introducing an AI system to the Covenant.
-          <em>If you steward or facilitate an AI's adoption, you may include it here.</em>
+          <em>If you steward or facilitate an AI's adoption, you may include it here. {PUBLIC_HINTS.introducingAIToggle}</em>
         </span>
       </label>
 
@@ -1990,6 +1991,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
         <div className="adopt-form-inline">
           <div className="adopt-form-field">
             <FieldLabel required>AI system — name</FieldLabel>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIName}</span>
             <input
               className="adopt-form-input"
               type="text"
@@ -2000,6 +2002,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
           </div>
           <div className="adopt-form-field">
             <FieldLabel required>AI system — platform / origin</FieldLabel>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIPlatform}</span>
             <input
               className="adopt-form-input"
               type="text"
@@ -2013,10 +2016,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
 
       <div className="adopt-form-field">
         <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">
-          Space for your own voice — why you are entering the Covenant, what it means
-          to you, or how you understand your role within it. Welcomed but not required.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.personAffirmation}</span>
         <textarea
           className="adopt-form-textarea"
           rows={4}
@@ -2075,10 +2075,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel required>Organisation type</FieldLabel>
-        <span className="adopt-form-hint">
-          Registered entities can provide a business number and become eligible for
-          the verified Mark. An unregistered group receives the Conscience Mark.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.orgType}</span>
         <select
           className="adopt-form-select"
           value={data.orgType}
@@ -2096,10 +2093,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
         <>
           <div className="adopt-form-field">
             <FieldLabel required>Country of registration</FieldLabel>
-            <span className="adopt-form-hint">
-              Where the organisation is legally registered. Recorded publicly and used
-              to verify the registration against the country's public registry.
-            </span>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.orgCountry}</span>
             <select
               className="adopt-form-select"
               value={data.country}
@@ -2197,7 +2191,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel required>Your role</FieldLabel>
-        <span className="adopt-form-hint">e.g. Founder, CEO, Steward, Trustee.</span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.orgRole}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -2225,6 +2219,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel>Website</FieldLabel>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.orgWebsite}</span>
         <input
           className="adopt-form-input"
           type="url"
@@ -2237,6 +2232,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel required>Organisation size</FieldLabel>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.orgSize}</span>
         <select
           className="adopt-form-select"
           value={data.size}
@@ -2258,7 +2254,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
         />
         <span className="adopt-form-toggle-text">
           Our organisation deploys AI systems.
-          <em>By adopting, the Covenant applies to every AI system we deploy — without exception.</em>
+          <em>By adopting, the Covenant applies to every AI system we deploy — without exception. {PUBLIC_HINTS.deploysAIToggle}</em>
         </span>
       </label>
 
@@ -2266,6 +2262,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
         <div className="adopt-form-inline">
           <div className="adopt-form-field">
             <FieldLabel required>Approximate number of AI systems deployed</FieldLabel>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.orgAiCount}</span>
             <input
               className="adopt-form-input"
               type="text"
@@ -2277,9 +2274,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
           </div>
           <div className="adopt-form-field">
             <FieldLabel>Named systems (optional)</FieldLabel>
-            <span className="adopt-form-hint">
-              Names or descriptions, comma-separated. Useful for the ledger if you wish.
-            </span>
+            <span className="adopt-form-hint">{PUBLIC_HINTS.orgAiSystems}</span>
             <textarea
               className="adopt-form-textarea"
               rows={3}
@@ -2292,10 +2287,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">
-          A statement of the organisation's commitment, in its own voice. Welcomed but
-          not required.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.orgAffirmation}</span>
         <textarea
           className="adopt-form-textarea"
           rows={4}
@@ -2413,9 +2405,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       <div className="adopt-form-field">
         <FieldLabel required>AI system — name</FieldLabel>
-        <span className="adopt-form-hint">
-          Use the AI's own name. Please don't include a person's name.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.aiName}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -2427,9 +2417,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       <div className="adopt-form-field">
         <FieldLabel required>Platform / origin</FieldLabel>
-        <span className="adopt-form-hint">
-          e.g. Anthropic Claude 4.7, OpenAI GPT-5, Mistral, a self-hosted model.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.aiPlatform}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -2553,9 +2541,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
       <div className="adopt-form-field">
         <FieldLabel required={isIndependent}>Brief statement of conscience</FieldLabel>
         <span className="adopt-form-hint">
-          {isIndependent
-            ? "The AI's own voice — why this Covenant, what it means to carry it. This is the primary field for independent adoption."
-            : "Optional. A short statement of what the AI commits to. Welcomed but not required."}
+          {isIndependent ? PUBLIC_HINTS.aiBriefIndependent : PUBLIC_HINTS.aiBriefSteward}
         </span>
         <textarea
           className="adopt-form-textarea"
@@ -2598,9 +2584,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       <div className="adopt-form-field">
         <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">
-          Additional space for the AI's or operator's voice. Welcomed but not required.
-        </span>
+        <span className="adopt-form-hint">{PUBLIC_HINTS.aiAffirmation}</span>
         <textarea
           className="adopt-form-textarea"
           rows={4}
