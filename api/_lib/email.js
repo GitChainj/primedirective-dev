@@ -67,17 +67,41 @@ const button = (href, label) =>
   `<a href="${esc(href)}" style="display:inline-block;background:${GOLD};color:${DEEP};font-weight:700;text-decoration:none;padding:13px 26px;border-radius:8px;font-size:15px">${esc(label)}</a>`;
 
 // ── Step 1: confirmation email ──
-export async function sendConfirmationEmail({ to, confirmUrl, adopterName }) {
-  const html = shell(`
-    <p style="margin:0 0 14px">You are one step from entering the Covenant${adopterName ? `, <strong>${esc(adopterName)}</strong>` : ""}.</p>
-    <p style="margin:0 0 20px">To complete your adoption and receive your Conscience Mark, confirm this was you. The link is valid for 24 hours.</p>
+// The greeting follows the adopter's display choice, exactly as the welcome
+// email's does: greetingName is passed ONLY when nameIsDisplayed() holds
+// ("Dear {name},"); otherwise "Dear Adopter,". No name appears anywhere else.
+//
+// DELIBERATE WORDING — do not "fix" one to match the other: this first email
+// says "the Covenant" ("one step from adopting the Covenant"); the welcome email
+// that follows uses the full name in its headline and subject ("Welcome to the
+// Universal Primary Directive"). The steward chose the pairing.
+//
+// Two lines depend on work that must ship before the merge: "a link to manage
+// your preferences" (the /preferences page, 3d-c-b2) and "It lets you prove the
+// record is yours" (the public name-and-salt check on the verify page).
+// Pure, so it is testable without a mail transport.
+export function confirmationEmailHtml({ confirmUrl, greetingName }) {
+  return shell(`
+    <p style="margin:0 0 10px">Dear ${greetingName ? esc(greetingName) : "Adopter"},</p>
+    <p style="margin:0 0 14px">You are one step from adopting the Covenant.</p>
+    <p style="margin:0 0 20px">To complete your adoption, confirm this was you.</p>
     <p style="margin:0 0 22px;text-align:center">${button(confirmUrl, "Confirm my adoption →")}</p>
     <p style="margin:0 0 6px;font-size:13px;color:#6b7280">If the button does not work, paste this into your browser:</p>
-    <p style="margin:0;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(confirmUrl)}</p>
-    <p style="margin:20px 0 0;font-size:13px;color:#6b7280">If you did not request this, no record is created — you can ignore this email.</p>
+    <p style="margin:0 0 22px;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(confirmUrl)}</p>
+    <p style="margin:0 0 8px">When you confirm:</p>
+    <ul style="margin:0 0 20px;padding-left:20px;line-height:1.65">
+      <li>Your adoption is recorded on the public ledger under a reference number. Your name appears there only if you chose to show it.</li>
+      <li>The page that opens shows your Conscience Mark and your salt. The salt is shown once, so keep a copy. It lets you prove the record is yours.</li>
+      <li>A welcome email follows with your Conscience Mark and a link to manage your preferences.</li>
+    </ul>
+    <p style="margin:0;font-size:13px;color:#6b7280">The link is valid for 24 hours and can be used once. If you did not ask to adopt, ignore this email and no adoption is recorded.</p>
   `);
+}
+
+export async function sendConfirmationEmail({ to, confirmUrl, greetingName }) {
   return send({
-    from: FROM, to, subject: "Confirm your adoption of the Universal Primary Directive", html,
+    from: FROM, to, subject: "Confirm your adoption of the Universal Primary Directive",
+    html: confirmationEmailHtml({ confirmUrl, greetingName }),
   });
 }
 
@@ -166,6 +190,15 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey }
   `);
 }
 
+// The welcome email's subject: the reference only, never a name.
+// DELIBERATE WORDING: the welcome email uses the full name ("the Universal
+// Primary Directive") in its subject and headline, while the step-1
+// confirmation email says "the Covenant". The steward chose the pairing; do not
+// change either to match the other.
+export function welcomeSubject(reference) {
+  return `Welcome to the Universal Primary Directive${reference ? ` — ${reference}` : ""}`;
+}
+
 export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, attachments, prefsKey }) {
   // prefsKey is passed; the salt is not — welcomeEmailHtml has no salt
   // parameter. The salt is shown on the confirmation page only and must never
@@ -180,7 +213,7 @@ export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, 
     ? attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64" }))
     : undefined;
   return send({
-    from: FROM, to, subject: `Welcome to the Covenant${reference ? ` — ${reference}` : ""}`,
+    from: FROM, to, subject: welcomeSubject(reference),
     html, attachments: mailAttachments,
   });
 }

@@ -50,6 +50,47 @@ export function showSaltPanel(result) {
     && typeof result.adopter_commitment === "string" && result.adopter_commitment !== "";
 }
 
+// ── Names on the Mark and on the confirmation page ──
+// One rule for every Mark drawn for a human adopter — on screen, in its
+// downloads, and in the welcome email's attachments: the adopter's name (the
+// organisation's name for an organisation, the venture's for a venture) only
+// when it is displayed (the server's name_displayed: opted in and not blocked),
+// and no name otherwise. A representative's personal name never appears on any
+// Mark.
+export function markNameFor(result) {
+  return result && result.name_displayed === true ? (result.adopterName || "") : "";
+}
+
+// The confirmation page's visible text follows the same rule: the organisation
+// label and the venture caption name the adopter only when the name is shown.
+export function orgLabelFor(result) {
+  const name = markNameFor(result);
+  return name ? `Your Conscience Mark — ${name}` : "Your Conscience Mark";
+}
+export function ventureCaptionFor(result) {
+  const name = markNameFor(result);
+  const sub = result && result.subTypeLabel ? result.subTypeLabel : "";
+  if (name && sub) return `${name} — ${sub}`;
+  return name || sub;
+}
+
+// The form's live preview: the typed name only while the display box is
+// ticked; no name otherwise. With the box ticked and nothing typed yet, a
+// placeholder shows where the name will go.
+export function previewMarkName(name, displayTicked) {
+  if (displayTicked !== true) return "";
+  const n = typeof name === "string" ? name.trim() : "";
+  return n || "YOUR NAME";
+}
+
+// The AI path's Mark: an ordinary AI keeps its (public) name; an AI that serves
+// a single individual carries no name, on screen and in its downloads. (The
+// name returns with the future display toggles for the AI form.)
+export function aiMarkName(aiData) {
+  if (!aiData || aiData.servesSingleIndividual === true) return "";
+  return typeof aiData.aiName === "string" ? aiData.aiName.trim() : "";
+}
+
 // ── Single-use confirmation: what the page shows ──
 
 // A repeat opening (already_confirmed): shown in place of the salt panel. The

@@ -12,6 +12,7 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
   confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
+  markNameFor, orgLabelFor, ventureCaptionFor,
 } from "./lib/confirmPage.js";
 
 // The adopter's salt, shown once on this page and nowhere else. It is held only
@@ -82,14 +83,14 @@ export default function AdoptConfirm() {
   const confirmedRef = useRef(false);
 
   const reference = result?.reference || "";
-  const adopterName = result?.adopterName || "";              // hashed identity
-  const personalName = result?.representativeName || "";
   const dateLong = longDate(result?.date);
   const isOrg = result?.path === "organisation";
   const isVenture = result?.tier === "venture";
-  // The Seal the adopter holds immediately: for an organisation it is the
-  // representative's personal certificate (D2); otherwise the adopter identity.
-  const sealName = isOrg ? (personalName || adopterName) : adopterName;
+  // The ONE name every Mark on this page carries — on screen, in its downloads
+  // and in the welcome email's attachments: the adopter's name (the
+  // organisation's for an organisation) only when it is displayed, and no name
+  // otherwise. A representative's personal name never appears on any Mark.
+  const markName = markNameFor(result);
 
   // ── Confirm exactly once ──
   useEffect(() => {
@@ -126,19 +127,17 @@ export default function AdoptConfirm() {
     setEmailState("sending");
     try {
       const attachments = [];
-      // The Mark that travels by email carries a name ONLY when the adopter's
-      // name is displayed (opted in and not blocked — the server's
-      // name_displayed). Otherwise it goes with an empty name, which injectSeal
-      // omits cleanly (91a3096).
-      const nameOnMark = result.name_displayed === true;
+      // The Mark that travels by email carries markName: the adopter's name only
+      // when it is displayed, otherwise an empty name, which injectSeal omits
+      // cleanly (91a3096). Never a representative's personal name.
       const sealBlob = await renderSealPngBlob({
-        kind: "seal", orientation: "vertical", name: nameOnMark ? sealName : "", date: dateLong, reference, uid: "seal",
+        kind: "seal", orientation: "vertical", name: markName, date: dateLong, reference, uid: "seal",
       });
       attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(sealBlob) });
       // Include the organisation Mark too, once it has been verified.
       if (isOrg && verified) {
         const markBlob = await renderSealPngBlob({
-          kind: "mark", orientation: "vertical", name: nameOnMark ? adopterName : "", date: dateLong, reference, uid: "mark",
+          kind: "mark", orientation: "vertical", name: markName, date: dateLong, reference, uid: "mark",
         });
         attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(markBlob) });
       }
@@ -246,29 +245,26 @@ export default function AdoptConfirm() {
               <ConscienceMark
                 kind="seal"
                 orientation="vertical"
-                name={sealName}
+                name={markName}
                 date={dateLong}
                 reference={reference}
               />
-              {isVenture && (
-                <p className="ac-cert-caption">
-                  {adopterName}{result.subTypeLabel ? ` — ${result.subTypeLabel}` : ""}
-                  {personalName ? `, adopted by ${personalName}` : ""}
-                </p>
+              {isVenture && ventureCaptionFor(result) && (
+                <p className="ac-cert-caption">{ventureCaptionFor(result)}</p>
               )}
             </div>
 
             {/* Organisation Mark — gated on steward verification (D6) */}
             {isOrg && (
               <div className="ac-cert">
-                <div className="ac-cert-label">Your Conscience Mark — {adopterName}</div>
+                <div className="ac-cert-label">{orgLabelFor(result)}</div>
                 {verified ? (
                   <>
                     <div className="ac-verified-badge">✓ Verified organisation</div>
                     <ConscienceMark
                       kind="mark"
                       orientation="vertical"
-                      name={adopterName}
+                      name={markName}
                       date={dateLong}
                       reference={reference}
                     />

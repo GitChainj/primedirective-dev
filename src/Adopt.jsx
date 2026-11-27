@@ -4,6 +4,7 @@ import { isDidKey } from "./lib/didKey.js";
 import AdoptConsent, { DISCLOSURE_VERSION, identityClassFor } from "./AdoptConsent.jsx";
 import { DISCLOSURE } from "./consent/disclosure.js";
 import ConscienceMark from "./ConscienceMark.jsx";
+import { previewMarkName, aiMarkName } from "./lib/confirmPage.js";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
@@ -115,9 +116,12 @@ const REGISTRY_STATES = Object.keys(REGISTRIES.us_states || {}).sort();
 const COUNTRY_OPTIONS = [...REGISTRY_COUNTRIES, "United States", OTHER];
 const STATE_OPTIONS = [...REGISTRY_STATES, OTHER];
 
+// Today's UTC date, so the form preview shows the same date the issued Mark
+// will carry (the server pins the adoption date in UTC).
 const todayLong = () =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
-const placeholderReference = () => `UPD-${new Date().getFullYear()}-XXXX`;
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date());
+// The UTC year, matching todayLong() and the server's reference year.
+const placeholderReference = () => `UPD-${new Date().getUTCFullYear()}-XXXX`;
 
 const ORG_SIZE_OPTIONS = [
   { value: "1-10",       label: "1–10 people" },
@@ -1526,10 +1530,13 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         .format(new Date(`${serverDate}T00:00:00`))
     : "";
 
+  // The AI path's Mark: an ordinary AI keeps its public name; an AI serving a
+  // single individual carries no name, on screen and in its downloads
+  // (aiMarkName). SealConfirmation is reached only by the AI path today.
   const displayName =
     selectedPath === "person"        ? personData.fullName.trim() :
     selectedPath === "organisation"  ? orgData.organisationName.trim() :
-    selectedPath === "ai-system"     ? aiData.aiName.trim() :
+    selectedPath === "ai-system"     ? aiMarkName(aiData) :
     "";
 
   let bridgeConfirmation = null;
@@ -1675,14 +1682,16 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
 // Live Seal preview — updates as the adopter types. Shows a placeholder
 // reference (UPD-YYYY-XXXX); the real one is assigned when the ledger issue is
 // created after email confirmation.
-function SealPreview({ name }) {
+// The typed name is drawn only while the display box is ticked; no name
+// otherwise (previewMarkName), matching what the issued Mark will carry.
+function SealPreview({ name, display }) {
   return (
     <div className="adopt-seal-preview">
       <ConscienceMark
         mode="preview"
         kind="seal"
         orientation="vertical"
-        name={name && name.trim() ? name.trim() : "YOUR NAME"}
+        name={previewMarkName(name, display)}
         date={todayLong()}
         reference={placeholderReference()}
       />
@@ -1764,7 +1773,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.fullName} />
+      <SealPreview name={data.fullName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Full name</FieldLabel>
@@ -1885,7 +1894,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.fullName} />
+      <SealPreview name={data.fullName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Venture name</FieldLabel>
@@ -2050,7 +2059,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.organisationName} />
+      <SealPreview name={data.organisationName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Organisation name</FieldLabel>

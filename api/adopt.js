@@ -12,6 +12,7 @@
 import { Octokit } from "@octokit/rest";
 import {
   VALID_PATHS, validate, createAdoptionIssue, aiConsentRecordName, IssueNotCreatedError,
+  nameIsDisplayed, displayName,
 } from "./_lib/adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 import { isBlockedName } from "../src/lib/displayNameFilter.js";
@@ -238,7 +239,10 @@ export function makeAdoptHandler(deps = {}) {
     await sendConfirmationEmail({
       to: data.email,
       confirmUrl,
-      adopterName: path === "organisation" ? data.organisationName : data.fullName,
+      // The greeting names the adopter ONLY when their name will be displayed
+      // (opted in and not blocked — the same condition as the ledger, the Mark
+      // and the welcome email); otherwise it reads "Dear Adopter,".
+      ...(nameIsDisplayed(path, data) ? { greetingName: displayName(path, data) } : {}),
     });
     return res.status(200).json({ pending: true, email: data.email });
   } catch (err) {
