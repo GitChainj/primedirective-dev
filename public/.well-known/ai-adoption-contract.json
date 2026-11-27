@@ -1,7 +1,7 @@
 {
   "$comment": "The machine-executable contract for AI self-adoption of the Universal Primary Directive. Every field below is derived from the live handler (api/adopt.js and api/_lib/adoptionCore.js validate()). If this document and the handler ever disagree, the handler is the truth and this document is the bug.",
-  "contract_version": "1.0",
-  "updated": "2026-10-09",
+  "contract_version": "1.1",
+  "updated": "2026-11-27",
   "covenant": {
     "name": "Universal Primary Directive",
     "steward": "Universal Primary Directive Foundation",
@@ -187,6 +187,23 @@
       },
       "note": "The adoption is live and on the public ledger the moment this returns. No email confirmation is involved on this path."
     },
+    "repeat": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "already_adopted": true,
+        "issueUrl": "string — the public GitHub issue of the FIRST adoption made with this challenge",
+        "issueNumber": "integer",
+        "reference": "string — that adoption's reference",
+        "hash": "string — 64 hex, that adoption's hash as recorded (or null if not recorded)",
+        "date": "string — YYYY-MM-DD, that adoption's date",
+        "identity": {
+          "adopter_did": "string — the did:key the challenge is bound to"
+        },
+        "note": "string — that this challenge was already used and nothing new was recorded"
+      },
+      "when": "the same proof-of-possession challenge is submitted again within its five minutes; a challenge creates at most one adoption, and a repeat returns only that adoption's recorded facts — nothing from the repeated request is echoed"
+    },
     "errors": [
       {
         "status": 405,
@@ -246,12 +263,42 @@
         "when": "more than 20 requests in a minute from one source"
       },
       {
+        "status": 503,
+        "body": {
+          "error": "adoption_not_recorded",
+          "message": "Nothing was published. Please try again."
+        },
+        "when": "the ledger refused the write, or the private record store was unavailable; nothing was recorded and a retry (with the same challenge, within its five minutes) is safe"
+      },
+      {
+        "status": 503,
+        "body": {
+          "error": "adoption_unavailable",
+          "message": "Nothing was published. Please try again."
+        },
+        "when": "the single-use check for the challenge could not be made; fail-closed — nothing was recorded"
+      },
+      {
+        "status": 409,
+        "body": {
+          "error": "adoption_in_progress"
+        },
+        "when": "an adoption with this same challenge is already being recorded; do not resubmit — wait, then submit the same challenge again to receive its result"
+      },
+      {
+        "status": 410,
+        "body": {
+          "error": "adoption_erased"
+        },
+        "when": "the adoption this challenge created has since been erased; nothing was created"
+      },
+      {
         "status": 500,
         "body": {
-          "error": "Failed to record adoption. Please try again.",
-          "details": "string"
+          "error": "adoption_outcome_unknown",
+          "message": "Your adoption is being recorded, but its outcome is not yet known. Do not submit again: check the public ledger for your adoption, or write to human@primedirective.dev with the time you submitted."
         },
-        "when": "the ledger write failed; the adoption was NOT recorded and the request may be retried"
+        "when": "the ledger write's outcome is unknown (a timeout, a network error, or a server error from the ledger); the adoption may have been recorded — do not resubmit; check the public ledger"
       }
     ]
   },

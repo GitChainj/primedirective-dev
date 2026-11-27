@@ -38,7 +38,12 @@ test("(a) a correctly signed challenge verifies", async () => {
   const challenge = mintAdoptChallenge(id.did);
   const signature = await sign(challenge, id.privateKeyPkcs8);
   const r = await verifyAdoptionPossession({ challenge, signature, did: id.did });
-  assert.deepStrictEqual(r, { ok: true, did: id.did });
+  // mac: the server-recomputed MAC as canonical lowercase hex — the same bytes as
+  // the minted (base64url) mac. The single-use claim is keyed on this, never on
+  // the client's spelling.
+  const mintedHex = Buffer.from(challenge.mac.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("hex");
+  assert.deepStrictEqual(r, { ok: true, did: id.did, mac: mintedHex });
+  assert.match(r.mac, /^[0-9a-f]{64}$/);
 });
 
 test("(b) a tampered MAC fails", async () => {

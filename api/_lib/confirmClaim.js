@@ -19,11 +19,35 @@ import { createHmac } from "node:crypto";
 
 const TIMEOUT_MS = 5000;
 
+// Canonical by construction: the token's signature is an HMAC over the payload
+// segment's EXACT string, so the payload segment cannot be respelled and still
+// verify. The signature segment is decoded leniently (padding, base64 alphabet,
+// extra segments), but it is not part of the claim_id — every spelling that
+// verifies maps to the same claim (pinned by test/adopt-challenge-single-use.test.js).
 export function claimIdFor(token) {
   const secret = process.env.ADOPT_TOKEN_SECRET;
   if (!secret) throw new Error("ADOPT_TOKEN_SECRET is not configured");
   const payloadSegment = String(token).split(".")[0];
   return createHmac("sha256", secret).update(`confirm-claim|${payloadSegment}`).digest("hex");
+}
+
+// The claim for an AI adoption CHALLENGE (single-use proof-of-possession), in
+// the same store as confirmation links, with a DIFFERENT domain prefix from
+// "confirm-claim|", so a challenge claim and a confirmation-link claim can never
+// share a claim_id.
+//
+// CANONICAL INPUT ONLY. It takes the MAC the server RECOMPUTED during
+// verification (verifyAdoptionPossession's `mac`, lowercase hex), never the
+// client's challenge.mac string: the client's MAC is decoded leniently, so a
+// replay could respell it, still verify, and — if the string were hashed —
+// land on a different claim_id and create a second adoption.
+export function claimIdForChallenge(verifiedMacHex) {
+  const secret = process.env.ADOPT_TOKEN_SECRET;
+  if (!secret) throw new Error("ADOPT_TOKEN_SECRET is not configured");
+  if (typeof verifiedMacHex !== "string" || !/^[0-9a-f]{64}$/.test(verifiedMacHex)) {
+    throw new Error("a verified MAC (64 lowercase hex) is required");
+  }
+  return createHmac("sha256", secret).update(`adopt-challenge-claim|${verifiedMacHex}`).digest("hex");
 }
 
 async function call(method, path, body, env) {

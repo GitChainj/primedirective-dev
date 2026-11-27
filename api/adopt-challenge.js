@@ -26,7 +26,7 @@ import { isDidKey, verifyWithDidKey } from "../src/lib/didKey.js";
 import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
 
-const CHALLENGE_TTL_MS = 5 * 60 * 1000; // five minutes — the same window as verify-challenge
+export const CHALLENGE_TTL_MS = 5 * 60 * 1000; // five minutes — the same window as verify-challenge
 const POP_TYPE = "adopt-pop-challenge";
 
 // Mirrors verify-challenge.js: honest verification/minting needs a handful of
@@ -98,7 +98,11 @@ export async function verifyAdoptionPossession({ challenge, signature, did }, no
   catch { return { ok: false, reason: "malformed_signature" }; }
   const sigOk = await verifyWithDidKey(did, challenge.nonce, sigBytes);
   if (!sigOk) return { ok: false, reason: "bad_signature" };
-  return { ok: true, did };
+  // mac: the MAC the SERVER recomputed, as lowercase hex — canonical. The
+  // client's challenge.mac string is decoded leniently (base64 or base64url,
+  // padded or not), so several spellings verify; anything keyed on this
+  // challenge (the single-use claim) must use this value, never the client's.
+  return { ok: true, did, mac: expectedMac.toString("hex") };
 }
 
 export default async function handler(req, res) {

@@ -23,7 +23,9 @@ import { sendConfirmationEmail, sendConsentRecordEmail, sendAttestationRecordEma
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
 import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
-import { verifyAdoptionPossession } from "./adopt-challenge.js";
+import { verifyAdoptionPossession, CHALLENGE_TTL_MS } from "./adopt-challenge.js";
+import { claimIdForChallenge, serviceClaims, issueNumberFrom } from "./_lib/confirmClaim.js";
+import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
 
 // ── Rate limiting ──
 //
@@ -57,14 +59,17 @@ export const RATE_LIMIT_MESSAGE =
   "human@primedirective.dev for a raised limit.";
 
 export const NOTHING_PUBLISHED_MESSAGE = "Nothing was published. Please try again.";
+export const OUTCOME_UNKNOWN_MESSAGE =
+  "Your adoption is being recorded, but its outcome is not yet known. Do not submit again: check the public ledger for your adoption, or write to human@primedirective.dev with the time you submitted.";
 
-// deps (tests only): newOctokit, verifyPossession, saltStore. Production uses
-// the defaults.
+// deps (tests only): newOctokit, verifyPossession, saltStore, claims.
+// Production uses the defaults.
 export function makeAdoptHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
   const verifyPossession = deps.verifyPossession || verifyAdoptionPossession;
   const issueOpts = deps.saltStore ? { saltStore: deps.saltStore } : {};
   return async function handler(req, res) {
+  const claims = deps.claims || serviceClaims();
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -130,11 +135,76 @@ export function makeAdoptHandler(deps = {}) {
       return res.status(400).json({ error: "Proof of key possession failed.", reason: pop.reason });
     }
 
+    // ── Single-use challenge: claim before anything public. Fail closed. ──
+    // The same {challenge, signature} replayed within the challenge's five
+    // minutes must not create a second adoption. The claim lives in the
+    // confirmation-claim store at the signing service, keyed by an HMAC over the
+    // MAC the server RECOMPUTED during verification (pop.mac) — never the
+    // client's spelling of it, which several encodings satisfy. A repeat returns
+    // the FIRST adoption's stored facts only — never anything from the replayed
+    // request beyond the did, which the challenge's MAC binds.
+    let claimId;
+    try { claimId = claimIdForChallenge(pop.mac); } catch {
+      return res.status(503).json({ error: "adoption_unavailable", message: NOTHING_PUBLISHED_MESSAGE });
+    }
+    const claimed = await claims.claim(claimId, Date.parse(data.challenge.issued_at) + CHALLENGE_TTL_MS);
+    if (!claimed.ok) {
+      console.error("Adoption challenge guard unavailable — nothing created:", claimed.reason);
+      return res.status(503).json({ error: "adoption_unavailable", message: NOTHING_PUBLISHED_MESSAGE });
+    }
+    if (claimed.status === 410) {
+      return res.status(400).json({ error: "Proof of key possession failed.", reason: "expired" });
+    }
+    if (claimed.status === 200) {
+      const state = claimed.json && claimed.json.state;
+      if (state === "done" && claimed.json.result) {
+        return res.status(200).json(repeatAdoptionBody(claimed.json.result, data.adopterDid));
+      }
+      if (state === "pending") return res.status(409).json({ error: "adoption_in_progress" });
+      if (state === "void") return res.status(410).json({ error: "adoption_erased" });
+    }
+    if (claimed.status !== 201) {
+      console.error("Adoption challenge guard gave an unexpected answer — nothing created:", claimed.status);
+      return res.status(503).json({ error: "adoption_unavailable", message: NOTHING_PUBLISHED_MESSAGE });
+    }
+
     try {
       const octokit = newOctokit();
-      const { issue, reference, hash, date, adopterCommitment } = await createAdoptionIssue(octokit, {
-        path, data, adoptionDate,
-      }, issueOpts);
+      let created;
+      try {
+        created = await createAdoptionIssue(octokit, {
+          path, data, adoptionDate,
+        }, issueOpts);
+      } catch (createErr) {
+        // Nothing public was written (the salt store refused, or GitHub answered
+        // a 4xx and created nothing): release the claim so the same challenge can
+        // be retried within its five minutes. Any other failure leaves it
+        // pending — an issue may exist, so a retry must not create.
+        if (createErr instanceof SaltStoreUnavailableError || createErr instanceof IssueNotCreatedError) {
+          const released = await claims.release(claimId);
+          if (!released.ok || released.status !== 204) {
+            console.error("Adoption challenge claim could not be released; it clears when the challenge expires.");
+          }
+        }
+        throw createErr;
+      }
+      const { issue, reference, hash, date, adopterCommitment } = created;
+
+      // Finalise the claim with the public result before any side effect, so a
+      // repeat finds it. A failure never undoes the adoption: the claim stays
+      // pending and a repeat gets 409, never a duplicate.
+      const finalized = await claims.finalize(claimId, {
+        reference,
+        issue_url: issue.html_url,
+        date,
+        name_displayed: false,
+        display_blocked: false,
+        hash,
+        ...(adopterCommitment ? { adopter_commitment: adopterCommitment } : {}),
+      });
+      if (!finalized.ok || finalized.status !== 200) {
+        console.error(`Adoption challenge claim not finalised for ${reference} (adoption recorded):`, finalized.ok ? finalized.status : finalized.reason);
+      }
       // Signed attestation for this AI adoption (Piece 3 Phase B) — INERT unless
       // all three UPD_ATTESTATION_* vars are set, which they are not in
       // production. The ledger record above is already final; this is strictly
@@ -224,10 +294,17 @@ export function makeAdoptHandler(deps = {}) {
         console.error(`AI adoption not recorded — GitHub refused the issue for ${err.reference} (status ${err.status}).`);
         return res.status(503).json({ error: "adoption_not_recorded", message: NOTHING_PUBLISHED_MESSAGE });
       }
-      // Error detail stays in the server log only, never in the response.
-      console.error("GitHub API error:", err);
+      if (err instanceof SaltStoreUnavailableError) {
+        console.error("AI adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
+        return res.status(503).json({ error: "adoption_not_recorded", message: NOTHING_PUBLISHED_MESSAGE });
+      }
+      // Outcome UNKNOWN (a 5xx, timeout, network error, or a failure after the
+      // issue exists): the claim stays pending and an issue may exist, so this is
+      // not a "try again". The error detail stays in the server log only.
+      console.error("GitHub API error (outcome unknown; challenge claim left pending):", err);
       return res.status(500).json({
-        error: "Failed to record adoption. Please try again.",
+        error: "adoption_outcome_unknown",
+        message: OUTCOME_UNKNOWN_MESSAGE,
       });
     }
   }
@@ -251,6 +328,26 @@ export function makeAdoptHandler(deps = {}) {
       error: "Could not send the confirmation email. Please try again.",
     });
   }
+  };
+}
+
+// The body for a REPEAT of an already-used adoption challenge: the first
+// adoption's stored facts only (from the confirmation-claim result), plus the
+// did the challenge's MAC binds. Nothing from the replayed request — not the AI
+// name, not its declared custody — is echoed, because a replay may change them.
+// Defined outside the handler so the handler's own success block stays the one
+// the published contract is checked against.
+function repeatAdoptionBody(r, did) {
+  return {
+    success: true,
+    already_adopted: true,
+    issueUrl: r.issue_url,
+    issueNumber: issueNumberFrom(r.issue_url),
+    reference: r.reference,
+    hash: r.hash || null,
+    date: r.date,
+    identity: { adopter_did: did },
+    note: "This challenge was already used for the adoption above. Nothing new was recorded. Its full record is on the public ledger.",
   };
 }
 
