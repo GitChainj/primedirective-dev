@@ -11,6 +11,7 @@ delete process.env.UPD_ATTESTATION_ENABLED;
 process.env.ADOPT_TOKEN_SECRET = process.env.ADOPT_TOKEN_SECRET || "test-adopt-token-secret";
 import { makeAdoptHandler, NOTHING_PUBLISHED_MESSAGE } from "../api/adopt.js";
 import { fakeClaims } from "./fake-claims.js";
+import { fakeReferences } from "./fake-references.js";
 
 function fakeRes() {
   return {
@@ -35,6 +36,7 @@ function deps({ failWith, saltRecords = new Set() } = {}) {
     verifyPossession: async ({ challenge }) => ({ ok: true, mac: crypto.createHash("sha256").update(String(challenge.mac)).digest("hex") }),
     // The single-use challenge guard (tested in adopt-challenge-single-use.test.js).
     claims: fakeClaims(),
+    references: fakeReferences(),
     saltStore: {
       put: async (a) => { saltRecords.add(a.reference); return { ok: true, status: 201 }; },
       undo: async (ref) => { undos.push(ref); saltRecords.delete(ref); return { ok: true, status: 204 }; },

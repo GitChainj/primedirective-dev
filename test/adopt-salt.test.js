@@ -16,6 +16,7 @@ import test from "node:test";
 import assert from "node:assert";
 
 import { createAdoptionIssue } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 import { putAdopterSalt, SaltStoreUnavailableError } from "../api/_lib/saltStoreClient.js";
 import { welcomeEmailHtml } from "../api/_lib/email.js";
 import { computeCommitmentHash } from "../src/lib/adoptionHash.js";
@@ -54,7 +55,7 @@ async function assertCommitmentRow(path, data, expectedName, forbidden = []) {
   const saltStore = { put: async (a) => { order.push("put"); putArgs = a; return { ok: true, status: 201 }; } };
   const octokit = fakeOctokit({ order });
 
-  const result = await createAdoptionIssue(octokit, { path, data, adoptionDate: DATE }, { saltStore });
+  const result = await createAdoptionIssue(octokit, { path, data, adoptionDate: DATE }, { saltStore, references: fakeReferences() });
   const issue = octokit.created[0];
 
   // The salt is stored BEFORE anything is published.
@@ -117,7 +118,7 @@ for (const status of [503, 409]) {
     const octokit = fakeOctokit({ order });
     const saltStore = { put: async () => { order.push("put"); return { ok: false, status, reason: `http_${status}` }; } };
     await assert.rejects(
-      createAdoptionIssue(octokit, { path: "person", data: { fullName: "Example Person", email: "p@example.com" }, adoptionDate: DATE }, { saltStore }),
+      createAdoptionIssue(octokit, { path: "person", data: { fullName: "Example Person", email: "p@example.com" }, adoptionDate: DATE }, { saltStore, references: fakeReferences() }),
       (e) => e instanceof SaltStoreUnavailableError && e.status === status,
     );
     assert.strictEqual(octokit.created.length, 0, "no issue may be created when the salt store fails");
@@ -136,7 +137,7 @@ test("(e) ai-system: no salt-store call; name kept; no commitment line; no salt 
     submissionType: "independent",
     briefStatement: "Why this AI adopts.",
   };
-  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: DATE }, { saltStore });
+  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: DATE }, { saltStore, references: fakeReferences() });
   const issue = octokit.created[0];
   assert.strictEqual(putCalled, false, "ai-system must not touch the salt store");
   assert.ok(issue.title.includes("Example Agent"), "ai-system title keeps the name");
@@ -160,7 +161,7 @@ test("(e2) ai-system serving a single individual: ERASABLE hybrid — commitment
     briefStatement: "Why this AI adopts.",
     servesSingleIndividual: true,
   };
-  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: DATE }, { saltStore });
+  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: DATE }, { saltStore, references: fakeReferences() });
   const issue = octokit.created[0];
 
   // Erasable route: the salt is stored before publication, exactly like a person.

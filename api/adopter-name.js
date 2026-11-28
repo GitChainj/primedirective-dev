@@ -15,11 +15,10 @@
 
 import { sanitizeDisplayName } from "../src/lib/displayName.js";
 
-// Matches the signing service's reference pattern. primedirective-dev has no
-// single shared export for this (verify-challenge.js and generate-artifact.js
-// each keep their own copy); test/adopter-name-proxy.test.js pins this one to the
-// service's contract so they cannot drift.
-export const REFERENCE_PATTERN = /^UPD-\d{4}-(\d{4}|T\d{1,15})$/;
+// The one shared reference pattern (src/lib/referenceOrder.js), the same as the
+// signing service's; test/adopter-name-proxy.test.js pins it to that contract.
+import { REFERENCE_PATTERN } from "../src/lib/referenceOrder.js";
+export { REFERENCE_PATTERN };
 const TIMEOUT_MS = 2000;
 
 export default async function handler(req, res) {

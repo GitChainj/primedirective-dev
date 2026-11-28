@@ -7,6 +7,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import { createAdoptionIssue } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 
 async function runAI(servesSingleIndividual) {
   const created = [];
@@ -21,7 +22,7 @@ async function runAI(servesSingleIndividual) {
     aiName: "Aria", platform: "P", adopterDid: "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
     submissionType: "independent", briefStatement: "x", servesSingleIndividual,
   };
-  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: "2026-11-14" }, { saltStore });
+  const result = await createAdoptionIssue(octokit, { path: "ai-system", data, adoptionDate: "2026-11-14" }, { saltStore, references: fakeReferences() });
   return { putArgs, issue: created[0], result };
 }
 

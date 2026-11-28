@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert";
 import nameHandler, { REFERENCE_PATTERN } from "../api/adopter-name.js";
 import namesHandler from "../api/adopter-names.js";
+import { REFERENCE_PATTERN as SHARED_REFERENCE_PATTERN } from "../src/lib/referenceOrder.js";
 
 function fakeRes() {
   return {
@@ -115,11 +116,12 @@ test("the route sanitises names (bidi/control stripped; all-stripped -> null; li
   } finally { global.fetch = real; }
 });
 
-test("the reference pattern matches the signing service's contract (no shared export exists)", () => {
-  // The service's pattern is /^UPD-\d{4}-(\d{4}|T\d{1,15})$/ (upd-signing-service
-  // src/server.js). primedirective-dev keeps separate copies in verify-challenge.js
-  // and generate-artifact.js; this pins the proxy's copy to the same contract.
-  assert.strictEqual(REFERENCE_PATTERN.source, "^UPD-\\d{4}-(\\d{4}|T\\d{1,15})$");
-  for (const ok of ["UPD-2026-0001", "UPD-2026-0007", "UPD-2026-T7001", "UPD-2026-T1"]) assert.ok(REFERENCE_PATTERN.test(ok), ok);
-  for (const bad of ["upd-2026-0001", "UPD-26-0001", "UPD-2026-007", "UPD-2026-00001", "UPD-2026-X001", "UPD-2026-0001 "]) assert.ok(!REFERENCE_PATTERN.test(bad), bad);
+test("the reference pattern matches the signing service's contract, from the one shared export", () => {
+  // The service's pattern is /^UPD-\d{4}-(\d{4,}|T\d{1,15})$/ (upd-signing-service
+  // src/server.js): four digits is a MINIMUM width. Every site copy now imports
+  // the single definition in src/lib/referenceOrder.js; this pins it.
+  assert.strictEqual(REFERENCE_PATTERN.source, "^UPD-\\d{4}-(\\d{4,}|T\\d{1,15})$");
+  assert.strictEqual(REFERENCE_PATTERN, SHARED_REFERENCE_PATTERN, "the proxy re-exports the shared pattern, not a copy");
+  for (const ok of ["UPD-2026-0001", "UPD-2026-0007", "UPD-2026-9999", "UPD-2026-10000", "UPD-2026-1234567", "UPD-2026-T7001", "UPD-2026-T1"]) assert.ok(REFERENCE_PATTERN.test(ok), ok);
+  for (const bad of ["upd-2026-0001", "UPD-26-0001", "UPD-2026-007", "UPD-2026-X001", "UPD-2026-0001 ", "UPD-2026-T"]) assert.ok(!REFERENCE_PATTERN.test(bad), bad);
 });

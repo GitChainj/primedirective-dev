@@ -14,6 +14,7 @@ import { NAV_ITEMS } from "./WikiLayout.jsx";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
 import { sanitizeDisplayName } from "../lib/displayName.js";
+import { REFERENCE_GAP_NOTE } from "../lib/referenceOrder.js";
 import { NAMES_NOT_VERIFIED, NameInfo, nameInfoCss } from "./DisplayNameInfo.jsx";
 import {
   LICENCE_SHORT,
@@ -423,6 +424,8 @@ export default function WikiLedger() {
               to adopters. To check one record in full, use{" "}
               <a href={`/verify${navSuffix()}`}>the verification page</a>.
             </p>
+
+            <p className="lg-foot-note">{REFERENCE_GAP_NOTE}</p>
           </>
         )}
       </main>

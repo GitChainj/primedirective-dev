@@ -29,7 +29,8 @@ import { liveness } from "./_lib/liveness.js";
 import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
 
-export const REFERENCE_PATTERN = /^UPD-\d{4}-(\d{4}|T\d{1,15})$/;
+import { REFERENCE_PATTERN } from "../src/lib/referenceOrder.js";
+export { REFERENCE_PATTERN };
 const READ_TIMEOUT_MS = 2500;
 const WRITE_TIMEOUT_MS = 4000;
 

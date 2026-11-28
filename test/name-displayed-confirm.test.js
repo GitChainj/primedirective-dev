@@ -12,6 +12,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import { createAdoptionIssue } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 
 const DATE = "2026-11-26";
 
@@ -31,8 +32,9 @@ const saltStore = { put: async () => ({ ok: true, status: 201 }) };
 test("[person, opted in, confirms twice — new-issue path both times] the same named Mark both times", async () => {
   const data = { fullName: "Qzr Opted In", email: "p@example.org", display: true };
   const octokit = fakeOctokit();
-  const first = await createAdoptionIssue(octokit, { path: "person", data, adoptionDate: DATE }, { saltStore });
-  const second = await createAdoptionIssue(octokit, { path: "person", data, adoptionDate: DATE }, { saltStore });
+  const references = fakeReferences();
+  const first = await createAdoptionIssue(octokit, { path: "person", data, adoptionDate: DATE }, { saltStore, references });
+  const second = await createAdoptionIssue(octokit, { path: "person", data, adoptionDate: DATE }, { saltStore, references });
   assert.strictEqual(first.reused, false);
   assert.strictEqual(second.reused, false, "a fresh salt means a new hash: the second confirmation is NOT a reuse");
   assert.strictEqual(first.nameDisplayed, true);
@@ -45,9 +47,10 @@ test("[ai-system, duplicate — reused: true path] carries nameDisplayed, equal 
     adopterDid: "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ", briefStatement: "S",
   };
   const octokit0 = fakeOctokit();
-  const first = await createAdoptionIssue(octokit0, { path: "ai-system", data, adoptionDate: DATE });
+  const references = fakeReferences();
+  const first = await createAdoptionIssue(octokit0, { path: "ai-system", data, adoptionDate: DATE }, { references });
   const genuine = { number: 7, html_url: "https://example.invalid/i/7", body: octokit0.created[0].body };
-  const again = await createAdoptionIssue(fakeOctokit({ dedupeMatch: genuine }), { path: "ai-system", data, adoptionDate: DATE });
+  const again = await createAdoptionIssue(fakeOctokit({ dedupeMatch: genuine }), { path: "ai-system", data, adoptionDate: DATE }, { references });
   assert.strictEqual(again.reused, true);
   assert.ok("nameDisplayed" in again, "the reused return carries nameDisplayed");
   assert.strictEqual(again.nameDisplayed, first.nameDisplayed);

@@ -17,7 +17,9 @@ import { makeAdoptHandler, NOTHING_PUBLISHED_MESSAGE, OUTCOME_UNKNOWN_MESSAGE } 
 import { claimIdFor, claimIdForChallenge, serviceClaims } from "../api/_lib/confirmClaim.js";
 import { putAdopterSalt, undoAdopterSalt } from "../api/_lib/saltStoreClient.js";
 import { fakeClaims } from "./fake-claims.js";
-import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { fakeReferences } from "./fake-references.js";
+import { allocateReference } from "../api/_lib/referenceClient.js";
+import { haveService, makeWorld, startService, SERVICE_TOKEN, STEWARD_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
 
 const DID = "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ";
 // The fake verifier's canonical MAC for a challenge (the real one recomputes it).
@@ -41,6 +43,7 @@ function world({ createFailures = [] } = {}) {
     }),
     // As the real check returns it: the server-recomputed MAC, canonical hex.
     verifyPossession: async ({ challenge: ch }) => ({ ok: true, mac: canon(ch) }),
+    references: fakeReferences(),
     saltStore: {
       put: async (a) => records.has(a.reference) ? { ok: false, status: 409, reason: "http_409" } : (records.add(a.reference), { ok: true, status: 201 }),
       undo: async (ref) => { undos.push(ref); return records.delete(ref) ? { ok: true, status: 204 } : { ok: false, status: 404 }; },
@@ -226,6 +229,15 @@ test("[respelled confirmation token, real verification] a respelled signature st
 });
 
 const skip = haveService() ? false : `no signing service at ${SERVICE_DIR} (set UPD_SIGNING_SERVICE_DIR)`;
+// The real allocator refuses every reference until a counter is seeded.
+async function seedService(origin, year, last) {
+  const r = await fetch(`${origin}/reference-seed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${STEWARD_TOKEN}` },
+    body: JSON.stringify({ year, last }),
+  });
+  assert.strictEqual(r.status, 200, `seed: ${await r.text()}`);
+}
 
 test("[real service] the same challenge twice creates exactly one adoption, and the repeat carries the stored hash", { skip }, async (t) => {
   const svcWorld = makeWorld();
@@ -235,11 +247,13 @@ test("[real service] the same challenge twice creates exactly one adoption, and 
   const service = await startService(svcWorld);
   t.after(async () => { await service.stop(); svcWorld.cleanup(); });
   const env = { UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
+  await seedService(service.origin, new Date().getUTCFullYear(), 0);
 
   const w = world();
   const handler = makeAdoptHandler({
     ...w,
     claims: serviceClaims(env),
+    references: { allocate: (a) => allocateReference(a, env) },
     saltStore: { put: (a) => putAdopterSalt(a, env), undo: (ref) => undoAdopterSalt(ref, env) },
   });
   const ch = challenge();

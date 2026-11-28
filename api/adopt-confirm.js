@@ -18,12 +18,13 @@
 //   200 pending    -> another opening is mid-flight: 409, the page retries;
 //   200 void       -> the adoption was erased: 410, nothing is created;
 //   anything else  -> fail closed: 503, nothing is created.
-// The claim is released only when the salt store refused (nothing public was
-// written). Any later failure leaves it pending, so a retry can never duplicate.
+// The claim is released only when nothing public was written: no reference
+// could be reserved, the salt store refused, or GitHub answered a 4xx. Any
+// other failure leaves it pending, so a retry can never duplicate.
 
 import { Octokit } from "@octokit/rest";
 import {
-  createAdoptionIssue, displayName, isRegisteredOrgType, IssueNotCreatedError,
+  createAdoptionIssue, displayName, isRegisteredOrgType, IssueNotCreatedError, ReferenceUnavailableError,
 } from "./_lib/adoptionCore.js";
 import { verifyToken } from "./_lib/adoptToken.js";
 import { confirmResponseBody } from "./_lib/confirmResponse.js";
@@ -39,10 +40,13 @@ export const NOT_RECORDED_MESSAGE =
 export const ERASED_MESSAGE =
   "This confirmation link has already been used, and the adoption it created has since been erased. To adopt again, start from the adoption form.";
 
-// deps (tests only): newOctokit, claims, saltStore. Production uses the defaults.
+// deps (tests only): newOctokit, claims, saltStore, references. Production uses the defaults.
 export function makeAdoptConfirmHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
-  const issueOpts = deps.saltStore ? { saltStore: deps.saltStore } : {};
+  const issueOpts = {
+    ...(deps.saltStore ? { saltStore: deps.saltStore } : {}),
+    ...(deps.references ? { references: deps.references } : {}),
+  };
   return async function handler(req, res) {
   const claims = deps.claims || serviceClaims();
   if (req.method !== "POST") {
@@ -114,15 +118,15 @@ export function makeAdoptConfirmHandler(deps = {}) {
     try {
       created = await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion }, issueOpts);
     } catch (err) {
-      // Nothing public was written in two cases, and the claim is released so
-      // the same link works on retry:
+      // Nothing public was written in three cases, and the claim is released so
+      // the same link works on retry (with a fresh reference):
+      //   - no reference could be reserved, before anything was written;
       //   - the salt store refused, before any public write;
       //   - GitHub ANSWERED and refused the issue (IssueNotCreatedError); the salt
-      //     write has already been undone inside createAdoptionIssue (or, if
-      //     the undo failed, a retry skips to the next reference).
+      //     write has already been undone inside createAdoptionIssue.
       // Any other failure (timeout, network, or after the issue exists) leaves
       // the claim pending — an issue may exist, so a retry must not create.
-      if (err instanceof SaltStoreUnavailableError || err instanceof IssueNotCreatedError) {
+      if (err instanceof ReferenceUnavailableError || err instanceof SaltStoreUnavailableError || err instanceof IssueNotCreatedError) {
         const released = await claims.release(claimId);
         if (!released.ok || released.status !== 204) {
           console.error("Confirmation claim could not be released; the link will show as in progress until it expires.");
@@ -216,6 +220,14 @@ export function makeAdoptConfirmHandler(deps = {}) {
       // Fail closed: the salt could not be stored, so NOTHING was published and
       // no email or attestation was issued. Ask the adopter to try again.
       console.error("Adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
+      return res.status(503).json({
+        error: "adoption_not_recorded",
+        message: NOT_RECORDED_MESSAGE,
+      });
+    }
+    if (err instanceof ReferenceUnavailableError) {
+      // No reference could be reserved: nothing was written anywhere, and the
+      // claim has been released. (Logged where it was thrown.)
       return res.status(503).json({
         error: "adoption_not_recorded",
         message: NOT_RECORDED_MESSAGE,

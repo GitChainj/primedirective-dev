@@ -63,6 +63,7 @@ import { dirname, join } from "node:path";
 // this project are, see the "FOUR HASHES, TWO KINDS" note in
 // src/lib/conscienceVersion.js.
 import { COMMITMENT_RECIPE, recomputeRowHash } from "../src/lib/adoptionHash.js";
+import { REFERENCE_PATTERN, compareReferences } from "../src/lib/referenceOrder.js";
 
 const REPO = "GitChainj/primedirective-dev";
 const ADOPTION_LABELS = new Set(["adoption-person", "adoption-organisation", "adoption-ai-system"]);
@@ -74,7 +75,13 @@ const ORG_VERIFIED_LABEL = "org-verified";
 const REVOKED_LABEL = "revoked";
 const WITHDRAWN_LABEL = "withdrawn";
 const TERMINAL_STATUSES = new Set(["revoked", "withdrawn"]);
-const REFERENCE_RE = /^UPD-\d{4}-(?:\d{4}|T\d{1,15})$/;
+const REFERENCE_RE = REFERENCE_PATTERN;
+
+// Sort rows by reference for a stable, readable ledger: year, then serial as a
+// number (so UPD-2026-10000 follows UPD-2026-9999), legacy T form last.
+export function sortByReference(rows) {
+  return [...rows].sort((a, b) => compareReferences(a.reference, b.reference));
+}
 
 // Ledger status (NOT hashed). Terminal lifecycle wins first: `revoked` (Foundation
 // ended it) and `withdrawn` (adopter ended it) are distinct and read from labels,
@@ -421,8 +428,7 @@ async function main() {
     }
   }
 
-  // Sort by reference for a stable, readable ledger.
-  const adoptions = [...byRef.values()].sort((a, b) => a.reference.localeCompare(b.reference));
+  const adoptions = sortByReference([...byRef.values()]);
 
   // Duplicate adopter names are allowed (e.g. two "LangChain Example Agent"
   // rows) — never refused, only surfaced for the Steward's attention.

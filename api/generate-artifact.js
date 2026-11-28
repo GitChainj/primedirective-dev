@@ -20,9 +20,9 @@ import { join } from "node:path";
 import { Octokit } from "@octokit/rest";
 import { REPO_OWNER, REPO_NAME } from "./_lib/adoptionCore.js";
 
-// Canonical per-year reference (UPD-YYYY-NNNN); also accept the rare timestamp
-// fallback deriveReference() can emit (UPD-YYYY-Tnnnnn).
-const REFERENCE_RE = /^UPD-\d{4}-(?:\d{4}|T\d{1,15})$/;
+// The one shared reference pattern: UPD-YYYY-NNNN, at least four digits, plus
+// the legacy timestamp form (UPD-YYYY-Tnnnnn), still read for older records.
+import { REFERENCE_PATTERN as REFERENCE_RE } from "../src/lib/referenceOrder.js";
 
 export const ARTIFACT_FILES = ["conscience-prompt.txt", "compass-mark.svg", "README.txt"];
 const ARTIFACT_DIR = join(process.cwd(), "api", "_artifact");
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
 
   // Tier 1 — format.
   if (!isValidReferenceFormat(ref)) {
-    return res.status(400).json({ error: "Invalid reference format. Expected UPD-YYYY-NNNN." });
+    return res.status(400).json({ error: "Invalid reference format. Expected a reference such as UPD-2026-0001." });
   }
 
   // Tiers 2 & 3 — must be a real adoption (retried server-side for index lag).

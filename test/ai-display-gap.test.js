@@ -18,7 +18,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { createAdoptionIssue, nameIsDisplayed } from "../api/_lib/adoptionCore.js";
 import { putAdopterSalt } from "../api/_lib/saltStoreClient.js";
-import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { haveService, makeWorld, startService, SERVICE_TOKEN, STEWARD_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { allocateReference } from "../api/_lib/referenceClient.js";
+import { fakeReferences } from "./fake-references.js";
 
 const DATE = "2026-11-26";
 const AI_NAME = "Qzv Single Person Assistant";
@@ -32,12 +34,18 @@ const AI_DATA = {
   display: true, // the API-only input this test closes
 };
 
+// A count query names one label (label:"adoption-<path>"); it is answered with
+// the number of created issues carrying THAT label, so one adoption counts once.
 function fakeOctokit() {
   let n = 0;
+  const createdLabels = [];
   return {
-    search: { issuesAndPullRequests: async ({ q }) =>
-      q.includes("in:body") ? { data: { total_count: 0, items: [] } } : { data: { total_count: n } } },
-    issues: { create: async () => { n += 1; return { data: { html_url: `https://example.invalid/i/${n}`, number: n } }; } },
+    search: { issuesAndPullRequests: async ({ q }) => {
+      if (q.includes("in:body")) return { data: { total_count: 0, items: [] } };
+      const label = (q.match(/label:"([^"]+)"/) || [])[1];
+      return { data: { total_count: createdLabels.filter((ls) => ls.includes(label)).length } };
+    } },
+    issues: { create: async (args) => { n += 1; createdLabels.push(args.labels || []); return { data: { html_url: `https://example.invalid/i/${n}`, number: n } }; } },
   };
 }
 
@@ -45,7 +53,7 @@ test("[ai-system, commitment route, display: true via API] stored with display f
   assert.strictEqual(nameIsDisplayed("ai-system", AI_DATA), false);
   let putArgs = null;
   const saltStore = { put: async (a) => { putArgs = a; return { ok: true, status: 201 }; } };
-  const result = await createAdoptionIssue(fakeOctokit(), { path: "ai-system", data: AI_DATA, adoptionDate: DATE }, { saltStore });
+  const result = await createAdoptionIssue(fakeOctokit(), { path: "ai-system", data: AI_DATA, adoptionDate: DATE }, { saltStore, references: fakeReferences() });
   assert.ok(putArgs, "the single-individual AI is on the commitment route, so the salt store is called");
   assert.strictEqual(putArgs.display, false, "display is never stored true for an AI");
   assert.strictEqual(result.nameDisplayed, false);
@@ -63,13 +71,26 @@ test("[ai-system, commitment route, display: true via API] the name never reache
 
   const env = { UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
   const saltStore = { put: (a) => putAdopterSalt(a, env) };
+  // The real allocator: seeded for the current UTC year, then asked for each
+  // reference. The adoptions are dated today, so the service's year bounds
+  // always accept them.
+  const today = new Date().toISOString().slice(0, 10);
+  const year = Number(today.slice(0, 4));
+  const seeded = await fetch(`${service.origin}/reference-seed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${STEWARD_TOKEN}` },
+    body: JSON.stringify({ year, last: 0 }),
+  });
+  assert.strictEqual(seeded.status, 200, `seed: ${await seeded.text()}`);
+  const references = { allocate: (a) => allocateReference(a, env) };
   const octokit = fakeOctokit();
 
-  const ai = await createAdoptionIssue(octokit, { path: "ai-system", data: AI_DATA, adoptionDate: DATE }, { saltStore });
+  const ai = await createAdoptionIssue(octokit, { path: "ai-system", data: AI_DATA, adoptionDate: today }, { saltStore, references });
   // Positive control: a displayed person's name DOES reach the feed.
   const person = await createAdoptionIssue(octokit, {
-    path: "person", data: { fullName: "Qzv Displayed Person", email: "p@example.org", display: true }, adoptionDate: DATE,
-  }, { saltStore });
+    path: "person", data: { fullName: "Qzv Displayed Person", email: "p@example.org", display: true }, adoptionDate: today,
+  }, { saltStore, references });
+  assert.deepStrictEqual([ai.reference, person.reference], [`UPD-${year}-0001`, `UPD-${year}-0002`], "the real allocator numbered both");
 
   const r = await fetch(`${service.origin}/adopter-names`, { headers: { Authorization: `Bearer ${SERVICE_TOKEN}` } });
   assert.strictEqual(r.status, 200);

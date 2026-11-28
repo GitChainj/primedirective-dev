@@ -25,8 +25,9 @@ nodemailer.createTransport = () => ({
 });
 
 import { makeAdoptConfirmHandler, ERASED_MESSAGE, NOT_RECORDED_MESSAGE } from "../api/adopt-confirm.js";
-import { nextReference, REFERENCE_ATTEMPTS } from "../api/_lib/adoptionCore.js";
 import { undoAdopterSalt } from "../api/_lib/saltStoreClient.js";
+import { allocateReference } from "../api/_lib/referenceClient.js";
+import { fakeReferences } from "./fake-references.js";
 import { makeSendWelcomeHandler, SEND_LIMIT_MESSAGE } from "../api/send-welcome.js";
 import { claimIdFor, serviceClaims, issueNumberFrom } from "../api/_lib/confirmClaim.js";
 import { signToken } from "../api/_lib/adoptToken.js";
@@ -36,11 +37,15 @@ import {
   CONFIRM_RETRIES, showSaltPanel,
 } from "../src/lib/confirmPage.js";
 import { fakeClaims } from "./fake-claims.js";
-import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { haveService, makeWorld, startService, SERVICE_TOKEN, STEWARD_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
 
 const CONSENT = { granted: true, at: "2026-11-26T00:00:00Z", disclosureVersion: "consent-disclosure-1.3", identityClass: "public_name" };
-const personToken = () => signToken({
-  path: "person", date: "2026-11-26", tier: "individual",
+// The real-service tests adopt TODAY (UTC), so the signing service's year bounds
+// always accept the date; the fake tests keep a fixed date.
+const TODAY = new Date().toISOString().slice(0, 10);
+const YEAR = Number(TODAY.slice(0, 4));
+const personToken = (date = "2026-11-26") => signToken({
+  path: "person", date, tier: "individual",
   data: { fullName: "Qzt Person", email: "adopter@example.org" }, consent: CONSENT,
 });
 
@@ -73,7 +78,7 @@ function world({ saltFails = false, taken = [], createFailures = [], records = n
       return records.delete(ref) ? { ok: true, status: 204 } : { ok: false, status: 404, reason: "http_404" };
     },
   };
-  return { created, saltPuts, undos, records, octokit, saltStore };
+  return { created, saltPuts, undos, records, octokit, saltStore, references: fakeReferences() };
 }
 // GitHub ANSWERED (Octokit RequestError carries a response). Only a 4xx means
 // "refused, nothing created"; a 5xx with a response is an UNKNOWN outcome.
@@ -92,7 +97,7 @@ test("[first opening] creates one adoption, shows the salt, finalises the claim"
   sent.length = 0;
   const w = world();
   const claims = fakeClaims();
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const token = personToken();
   const r = await open(handler, token);
   assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
@@ -113,7 +118,7 @@ test("[second opening, claim done] same reference and Mark facts, no salt, nothi
   sent.length = 0;
   const w = world();
   const claims = fakeClaims();
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const token = personToken();
   const first = await open(handler, token);
   const second = await open(handler, token);
@@ -134,7 +139,7 @@ test("[second opening, claim done] same reference and Mark facts, no salt, nothi
 test("[concurrent openings] exactly one adoption; the other gets 409 in progress", async () => {
   const w = world();
   const claims = fakeClaims();
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const token = personToken();
   const [a, b] = await Promise.all([open(handler, token), open(handler, token)]);
   assert.deepStrictEqual([a.statusCode, b.statusCode].sort(), [200, 409]);
@@ -145,7 +150,7 @@ test("[concurrent openings] exactly one adoption; the other gets 409 in progress
 test("[guard unavailable] fail closed: 503, nothing created", async () => {
   sent.length = 0;
   const w = world();
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims: fakeClaims({ unavailable: true }), saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims: fakeClaims({ unavailable: true }), saltStore: w.saltStore, references: w.references });
   const r = await open(handler, personToken());
   assert.strictEqual(r.statusCode, 503);
   assert.strictEqual(r.body.error, "confirmation_unavailable");
@@ -159,7 +164,7 @@ test("[claim void — adoption erased] 410 with the erased message, nothing crea
   const claims = fakeClaims();
   const token = personToken();
   claims.void(claimIdFor(token));
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const r = await open(handler, token);
   assert.strictEqual(r.statusCode, 410);
   assert.strictEqual(r.body.error, "adoption_erased");
@@ -173,22 +178,22 @@ test("[salt store refused] the claim is released and the link works on retry —
   const claims = fakeClaims();
   const token = personToken();
   const failing = world({ saltFails: true });
-  const r1 = await open(makeAdoptConfirmHandler({ newOctokit: () => failing.octokit, claims, saltStore: failing.saltStore }), token);
+  const r1 = await open(makeAdoptConfirmHandler({ newOctokit: () => failing.octokit, claims, saltStore: failing.saltStore, references: failing.references }), token);
   assert.strictEqual(r1.statusCode, 503);
   assert.strictEqual(failing.created.length, 0, "nothing public");
   assert.ok(claims.calls.includes("release"));
   assert.strictEqual(claims.claims.has(claimIdFor(token)), false, "released");
   const working = world();
-  const r2 = await open(makeAdoptConfirmHandler({ newOctokit: () => working.octokit, claims, saltStore: working.saltStore }), token);
+  const r2 = await open(makeAdoptConfirmHandler({ newOctokit: () => working.octokit, claims, saltStore: working.saltStore, references: working.references }), token);
   assert.strictEqual(r2.statusCode, 200);
   assert.strictEqual(working.created.length, 1);
 });
 
-test("[GitHub answered 4xx] salt write undone, claim released, 503 — and a retry succeeds with the SAME reference", async () => {
+test("[GitHub answered 4xx] salt write undone, claim released, 503 — and a retry succeeds with a FRESH reference, the first left as a gap", async () => {
   const claims = fakeClaims();
   const token = personToken();
   const w = world({ createFailures: [answered(422)] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const r1 = await open(handler, token);
   assert.strictEqual(r1.statusCode, 503);
   assert.strictEqual(r1.body.message, NOT_RECORDED_MESSAGE);
@@ -198,28 +203,31 @@ test("[GitHub answered 4xx] salt write undone, claim released, 503 — and a ret
   assert.strictEqual(claims.claims.has(claimIdFor(token)), false, "claim released");
   const r2 = await open(handler, token);
   assert.strictEqual(r2.statusCode, 200);
-  assert.strictEqual(r2.body.reference, w.saltPuts[0], "the retry reuses the freed reference");
+  assert.strictEqual(w.saltPuts[0], "UPD-2026-0001");
+  assert.strictEqual(r2.body.reference, "UPD-2026-0002", "the allocator never reissues a number: the refused one is a gap");
+  assert.strictEqual(w.references.calls.length, 2, "one reservation per attempt");
   assert.strictEqual(w.created.length, 1);
 });
 
-test("[GitHub answered 4xx, undo fails] the claim is still released; the retry skips the stuck reference", async () => {
+test("[GitHub answered 4xx, undo fails] the claim is still released; the retry takes a fresh reference", async () => {
   const claims = fakeClaims();
   const token = personToken();
   const w = world({ createFailures: [answered(403)] });
   w.saltStore.undo = async (ref) => { w.undos.push(ref); return { ok: false, status: 0, reason: "network" }; };
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   assert.strictEqual((await open(handler, token)).statusCode, 503);
   assert.strictEqual(claims.claims.has(claimIdFor(token)), false, "released even though the undo failed");
   const r2 = await open(handler, token);
   assert.strictEqual(r2.statusCode, 200);
-  assert.strictEqual(r2.body.reference, nextReference(w.saltPuts[0]), "skipped past the record the undo could not remove");
+  assert.notStrictEqual(r2.body.reference, w.saltPuts[0], "the stuck record's reference is never reused");
+  assert.ok(w.records.has(w.saltPuts[0]), "the record the undo could not remove is left for the steward");
 });
 
 test("[GitHub outcome unknown, no response] no undo, the claim stays pending, a retry is 409 — never a duplicate", async () => {
   const claims = fakeClaims();
   const token = personToken();
   const w = world({ createFailures: [unknown()] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const r1 = await open(handler, token);
   assert.strictEqual(r1.statusCode, 500);
   assert.deepStrictEqual(w.undos, [], "an issue may exist: nothing is undone");
@@ -231,7 +239,7 @@ test("[GitHub answered 5xx — a 502 WITH a response] unknown outcome: salt reco
   const claims = fakeClaims();
   const token = personToken();
   const w = world({ createFailures: [answered(502)] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const r1 = await open(handler, token);
   assert.strictEqual(r1.statusCode, 500);
   assert.deepStrictEqual(w.undos, [], "a 5xx can follow a created issue: nothing is undone");
@@ -243,7 +251,7 @@ test("[GitHub answered 5xx — a 502 WITH a response] unknown outcome: salt reco
 test("[unknown outcome response] the stuck message, never the error detail, and the page treats it as stuck", async () => {
   const claims = fakeClaims();
   const w = world({ createFailures: [Object.assign(new Error("internal secret detail Qzv"), { status: 500 })] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const r = await open(handler, personToken());
   assert.strictEqual(r.statusCode, 500);
   assert.deepStrictEqual(r.body, { error: "adoption_outcome_unknown", message: STUCK_MESSAGE });
@@ -252,47 +260,29 @@ test("[unknown outcome response] the stuck message, never the error detail, and 
   assert.deepStrictEqual(page, { kind: "stuck" }, "the page shows the stuck message, not 'begin again'");
 });
 
-test("[taken reference] skipped to the next; the final reference is used everywhere", async () => {
+test("[reserved reference already has a salt record — 409] fail closed: loud log by reference, one PUT, no issue, claim released, the plain message", async () => {
   const claims = fakeClaims();
   const token = personToken();
   const w = world({ taken: ["UPD-2026-0001"] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
-  const r = await open(handler, token);
-  assert.strictEqual(r.statusCode, 200);
-  assert.deepStrictEqual(w.saltPuts, ["UPD-2026-0001", "UPD-2026-0002"]);
-  const ref = "UPD-2026-0002";
-  assert.strictEqual(r.body.reference, ref, "response");
-  assert.strictEqual(w.created[0].title, `Adoption (person): ${ref}`, "issue title");
-  assert.ok(w.created[0].body.includes(`- **Reference:** ${ref}`), "issue body");
-  assert.ok(w.created[0].body.includes(`conscience.wiki/verify/${ref}`), "verify line");
-  assert.ok(!w.created[0].body.includes("UPD-2026-0001"), "the taken reference appears nowhere");
-  assert.strictEqual(claims.claims.get(claimIdFor(token)).result.reference, ref, "claim finalisation");
-});
-
-test("[five taken references] fail closed: 503, no issue, claim released", async () => {
-  const claims = fakeClaims();
-  const token = personToken();
-  const w = world({ taken: ["UPD-2026-0001", "UPD-2026-0002", "UPD-2026-0003", "UPD-2026-0004", "UPD-2026-0005"] });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
-  const r = await open(handler, token);
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
+  const logged = [];
+  const realError = console.error;
+  console.error = (...a) => { logged.push(a.join(" ")); };
+  let r;
+  try { r = await open(handler, token); } finally { console.error = realError; }
   assert.strictEqual(r.statusCode, 503);
-  assert.strictEqual(w.saltPuts.length, REFERENCE_ATTEMPTS);
-  assert.strictEqual(REFERENCE_ATTEMPTS, 5);
-  assert.strictEqual(w.created.length, 0);
-  assert.strictEqual(claims.claims.has(claimIdFor(token)), false);
-});
-
-test("[nextReference] numbered and timestamp forms", () => {
-  assert.strictEqual(nextReference("UPD-2026-0009"), "UPD-2026-0010");
-  assert.strictEqual(nextReference("UPD-2026-9999"), "UPD-2026-10000");
-  assert.strictEqual(nextReference("UPD-2026-T1764000000"), "UPD-2026-T1764000001");
-  assert.throws(() => nextReference("nope"));
+  assert.deepStrictEqual(r.body, { error: "adoption_not_recorded", message: NOT_RECORDED_MESSAGE });
+  assert.deepStrictEqual(w.saltPuts, ["UPD-2026-0001"], "exactly one PUT — no walk to the next number");
+  assert.strictEqual(w.created.length, 0, "nothing public");
+  assert.strictEqual(claims.claims.has(claimIdFor(token)), false, "claim released");
+  assert.ok(logged.some((l) => l.startsWith("REFERENCE COLLISION: UPD-2026-0001 already has a salt record")), logged.join("\n"));
+  assert.ok(!logged.join("\n").includes("Qzt"), "the log names the reference, never the adopter");
 });
 
 test("[finalise fails] the adoption stands; the claim stays pending, so a retry is 409, never a duplicate", async () => {
   const w = world();
   const claims = fakeClaims({ failFinalize: true });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references });
   const token = personToken();
   const first = await open(handler, token);
   assert.strictEqual(first.statusCode, 200, "the adoption was recorded");
@@ -312,7 +302,7 @@ test("[welcome sends] three in total, a fourth refused with the plain message; n
   const early = await post();
   assert.strictEqual(early.statusCode, 409, "no send before the adoption is confirmed");
 
-  await open(makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore }), token);
+  await open(makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references }), token);
   sent.length = 0;
   for (let i = 0; i < 3; i++) assert.strictEqual((await post()).statusCode, 200);
   const fourth = await post();
@@ -333,7 +323,7 @@ test("[welcome send, mail transport fails] 500 without the error detail", async 
   const claims = fakeClaims();
   const token = personToken();
   const w = world();
-  await open(makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore }), token);
+  await open(makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims, saltStore: w.saltStore, references: w.references }), token);
   // The stubbed transport's sendMail pushes to `sent`; make that throw so the
   // send fails the way a real SMTP error would.
   const original = sent.push;
@@ -390,6 +380,16 @@ test("[issue number] recovered from a stored issue URL", () => {
 // ── End to end against a real signing service ──
 
 const skip = haveService() ? false : `no signing service at ${SERVICE_DIR} (set UPD_SIGNING_SERVICE_DIR)`;
+// The real allocator refuses every reference until a counter is seeded. Seeded
+// for the current UTC year, the year of the tokens these tests open.
+async function seedService(origin) {
+  const r = await fetch(`${origin}/reference-seed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${STEWARD_TOKEN}` },
+    body: JSON.stringify({ year: YEAR, last: 0 }),
+  });
+  assert.strictEqual(r.status, 200, `seed: ${await r.text()}`);
+}
 
 test("[real service] the same link opened twice, and concurrently, creates exactly one adoption", { skip }, async (t) => {
   const svcWorld = makeWorld();
@@ -400,13 +400,16 @@ test("[real service] the same link opened twice, and concurrently, creates exact
   t.after(async () => { await service.stop(); svcWorld.cleanup(); });
   const env = { UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
 
+  await seedService(service.origin);
+
   const w = world();
   const handler = makeAdoptConfirmHandler({
     newOctokit: () => w.octokit,
     claims: serviceClaims(env),
     saltStore: { put: (a) => putAdopterSalt(a, env) },
+    references: { allocate: (a) => allocateReference(a, env) },
   });
-  const token = personToken();
+  const token = personToken(TODAY);
   const [a, b] = await Promise.all([open(handler, token), open(handler, token)]);
   const c = await open(handler, token);
   assert.ok([a, b].some((x) => x.statusCode === 200), `one opening succeeds (${a.statusCode}, ${b.statusCode})`);
@@ -416,7 +419,7 @@ test("[real service] the same link opened twice, and concurrently, creates exact
   assert.strictEqual(c.body.salt, undefined);
 });
 
-test("[real service] GitHub refuses once with a 4xx: the salt write is undone at the service and the retry reuses the reference", { skip }, async (t) => {
+test("[real service] GitHub refuses once with a 4xx: the salt write is undone at the service and the retry takes the next reference", { skip }, async (t) => {
   const svcWorld = makeWorld();
   const keyPath = path.join(svcWorld.dir, "salt-store.key");
   fs.writeFileSync(keyPath, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
@@ -425,17 +428,27 @@ test("[real service] GitHub refuses once with a 4xx: the salt write is undone at
   t.after(async () => { await service.stop(); svcWorld.cleanup(); });
   const env = { UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
 
+  await seedService(service.origin);
+
   const w = world({ createFailures: [answered(422)] });
   const puts = [];
+  const undone = [];
   const handler = makeAdoptConfirmHandler({
     newOctokit: () => w.octokit,
     claims: serviceClaims(env),
-    saltStore: { put: (a) => { puts.push(a.reference); return putAdopterSalt(a, env); }, undo: (ref) => undoAdopterSalt(ref, env) },
+    saltStore: {
+      put: (a) => { puts.push(a.reference); return putAdopterSalt(a, env); },
+      undo: async (ref) => { const u = await undoAdopterSalt(ref, env); undone.push(u); return u; },
+    },
+    references: { allocate: (a) => allocateReference(a, env) },
   });
-  const token = personToken();
+  const token = personToken(TODAY);
   assert.strictEqual((await open(handler, token)).statusCode, 503);
+  assert.strictEqual(undone.length, 1);
+  assert.strictEqual(undone[0].ok, true, "the real undo removed the just-written record");
   const r2 = await open(handler, token);
   assert.strictEqual(r2.statusCode, 200, JSON.stringify(r2.body));
-  assert.strictEqual(r2.body.reference, puts[0], "the real undo freed the reference for the retry");
+  assert.deepStrictEqual(puts, [`UPD-${YEAR}-0001`, `UPD-${YEAR}-0002`], "the real allocator gave the retry the next number");
+  assert.strictEqual(r2.body.reference, `UPD-${YEAR}-0002`);
   assert.strictEqual(w.created.length, 1);
 });

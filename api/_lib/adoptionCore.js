@@ -52,6 +52,7 @@ import { isBlockedName } from "../../src/lib/displayNameFilter.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
 import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
 import { putAdopterSalt, undoAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
+import { allocateReference } from "./referenceClient.js";
 
 export const REPO_OWNER = "GitChainj";
 export const REPO_NAME = "primedirective-dev";
@@ -353,53 +354,63 @@ export function buildSections(path, d) {
   return buildAIBody(d);
 }
 
-// ── Reference number (Option B — per-year adoption count) ──
-async function countAdoptionsThisYear(octokit, year) {
-  let total = 0;
-  for (const label of ADOPTION_LABELS) {
-    const q = `repo:${REPO_OWNER}/${REPO_NAME} is:issue label:"${label}" created:>=${year}-01-01`;
-    const { data } = await octokit.search.issuesAndPullRequests({ q, per_page: 1 });
-    total += data.total_count;
+// ── Reference number: taken from the signing service ──
+//
+// Every adoption reference, on every path, is reserved at the signing service
+// (POST /reference): one counter per year, under its writer lock, durable before
+// it answers, so two adoptions can never be given the same number. RETIRED in
+// this change, and not to be reintroduced: minting a reference from the GitHub
+// search count (count + 1, which two concurrent adoptions — or one adoption
+// inside the search index's lag — could both be given), the timestamp-form
+// fallback used when that search failed (the T form is still READ for records
+// that carry it, never issued), and the walk to the next number when the salt
+// store already held one. The search count survives only as the floor below.
+
+// The site's own count of adoption issues created in `year` (from 1 January to
+// 31 December of that year — the SAME year sent to the allocator, which in early
+// January on the confirmation path is the previous year). It is the allocator's
+// floor: a safety net that raises a counter seeded too low. Returns undefined
+// when the search fails — "unknown", which is never sent as 0.
+async function countAdoptionsInYear(octokit, year) {
+  try {
+    let total = 0;
+    for (const label of ADOPTION_LABELS) {
+      const q = `repo:${REPO_OWNER}/${REPO_NAME} is:issue label:"${label}" created:${year}-01-01..${year}-12-31`;
+      const { data } = await octokit.search.issuesAndPullRequests({ q, per_page: 1 });
+      if (!data || !Number.isSafeInteger(data.total_count) || data.total_count < 0) return undefined;
+      total += data.total_count;
+    }
+    return total;
+  } catch (err) {
+    console.error(`Adoption count for ${year} unavailable; the reference is requested with no floor:`, err && err.message);
+    return undefined;
   }
-  return total;
 }
 
-// How many references a commitment adoption tries when the salt PUT answers 409
-// (the reference already has a salt record), before failing closed.
-export const REFERENCE_ATTEMPTS = 5;
-
-// The reference after `ref`: UPD-YYYY-NNNN -> NNNN+1 (zero-padded), and the
-// timestamp form UPD-YYYY-T<n> -> T<n+1>.
-export function nextReference(ref) {
-  const m = /^UPD-(\d{4})-(T?)(\d+)$/.exec(String(ref));
-  if (!m) throw new Error(`not a reference: ${ref}`);
-  const [, year, t, n] = m;
-  const next = String(Number(n) + 1);
-  return t ? `UPD-${year}-T${next}` : `UPD-${year}-${next.padStart(4, "0")}`;
+// No reference could be reserved (the signing service was unreachable, timed
+// out, is not seeded, refused the floor, or answered anything but a well-formed
+// 201). Thrown BEFORE anything is written anywhere: nothing public exists.
+export class ReferenceUnavailableError extends Error {
+  constructor(result) {
+    super(`no adoption reference could be reserved: ${result && result.reason}${result && result.detail ? ` (${result.detail})` : ""}`);
+    this.name = "ReferenceUnavailableError";
+    this.status = result && result.status;
+    this.reason = result && result.reason;
+    this.detail = result && result.detail;
+  }
 }
 
 // GitHub ANSWERED with a 4xx and refused to create the issue: nothing public
-// exists, and the salt record written for `reference` has been undone (or, if
-// the undo failed, a retry skips past it). Distinct from an unknown outcome (a
-// 5xx, timeout or network error), which is rethrown as-is because an issue may
-// exist.
+// exists, and the salt record written for `reference` has been undone. The
+// reference itself is not reused — it stays a gap in the sequence. Distinct
+// from an unknown outcome (a 5xx, timeout or network error), which is rethrown
+// as-is because an issue may exist.
 export class IssueNotCreatedError extends Error {
   constructor(reference, status) {
     super(`GitHub refused to create the adoption issue (status ${status})`);
     this.name = "IssueNotCreatedError";
     this.reference = reference;
     this.status = status;
-  }
-}
-
-async function deriveReference(octokit, year) {
-  try {
-    const count = await countAdoptionsThisYear(octokit, year);
-    return `UPD-${year}-${String(count + 1).padStart(4, "0")}`;
-  } catch (err) {
-    const fallback = `UPD-${year}-T${Math.floor(Date.now() / 1000)}`;
-    console.error("Adoption count query failed; using timestamp reference:", fallback, err && err.message);
-    return fallback;
   }
 }
 
@@ -456,7 +467,8 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   // Injection seam, like octokit: tests pass a fake; production uses the real
   // client. The salt and name travel only through this call.
   const saltStore = opts.saltStore ?? { put: putAdopterSalt, undo: undoAdopterSalt };
-  const adoptionYear = adoptionDate.slice(0, 4);
+  const references = opts.references ?? { allocate: allocateReference };
+  const adoptionYear = Number(adoptionDate.slice(0, 4));
   const adopterName = displayName(path, data);
   const isAiSystem = path === "ai-system";
   // Offensive-name gate, display-ON only. If the adopter asked to show their name
@@ -523,12 +535,21 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   }
 
   const sections = buildSections(path, data);
-  // `reference` is FINAL once the salt PUT has succeeded (or immediately, for a
-  // path with no salt record). Nothing before this point uses it — the sections
-  // and the adoption/commitment hash contain no reference — and everything after
-  // (the issue title and body, the returned result, and so the confirmation
-  // response, the claim finalisation and the attestation) reads this one variable.
-  let reference = await deriveReference(octokit, adoptionYear);
+  // The reference is reserved AFTER the dedupe above (a repeat of an ordinary AI
+  // adoption reuses its existing reference and reserves nothing) and BEFORE the
+  // salt PUT. It is final from here: nothing before this point uses it — the
+  // sections and the adoption/commitment hash contain no reference — and
+  // everything after (the salt record, the issue title and body, the returned
+  // result, and so the confirmation response, the claim finalisation and the
+  // attestation) reads this one constant. Fail closed: no reference, nothing
+  // written anywhere.
+  const floor = await countAdoptionsInYear(octokit, adoptionYear);
+  const reserved = await references.allocate(floor === undefined ? { year: adoptionYear } : { year: adoptionYear, floor });
+  if (!reserved || !reserved.ok) {
+    console.error(`No adoption reference reserved for ${adoptionYear} — nothing published:`, reserved && reserved.reason, reserved && reserved.detail ? `(${reserved.detail})` : "");
+    throw new ReferenceUnavailableError(reserved);
+  }
+  const reference = reserved.reference;
 
   // Fail closed: the salt must be durably stored under the signing key's custody
   // BEFORE any public record exists. If the store is unreachable, nothing is
@@ -539,23 +560,20 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     // email is sent ONLY when a reminder or updates opt-in needs it; display and
     // the term need no address. (The AI single-individual path sends neither.)
     const wantsEmail = data.remind === true || data.updates === true;
-    // A 409 means the reference already has a salt record (a concurrent adoption
-    // took it, or a stale record holds it): try the next reference, up to
-    // REFERENCE_ATTEMPTS in total, then fail closed. A BACKSTOP for references
-    // derived from a lagging search count; see deriveReference.
-    let stored;
-    for (let attempt = 1; ; attempt++) {
-      stored = await saltStore.put({
-        reference, name: adopterName, saltHex,
-        expires: expiresFromDate(adoptionDate),
-        remind: data.remind === true,
-        updates: data.updates === true,
-        display: effectiveDisplay,
-        email: wantsEmail ? data.email : undefined,
-        disclosureVersion,
-      });
-      if (stored.ok || stored.status !== 409 || attempt >= REFERENCE_ATTEMPTS) break;
-      reference = nextReference(reference);
+    const stored = await saltStore.put({
+      reference, name: adopterName, saltHex,
+      expires: expiresFromDate(adoptionDate),
+      remind: data.remind === true,
+      updates: data.updates === true,
+      display: effectiveDisplay,
+      email: wantsEmail ? data.email : undefined,
+      disclosureVersion,
+    });
+    // A 409 means a reference the allocator has just reserved already has a
+    // salt record. That should never happen — a counter restored or seeded too
+    // low would cause it — so it fails closed, loudly, by reference only.
+    if (!stored.ok && stored.status === 409) {
+      console.error(`REFERENCE COLLISION: ${reference} already has a salt record — the allocator issued a number that is already in use; nothing published. Check the counter and re-run seed-references.`);
     }
     if (!stored.ok) throw new SaltStoreUnavailableError(stored);
     prefsKey = stored.prefsKey;
@@ -654,7 +672,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
           ? await saltStore.undo(reference)
           : { ok: false, reason: "no_undo" };
         if (!undone || !undone.ok) {
-          console.error(`Salt record for ${reference} could not be undone after GitHub refused the issue (${undone && undone.reason}); a retry will skip to the next reference.`);
+          console.error(`Salt record for ${reference} could not be undone after GitHub refused the issue (${undone && undone.reason}); a retry takes a fresh reference, and this record awaits the steward.`);
         }
       }
       throw new IssueNotCreatedError(reference, err.status);

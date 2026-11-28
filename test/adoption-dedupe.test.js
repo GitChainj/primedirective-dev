@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createAdoptionIssue, ADOPTION_LABELS } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
@@ -35,8 +36,7 @@ const DATA = {
 };
 
 // A fake Octokit that records every search query and dispatches on its shape:
-// the dedupe query carries `in:body`, the reference-count queries carry
-// `created:>=`.
+// the dedupe query carries `in:body`, the floor-count queries carry `created:`.
 function fakeOctokit({ dedupeMatch = null, counts = 0 } = {}) {
   const queries = [];
   const created = [];
@@ -63,8 +63,8 @@ function fakeOctokit({ dedupeMatch = null, counts = 0 } = {}) {
   };
 }
 
-const call = (octokit) =>
-  createAdoptionIssue(octokit, { path: "ai-system", data: DATA, adoptionDate: "2026-10-15" });
+const call = (octokit, references = fakeReferences()) =>
+  createAdoptionIssue(octokit, { path: "ai-system", data: DATA, adoptionDate: "2026-10-15" }, { references });
 
 test("the dedupe search is scoped to the three real adoption labels", async () => {
   const octokit = fakeOctokit();
@@ -109,7 +109,7 @@ test("THE FAILURE MODE: a hash in an unrelated issue does not become a false 200
   assert.notStrictEqual(result.reused, true, "an unreadable match must not count as reuse");
   assert.notStrictEqual(result.reference, null, "a null reference must never be returned");
   assert.ok(result.reference, "a real reference must be minted");
-  assert.match(result.reference, /^UPD-\d{4}-\d{4}$/, `got ${result.reference}`);
+  assert.match(result.reference, /^UPD-\d{4}-\d{4,}$/, `got ${result.reference}`);
 
   // And the adoption must actually have been created.
   assert.strictEqual(octokit.created.length, 1, "the adoption must be created, not skipped");

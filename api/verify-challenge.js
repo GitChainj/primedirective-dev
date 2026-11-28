@@ -36,7 +36,7 @@ import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // five minutes: ample for a machine, short for an attacker
-const REFERENCE_RE = /^UPD-\d{4}-(?:\d{4}|T\d{1,15})$/;
+import { REFERENCE_PATTERN as REFERENCE_RE } from "../src/lib/referenceOrder.js";
 
 // ── Rate limiting ──
 //

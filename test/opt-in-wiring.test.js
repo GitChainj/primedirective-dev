@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createAdoptionIssue, validate } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 import { putAdopterSalt } from "../api/_lib/saltStoreClient.js";
 import { signToken, verifyToken } from "../api/_lib/adoptToken.js";
 
@@ -34,7 +35,7 @@ async function run(data) {
   const result = await createAdoptionIssue(
     octokit,
     { path: "person", data, adoptionDate: DATE, disclosureVersion: "consent-disclosure-1.3" },
-    { saltStore },
+    { saltStore, references: fakeReferences() },
   );
   return { putArgs, issue: created[0], result };
 }

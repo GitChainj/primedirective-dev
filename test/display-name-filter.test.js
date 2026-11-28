@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 
 import { isBlockedName, normalizeToTokens, _reloadListsForTest } from "../src/lib/displayNameFilter.js";
 import { createAdoptionIssue } from "../api/_lib/adoptionCore.js";
+import { fakeReferences } from "./fake-references.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 
@@ -71,7 +72,7 @@ async function run(data) {
   let putArgs = null;
   const saltStore = { put: async (a) => { putArgs = a; return { ok: true, status: 201 }; } };
   const result = await createAdoptionIssue(
-    octokit, { path: "person", data, adoptionDate: DATE, disclosureVersion: "consent-disclosure-1.3" }, { saltStore },
+    octokit, { path: "person", data, adoptionDate: DATE, disclosureVersion: "consent-disclosure-1.3" }, { saltStore, references: fakeReferences() },
   );
   return { putArgs, issue: created[0], result };
 }
