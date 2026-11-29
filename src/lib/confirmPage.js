@@ -11,9 +11,9 @@
 // "nothing public links the record to your name" sentence follows the display
 // choice, because it is false for an adopter whose name is displayed.
 //
-// The "you can prove this record is yours" sentence depends on the public
-// name-and-salt check on the verify page ("let anyone check a name and salt
-// against a commitment") shipping before the merge.
+// The "you can prove this record is yours" sentence is made true by the public
+// name-and-salt check on the verify page (src/wiki/NameSaltCheck.jsx), which the
+// panel links to; the check runs in the reader's browser and sends nothing.
 
 export const SALT_PANEL = Object.freeze({
   heading: "Your public record is a commitment, not your name.",
@@ -21,7 +21,14 @@ export const SALT_PANEL = Object.freeze({
   saltLabel: "Your salt",
   copy: "Copy salt",
   copied: "Copied",
+  checkLink: "Check your name and salt →",
 });
+
+// The verify page's name-and-salt check for this record. Carries the public
+// reference only — never the name or the salt.
+export function nameSaltCheckUrl(reference) {
+  return `https://conscience.wiki/verify/${encodeURIComponent(reference)}#check`;
+}
 
 // The paragraph under the salt. nameDisplayed is the server's name_displayed
 // (nameIsDisplayed: opted in and not blocked).

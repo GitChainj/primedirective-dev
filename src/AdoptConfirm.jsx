@@ -12,12 +12,12 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
   confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
-  markNameFor, orgLabelFor, ventureCaptionFor,
+  markNameFor, orgLabelFor, ventureCaptionFor, nameSaltCheckUrl,
 } from "./lib/confirmPage.js";
 
 // The adopter's salt, shown once on this page and nowhere else. It is held only
 // in this view's memory: never emailed, logged, or written to storage.
-function SaltPanel({ salt, commitment, nameDisplayed, recipe }) {
+function SaltPanel({ salt, commitment, nameDisplayed, recipe, reference }) {
   const [copied, setCopied] = useState(false);
   const saltRef = useRef(null);
   const copy = async () => {
@@ -48,6 +48,11 @@ function SaltPanel({ salt, commitment, nameDisplayed, recipe }) {
         {copied ? SALT_PANEL.copied : SALT_PANEL.copy}
       </button>
       <p className="ac-salt-text">{saltPanelParagraph({ nameDisplayed, recipe })}</p>
+      {reference && (
+        <p className="ac-salt-text ac-salt-check">
+          <a href={nameSaltCheckUrl(reference)} target="_blank" rel="noopener noreferrer">{SALT_PANEL.checkLink}</a>
+        </p>
+      )}
     </div>
   );
 }
@@ -309,6 +314,7 @@ export default function AdoptConfirm() {
                 commitment={result.adopter_commitment}
                 nameDisplayed={result.name_displayed === true}
                 recipe={result.commitment_recipe}
+                reference={reference}
               />
             )}
 
@@ -409,6 +415,8 @@ const css = `
 .ac-salt-value { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.8rem; word-break:break-all; color:var(--mid); margin:0 0 .8rem; }
 .ac-salt-copy { font-family:var(--sans); font-weight:700; font-size:.8rem; letter-spacing:.04em; background:var(--gold); color:var(--deep); border:none; border-radius:6px; padding:.45rem .9rem; cursor:pointer; margin:0 0 .9rem; }
 .ac-salt-text { font-size:.9rem; line-height:1.65; color:var(--text); margin:0; }
+.ac-salt-check { margin-top:.8rem; }
+.ac-salt-check a { color:var(--gold); font-weight:600; }
 .ac-pending { background:rgba(212,168,83,.07); border:1px dashed rgba(212,168,83,.4); border-radius:10px; padding:1.25rem 1.4rem; max-width:420px; }
 .ac-pending p { color:var(--text); line-height:1.65; font-size:.95rem; }
 .ac-pending a, .ac-meta a, .ac-panel a { color:var(--sky); text-decoration:none; }

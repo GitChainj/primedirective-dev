@@ -76,9 +76,10 @@ const button = (href, label) =>
 // that follows uses the full name in its headline and subject ("Welcome to the
 // Universal Primary Directive"). The steward chose the pairing.
 //
-// Two lines depend on work that must ship before the merge: "a link to manage
-// your preferences" (the /preferences page, 3d-c-b2) and "It lets you prove the
-// record is yours" (the public name-and-salt check on the verify page).
+// "A link to manage your preferences" depends on the /preferences page
+// (3d-c-b2) shipping before the merge. "It lets you prove the record is yours"
+// is made true by the public name-and-salt check on the verify page
+// (src/wiki/NameSaltCheck.jsx).
 // Pure, so it is testable without a mail transport.
 export function confirmationEmailHtml({ confirmUrl, greetingName }) {
   return shell(`

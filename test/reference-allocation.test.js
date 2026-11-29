@@ -377,6 +377,10 @@ test("[patterns] the shared pattern is a four-digit MINIMUM, still reads the leg
     assert.match(src, /from "\.\.\/src\/lib\/referenceOrder\.js"/, `${f} imports the shared pattern`);
     assert.ok(!/\/\^UPD-\\d\{4\}/.test(src), `${f} keeps no copy of the pattern`);
   }
+  // The verify page: the sixth copy, now the shared pattern too.
+  const portal = read("src", "wiki", "ConsciencePortal.jsx");
+  assert.match(portal, /import \{ REFERENCE_PATTERN \} from "\.\.\/lib\/referenceOrder\.js";/, "ConsciencePortal imports the shared pattern");
+  assert.ok(!/\/\^UPD-\\d\{4\}/.test(portal), "ConsciencePortal keeps no copy of the pattern");
 });
 
 test("[generate-artifact] the format error names an example reference", () => {

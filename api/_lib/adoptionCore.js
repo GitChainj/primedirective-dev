@@ -47,7 +47,7 @@ import {
 } from "../../src/lib/conscienceVersion.js";
 // Salted adopter-name commitment (non-AI paths) and recipe-A hash, from the same
 // leaf modules the browser and attestation.js use — not re-mirrored here.
-import { newSalt, commitAdopterName } from "../../src/lib/adopterCommitment.js";
+import { newSalt, commitAdopterName, bytesToHex } from "../../src/lib/adopterCommitment.js";
 import { isBlockedName } from "../../src/lib/displayNameFilter.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
 import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
@@ -509,8 +509,8 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     });
   } else {
     const salt = newSalt(16);
-    saltHex = salt.toString("hex");
-    adopterCommitment = commitAdopterName(adopterName, salt);
+    saltHex = bytesToHex(salt);
+    adopterCommitment = await commitAdopterName(adopterName, salt);
     adoptionHash = await computeCommitmentHash({
       adopter_commitment: adopterCommitment, path, date: adoptionDate, conscienceVersion: CONSCIENCE_SHA256,
     });

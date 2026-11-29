@@ -35,6 +35,9 @@ import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
 import { sanitizeDisplayName } from "../lib/displayName.js";
 import { NAMES_NOT_VERIFIED } from "./DisplayNameInfo.jsx";
+import NameSaltCheck from "./NameSaltCheck.jsx";
+import { REFERENCE_PATTERN } from "../lib/referenceOrder.js";
+import { findByReference, findByCommitment } from "../lib/ledgerLookup.js";
 import {
   verifyAttestation,
   versionOf,
@@ -54,9 +57,12 @@ const PATH_LABELS = {
   "ai-system": "AI system",
 };
 
-// An adoption number. The T-form (UPD-2026-T9001) is included so a fixture
-// verifies on staging exactly as a real adoption does on production.
-const REFERENCE_PATTERN = /^UPD-\d{4}-[A-Z0-9]{4,}$/;
+// An adoption number is matched by the one shared REFERENCE_PATTERN (imported
+// from src/lib/referenceOrder.js); its T-form (UPD-2026-T9001) is included so a
+// fixture verifies on staging exactly as a real adoption does on production.
+
+// A salted adopter commitment, as the ledger prints it.
+const COMMITMENT_PATTERN = /^sha256-salted:[0-9a-f]{64}$/;
 
 // Never "not found" for a name: that would leak whether a named party has
 // registered. The field's contract is numbers and attestations, so the refusal
@@ -164,6 +170,7 @@ function classify(raw) {
   if (!value) return { kind: "empty" };
   const upper = value.toUpperCase();
   if (REFERENCE_PATTERN.test(upper)) return { kind: "reference", reference: upper };
+  if (COMMITMENT_PATTERN.test(value.toLowerCase())) return { kind: "commitment", commitment: value.toLowerCase() };
   // A domain: no whitespace, contains a dot, and not a pasted JSON document.
   if (!/\s/.test(value) && value.includes(".") && !value.startsWith("{") && !value.startsWith("[")) {
     return { kind: "domain", domain: value };
@@ -175,10 +182,6 @@ function classify(raw) {
     /* not JSON — falls through to unrecognised */
   }
   return { kind: "unrecognised" };
-}
-
-function findByReference(ledger, reference) {
-  return ledger.find((a) => String(a.reference).trim().toUpperCase() === reference) || null;
 }
 
 // Preserve ?portal=1 on internal navigation so the portal preview survives on
@@ -721,11 +724,13 @@ export default function ConsciencePortal() {
 
     let cancelled = false;
 
-    if (parsed.kind === "reference") {
+    if (parsed.kind === "reference" || parsed.kind === "commitment") {
       setAttestation(null);
       setDiscovery(null);
       if (ledger === null) { setState("checking"); return; }
-      const match = findByReference(ledger, parsed.reference);
+      const match = parsed.kind === "reference"
+        ? findByReference(ledger, parsed.reference)
+        : findByCommitment(ledger, parsed.commitment);
       if (!match) { setRecord(null); setState("notfound"); return; }
       setRecord(match);
       setState("checking");
@@ -984,6 +989,9 @@ export default function ConsciencePortal() {
               </p>
             )}
           </div>
+          {d.kind === "commitment" && (
+            <NameSaltCheck key={record.reference} commitment={d.commitment} />
+          )}
         </>
         );
       })()}

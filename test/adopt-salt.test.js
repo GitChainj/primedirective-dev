@@ -91,7 +91,7 @@ async function assertCommitmentRow(path, data, expectedName, forbidden = []) {
   assert.match(putArgs.saltHex, /^[0-9a-f]{32}$/);
 
   // The published commitment verifies against the name + salt the adopter holds.
-  assert.ok(verifyAdopterCommitment(expectedName, Buffer.from(result.saltHex, "hex"), result.adopterCommitment));
+  assert.ok(await verifyAdopterCommitment(expectedName, Buffer.from(result.saltHex, "hex"), result.adopterCommitment));
 
   // The return carries the adopter's own copy.
   assert.match(result.adopterCommitment, /^sha256-salted:[0-9a-f]{64}$/);
@@ -188,7 +188,7 @@ test("(e2) ai-system serving a single individual: ERASABLE hybrid — commitment
   assert.strictEqual(result.hash, expectedHash);
   assert.strictEqual(result.hashRecipe, "UPD-ADOPT-COMMIT-v1");
   assert.match(result.saltHex, /^[0-9a-f]{32}$/);
-  assert.ok(verifyAdopterCommitment("Companion Agent", Buffer.from(result.saltHex, "hex"), result.adopterCommitment));
+  assert.ok(await verifyAdopterCommitment("Companion Agent", Buffer.from(result.saltHex, "hex"), result.adopterCommitment));
 });
 
 test("(f) saltStoreClient: not_configured makes no fetch; status/reason mapping", async () => {

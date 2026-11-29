@@ -15,6 +15,7 @@ import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
 import { sanitizeDisplayName } from "../lib/displayName.js";
 import { REFERENCE_GAP_NOTE } from "../lib/referenceOrder.js";
+import { CHECK_TEXT, CHECK_ANCHOR } from "../lib/nameSaltCheckText.js";
 import { NAMES_NOT_VERIFIED, NameInfo, nameInfoCss } from "./DisplayNameInfo.jsx";
 import {
   LICENCE_SHORT,
@@ -146,6 +147,8 @@ ${nameInfoCss}
 .lg-commitment-value {
   font-family:var(--mono); font-size:.74rem; color:rgba(232,234,240,.6); word-break:break-all;
 }
+.lg-check { font-size:.74rem; color:var(--gold-light); text-decoration:none; white-space:nowrap; }
+.lg-check:hover { color:var(--gold); }
 .lg-meta {
   display:flex; flex-wrap:wrap; gap:.3rem 1rem;
   font-size:.86rem; color:rgba(232,234,240,.6); margin-bottom:.7rem;
@@ -216,6 +219,7 @@ function Row({ record, verdict, displayName }) {
         <div className="lg-commitment">
           <span className="lg-commitment-label">{COMMITMENT_LABEL}</span>
           <code className="lg-commitment-value">{d.commitment}</code>
+          <a className="lg-check" href={`/verify/${encodeURIComponent(record.reference)}${navSuffix()}#${CHECK_ANCHOR}`}>{CHECK_TEXT.ledgerLink}</a>
         </div>
       )}
 

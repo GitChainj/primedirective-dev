@@ -36,7 +36,7 @@ const TEST_SALT = Buffer.alloc(16, 0x5a);
 const FACTS = {
   reference: "UPD-2026-T8101",
   adopterName: "Test Adopter (B2)",
-  adopterCommitment: commitAdopterName("Test Adopter (B2)", TEST_SALT),
+  adopterCommitment: await commitAdopterName("Test Adopter (B2)", TEST_SALT),
   adoptionDate: "2026-10-01",
   adoptionPath: "person",
   identityClass: "public_name",
@@ -114,13 +114,13 @@ test("the payload omits the four fields the service sets itself", () => {
   }
 });
 
-test("the payload names the reference's own verify URL", () => {
+test("the payload names the reference's own verify URL", async () => {
   const doc = buildUnsignedAttestation(FACTS);
   assert.strictEqual(doc.verification_url, `https://conscience.wiki/verify/${FACTS.reference}`);
   assert.strictEqual(doc.adopter, undefined);
   assert.strictEqual(doc.adopter_commitment, FACTS.adopterCommitment);
   assert.match(doc.adopter_commitment, /^sha256-salted:[0-9a-f]{64}$/);
-  assert.ok(verifyAdopterCommitment("Test Adopter (B2)", TEST_SALT, doc.adopter_commitment));
+  assert.ok(await verifyAdopterCommitment("Test Adopter (B2)", TEST_SALT, doc.adopter_commitment));
   assert.strictEqual(doc.adopted_date, FACTS.adoptionDate);
   assert.strictEqual(doc.status, "adopted");
 });
@@ -151,9 +151,9 @@ test("the ai-system path keeps the cleartext adopter and emits no commitment", (
 
 // ── Commitment-only subjects on every erasable path ──
 
-test("[ai-system, commitment supplied] a single-individual AI signs the commitment, never its name", () => {
+test("[ai-system, commitment supplied] a single-individual AI signs the commitment, never its name", async () => {
   const { adopterName, ...noName } = AI_FACTS;
-  const commitment = commitAdopterName(adopterName, TEST_SALT);
+  const commitment = await commitAdopterName(adopterName, TEST_SALT);
   const doc = buildUnsignedAttestation({ ...noName, adopterCommitment: commitment });
   assert.strictEqual(doc.adopter_commitment, commitment);
   assert.strictEqual("adopter" in doc, false, "no adopter key at all");
@@ -164,8 +164,8 @@ test("[ai-system, commitment supplied] a single-individual AI signs the commitme
   assert.strictEqual(doc.adopter_did, AI_FACTS.adopterDid);
 });
 
-test("[ai-system, both name and commitment] refused — exactly one subject", () => {
-  const commitment = commitAdopterName(AI_FACTS.adopterName, TEST_SALT);
+test("[ai-system, both name and commitment] refused — exactly one subject", async () => {
+  const commitment = await commitAdopterName(AI_FACTS.adopterName, TEST_SALT);
   assert.throws(
     () => buildUnsignedAttestation({ ...AI_FACTS, adopterCommitment: commitment }),
     (err) => err.message === AI_SUBJECT_EXACTLY_ONE,
