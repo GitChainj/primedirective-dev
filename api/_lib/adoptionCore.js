@@ -51,8 +51,12 @@ import { newSalt, commitAdopterName, bytesToHex } from "../../src/lib/adopterCom
 import { isBlockedName } from "../../src/lib/displayNameFilter.js";
 import { computeCommitmentHash, COMMITMENT_RECIPE } from "../../src/lib/adoptionHash.js";
 import { expiresFromDate } from "../../src/lib/adoptionTerm.js";
-import { putAdopterSalt, undoAdopterSalt, SaltStoreUnavailableError } from "./saltStoreClient.js";
+import {
+  putAdopterSalt, undoAdopterSalt, SaltStoreUnavailableError,
+  putAdoptionContact, undoAdoptionContact, AdoptionContactUnavailableError,
+} from "./saltStoreClient.js";
 import { allocateReference } from "./referenceClient.js";
+import { registryLink } from "./registries.js";
 
 export const REPO_OWNER = "GitChainj";
 export const REPO_NAME = "primedirective-dev";
@@ -112,6 +116,20 @@ export function computeAdoptionHash({ name, path, date, conscienceVersion }) {
 function blank(v) {
   return v === undefined || v === null || (typeof v === "string" && v.trim() === "");
 }
+
+// The shape rules the signing service applies to a stored contact
+// (upd-signing-service server.js CONTACT_FIELDS), checked here first so a
+// malformed name or address gets its own message instead of "Nothing was
+// published".
+const CONTACT_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const CONTACT_NAME_MAX = 200;
+function plausibleEmail(v) {
+  const s = String(v).trim();
+  return s.length <= 254 && CONTACT_EMAIL_RE.test(s);
+}
+function tooLong(v, max = CONTACT_NAME_MAX) {
+  return !blank(v) && String(v).trim().length > max;
+}
 function line(value) {
   if (blank(value)) return `_(not provided)_`;
   return String(value).trim();
@@ -151,10 +169,11 @@ export function nameIsDisplayed(path, d) {
 }
 
 // Contact email is PRIVATE, like the business number (D3 / integrity-audit F1):
-// the public issue never carries it. The address is used only for the
-// confirmation and welcome emails (sent via Proton SMTP from the submitted form
-// data) and, for registered organisations, the private steward email — never
-// the public ledger record.
+// the public issue never carries it. The address is used for the confirmation
+// and welcome emails (sent via Proton SMTP from the submitted form data); an
+// organisation's address is also sealed, with its representative and business
+// number, as the adoption's private contact (adoptionContactFor) — never the
+// public ledger record, and never in the Steward's emails.
 function privateNote(value) {
   return blank(value) ? `_(not provided)_` : `Provided — held privately.`;
 }
@@ -281,10 +300,11 @@ function buildAIBody(d) {
     independent
       ? `_(optional — the adoption belongs to the AI)_`
       : `_(operator submitting on behalf of the AI)_`,
-    // The operator's name is a person's contact detail, held privately like the
-    // email (Privacy §2.9) — it goes only to the private consent record, never
-    // onto this public issue. Most of all for a single-individual AI, whose
-    // operator is often the very person the commitment route protects.
+    // The operator's name and email are a person's contact details, held
+    // privately (Privacy §2.9): sealed at the signing service for the Steward
+    // alone (adoptionContactFor), never on this public issue and never in any
+    // email. Most of all for a single-individual AI, whose operator is often the
+    // very person the commitment route protects.
     `**Name:** ${privateNote(d.stewardName)}`,
     `**Email:** ${privateNote(d.stewardEmail)}`,
     ``,
@@ -308,11 +328,15 @@ export function validate(path, d) {
     if (blank(d.organisationName)) return "Organisation name is required";
     if (blank(d.orgType) || !ORG_TYPE_LABELS[d.orgType]) return "Organisation type is required";
     if (blank(d.representativeName)) return "Representative name is required";
+    if (tooLong(d.representativeName)) return "Representative name must be 200 characters or fewer";
     if (blank(d.representativeRole)) return "Representative role is required";
     if (blank(d.email)) return "Email is required";
+    if (!plausibleEmail(d.email)) return "Email must be a valid email address";
     if (blank(d.size)) return "Organisation size is required";
     if (isRegisteredOrgType(d.orgType) && blank(d.country)) return "Country of registration is required";
+    if (tooLong(d.country, 200)) return "Country must be 200 characters or fewer";
     if (d.country === "United States" && blank(d.usState)) return "State is required for United States";
+    if (isRegisteredOrgType(d.orgType) && tooLong(d.businessNumber, 100)) return "Business number must be 100 characters or fewer";
     if (d.deploysAI && blank(d.aiCount)) return "AI deployment count is required";
     return null;
   }
@@ -336,16 +360,53 @@ export function validate(path, d) {
       return "Key custody must be operator_held, self_generated or enclave_attested";
     }
     if (d.submissionType === "steward") {
-      if (blank(d.stewardName)) return "Steward name is required";
-      if (blank(d.stewardEmail)) return "Steward email is required";
+      if (blank(d.stewardName)) return "Operator name is required";
+      if (blank(d.stewardEmail)) return "Operator email is required";
     } else if (d.submissionType === "independent") {
       if (blank(d.briefStatement)) return "Brief statement of conscience is required";
     } else {
       return "Submission type is required";
     }
+    // The operator's contact is optional on the independent path, but when
+    // given on either path it must be storable.
+    if (tooLong(d.stewardName)) return "Operator name must be 200 characters or fewer";
+    if (!blank(d.stewardEmail) && !plausibleEmail(d.stewardEmail)) return "Operator email must be a valid email address";
     return null;
   }
   return "Unknown adoption path";
+}
+
+// ── The adoption's private contact ──
+// What is sealed at the signing service for the Steward alone (legitimate
+// interests, with notice), or null when there is nothing to store:
+//   ai-system    -> the operator's name and/or email, only when one was given;
+//   organisation -> always: the representative's name and email, the type, the
+//                   country, and — for a registered type — the business number
+//                   and registry link the Steward needs to verify it.
+// The organisation's OWN name is never here: it is the salted, erasable name in
+// the salt record. A person adoption has no contact. Values are trimmed.
+export function adoptionContactFor(path, d) {
+  const t = (v) => (blank(v) ? undefined : String(v).trim());
+  if (path === "ai-system") {
+    const name = t(d.stewardName);
+    const email = t(d.stewardEmail);
+    if (!name && !email) return null;
+    return { kind: "operator", fields: { ...(name ? { name } : {}), ...(email ? { email } : {}) } };
+  }
+  if (path === "organisation") {
+    const fields = { name: t(d.representativeName), email: t(d.email), org_type: ORG_TYPE_LABELS[d.orgType] || t(d.orgType) };
+    if (!blank(d.country)) fields.country = orgLocation(d);
+    if (isRegisteredOrgType(d.orgType)) {
+      if (t(d.businessNumber)) fields.business_number = t(d.businessNumber);
+      if (!blank(d.country)) {
+        const registry = registryLink(d.country, d.usState);
+        if (registry.label) fields.registry_label = registry.label;
+        if (registry.url && /^https:\/\/\S+$/.test(registry.url)) fields.registry_url = registry.url;
+      }
+    }
+    return { kind: "organisation", fields };
+  }
+  return null;
 }
 
 export function buildSections(path, d) {
@@ -467,6 +528,7 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
   // Injection seam, like octokit: tests pass a fake; production uses the real
   // client. The salt and name travel only through this call.
   const saltStore = opts.saltStore ?? { put: putAdopterSalt, undo: undoAdopterSalt };
+  const contacts = opts.contacts ?? { put: putAdoptionContact, undo: undoAdoptionContact };
   const references = opts.references ?? { allocate: allocateReference };
   const adoptionYear = Number(adoptionDate.slice(0, 4));
   const adopterName = displayName(path, data);
@@ -579,6 +641,26 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     prefsKey = stored.prefsKey;
   }
 
+  // Fail closed, likewise: the adoption's private contact (an AI's operator, an
+  // organisation's representative) is sealed at the signing service BEFORE any
+  // public record exists, or nothing is published. If it is refused, the salt
+  // record written just above is undone, so nothing unpublished is left behind.
+  const contact = adoptionContactFor(path, data);
+  let contactStored = false;
+  if (contact) {
+    const put = await contacts.put({
+      reference, kind: contact.kind, expires: expiresFromDate(adoptionDate), fields: contact.fields,
+    });
+    if (!put || !put.ok) {
+      if (put && put.status === 409) {
+        console.error(`CONTACT COLLISION: ${reference} already has a contact — the allocator issued a number that is already in use; nothing published. Check the counter and re-run seed-references.`);
+      }
+      if (useCommitment) await undoSaltAfterRefusal(saltStore, reference, "the contact store refused");
+      throw new AdoptionContactUnavailableError(put);
+    }
+    contactStored = true;
+  }
+
   const baseBody = [
     ...sections,
     ``,
@@ -667,12 +749,13 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     // returned after the issue was created, and a timeout or network error has
     // no answer at all — so nothing is undone and the error is rethrown unchanged.
     if (err && err.response && err.status >= 400 && err.status < 500) {
-      if (useCommitment) {
-        const undone = typeof saltStore.undo === "function"
-          ? await saltStore.undo(reference)
+      if (useCommitment) await undoSaltAfterRefusal(saltStore, reference, "GitHub refused the issue");
+      if (contactStored) {
+        const undone = typeof contacts.undo === "function"
+          ? await contacts.undo(reference)
           : { ok: false, reason: "no_undo" };
         if (!undone || !undone.ok) {
-          console.error(`Salt record for ${reference} could not be undone after GitHub refused the issue (${undone && undone.reason}); a retry takes a fresh reference, and this record awaits the steward.`);
+          console.error(`Contact for ${reference} could not be undone after GitHub refused the issue (${undone && undone.reason}); a retry takes a fresh reference, and this contact awaits the steward.`);
         }
       }
       throw new IssueNotCreatedError(reference, err.status);
@@ -693,6 +776,18 @@ export async function createAdoptionIssue(octokit, { path, data, adoptionDate, d
     result.hashRecipe = COMMITMENT_RECIPE;
   }
   return result;
+}
+
+// Undo this adoption's just-written salt record because nothing public will be
+// created for it. A failure is logged by reference only; the record then awaits
+// the steward, and a retry takes a fresh reference.
+async function undoSaltAfterRefusal(saltStore, reference, why) {
+  const undone = typeof saltStore.undo === "function"
+    ? await saltStore.undo(reference)
+    : { ok: false, reason: "no_undo" };
+  if (!undone || !undone.ok) {
+    console.error(`Salt record for ${reference} could not be undone after ${why} (${undone && undone.reason}); a retry takes a fresh reference, and this record awaits the steward.`);
+  }
 }
 
 function extractReference(body) {

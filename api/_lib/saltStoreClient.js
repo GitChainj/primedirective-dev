@@ -107,3 +107,62 @@ export async function undoAdopterSalt(reference, env = process.env) {
     return { ok: false, status: 0, reason: timedOut ? "timeout" : "network" };
   }
 }
+
+// ── Adoption contacts ──
+// The private contact behind an adoption — the AI's operator, or the
+// organisation's representative — sealed at the signing service for the Steward
+// alone (PUT /adoption-contact; upd-signing-service e128aaa). Stored BEFORE the
+// public issue; a non-ok result is fatal to the adoption, which the caller turns
+// into AdoptionContactUnavailableError. Like the salt, the contact travels in the
+// request body and nowhere else: never logged, returned or put in an error.
+
+export class AdoptionContactUnavailableError extends Error {
+  constructor(result) {
+    super(`adoption contact store unavailable: ${result && result.reason} (status ${result && result.status})`);
+    this.name = "AdoptionContactUnavailableError";
+    this.status = result && result.status;
+    this.reason = result && result.reason;
+  }
+}
+
+// PUT { reference, kind, expires, ...fields }. Never throws. { ok: true,
+// status: 201 } on 201, otherwise { ok: false, status, reason } with reason
+// "not_configured" | "timeout" | "network" | `http_<status>`.
+export async function putAdoptionContact({ reference, kind, expires, fields }, env = process.env) {
+  if (!saltStoreConfigured(env)) return { ok: false, status: 0, reason: "not_configured" };
+  const url = env.UPD_SIGNING_SERVICE_URL.replace(/\/+$/, "") + "/adoption-contact";
+  try {
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.UPD_SIGNING_SERVICE_TOKEN}`,
+      },
+      body: JSON.stringify({ reference, kind, expires, ...fields }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.status === 201 ? { ok: true, status: 201 } : { ok: false, status: res.status, reason: `http_${res.status}` };
+  } catch (err) {
+    const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return { ok: false, status: 0, reason: timedOut ? "timeout" : "network" };
+  }
+}
+
+// Undo a contact this site has only just written, when GitHub refused the issue
+// (POST /adoption-contact/<reference>/undo; the same rules as the salt undo).
+// { ok: true } on 204, otherwise { ok: false, status, reason }. Never throws.
+export async function undoAdoptionContact(reference, env = process.env) {
+  if (!saltStoreConfigured(env)) return { ok: false, status: 0, reason: "not_configured" };
+  const url = env.UPD_SIGNING_SERVICE_URL.replace(/\/+$/, "") + `/adoption-contact/${encodeURIComponent(reference)}/undo`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.UPD_SIGNING_SERVICE_TOKEN}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.status === 204 ? { ok: true, status: 204 } : { ok: false, status: res.status, reason: `http_${res.status}` };
+  } catch (err) {
+    const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return { ok: false, status: 0, reason: timedOut ? "timeout" : "network" };
+  }
+}

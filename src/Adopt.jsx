@@ -6,6 +6,7 @@ import { DISCLOSURE } from "./consent/disclosure.js";
 import ConscienceMark from "./ConscienceMark.jsx";
 import { previewMarkName, aiMarkName } from "./lib/confirmPage.js";
 import { PUBLIC_HINTS } from "./lib/publicFieldHints.js";
+import { PRIVATE_HINTS } from "./lib/privateFieldHints.js";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
@@ -2179,6 +2180,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel required>Your name</FieldLabel>
+        <span className="adopt-form-hint">{PRIVATE_HINTS.orgRepresentativeName}</span>
         <input
           className="adopt-form-input"
           type="text"
@@ -2204,9 +2206,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
 
       <div className="adopt-form-field">
         <FieldLabel required>Email</FieldLabel>
-        <span className="adopt-form-hint">
-          Used only for ledger contact and anonymisation requests. Not published.
-        </span>
+        <span className="adopt-form-hint">{PRIVATE_HINTS.orgEmail}</span>
         <input
           className="adopt-form-input"
           type="email"
@@ -2571,7 +2571,7 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
 
       <div className="adopt-form-field">
         <FieldLabel required={isSteward}>Operator — email</FieldLabel>
-        <span className="adopt-form-hint">Used only to contact the operator. Not published.</span>
+        <span className="adopt-form-hint">{PRIVATE_HINTS.operatorEmail}</span>
         <input
           className="adopt-form-input"
           type="email"

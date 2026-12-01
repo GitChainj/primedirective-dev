@@ -25,7 +25,7 @@ import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
 import { verifyAdoptionPossession, CHALLENGE_TTL_MS } from "./adopt-challenge.js";
 import { claimIdForChallenge, serviceClaims, issueNumberFrom } from "./_lib/confirmClaim.js";
-import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
+import { SaltStoreUnavailableError, AdoptionContactUnavailableError } from "./_lib/saltStoreClient.js";
 
 // ── Rate limiting ──
 //
@@ -62,13 +62,14 @@ export const NOTHING_PUBLISHED_MESSAGE = "Nothing was published. Please try agai
 export const OUTCOME_UNKNOWN_MESSAGE =
   "Your adoption is being recorded, but its outcome is not yet known. Do not submit again: check the public ledger for your adoption, or write to human@primedirective.dev with the time you submitted.";
 
-// deps (tests only): newOctokit, verifyPossession, saltStore, references, claims.
+// deps (tests only): newOctokit, verifyPossession, saltStore, contacts, references, claims.
 // Production uses the defaults.
 export function makeAdoptHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
   const verifyPossession = deps.verifyPossession || verifyAdoptionPossession;
   const issueOpts = {
     ...(deps.saltStore ? { saltStore: deps.saltStore } : {}),
+    ...(deps.contacts ? { contacts: deps.contacts } : {}),
     ...(deps.references ? { references: deps.references } : {}),
   };
   return async function handler(req, res) {
@@ -180,11 +181,11 @@ export function makeAdoptHandler(deps = {}) {
         }, issueOpts);
       } catch (createErr) {
         // Nothing public was written (no reference could be reserved, the salt
-        // store refused, or GitHub answered a 4xx and created nothing): release
-        // the claim so the same challenge can be retried within its five
-        // minutes. Any other failure leaves it pending — an issue may exist, so
-        // a retry must not create.
-        if (createErr instanceof ReferenceUnavailableError || createErr instanceof SaltStoreUnavailableError || createErr instanceof IssueNotCreatedError) {
+        // store or the contact store refused, or GitHub answered a 4xx and
+        // created nothing): release the claim so the same challenge can be
+        // retried within its five minutes. Any other failure leaves it pending —
+        // an issue may exist, so a retry must not create.
+        if (createErr instanceof ReferenceUnavailableError || createErr instanceof SaltStoreUnavailableError || createErr instanceof AdoptionContactUnavailableError || createErr instanceof IssueNotCreatedError) {
           const released = await claims.release(claimId);
           if (!released.ok || released.status !== 204) {
             console.error("Adoption challenge claim could not be released; it clears when the challenge expires.");
@@ -245,11 +246,12 @@ export function makeAdoptHandler(deps = {}) {
       }
 
       // Private accountability copy; a mail failure must never undo an adoption.
+      // No operator here: the operator's contact is sealed at the signing
+      // service, where erasure reaches it, and never put in a mailbox.
       try {
         await sendConsentRecordEmail({
           reference, path,
           adopterName: aiConsentRecordName(data),
-          operatorName: (data.stewardName && String(data.stewardName).trim()) || null,
           consent,
         });
       } catch (mailErr) {
@@ -300,6 +302,10 @@ export function makeAdoptHandler(deps = {}) {
       }
       if (err instanceof SaltStoreUnavailableError) {
         console.error("AI adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
+        return res.status(503).json({ error: "adoption_not_recorded", message: NOTHING_PUBLISHED_MESSAGE });
+      }
+      if (err instanceof AdoptionContactUnavailableError) {
+        console.error("AI adoption not recorded — operator contact could not be stored:", err.reason, `(status ${err.status})`);
         return res.status(503).json({ error: "adoption_not_recorded", message: NOTHING_PUBLISHED_MESSAGE });
       }
       // No reference could be reserved: nothing was written anywhere.

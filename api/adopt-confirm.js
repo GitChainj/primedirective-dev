@@ -2,9 +2,10 @@
 //
 // Verifies the HMAC confirmation token, creates the public ledger issue (using
 // the date/name pinned in the token, so the hash matches what it would have
-// been at submit time), and — for a registered organisation — sends the private
-// steward verification email with the business number and a direct registry
-// link (D3 + Additions 2/3). Returns the display facts so the confirmation page
+// been at submit time), and — for a registered organisation — sends the Steward
+// a reference-only notice that a verification awaits (the business number,
+// registry link and representative are in the sealed adoption contact, read with
+// the adoption-contact CLI). Returns the display facts so the confirmation page
 // can render the Seal/Mark and trigger the welcome email, on any device.
 //
 // SINGLE-USE. A token creates at most one adoption, however many times (or
@@ -28,10 +29,9 @@ import {
 } from "./_lib/adoptionCore.js";
 import { verifyToken } from "./_lib/adoptToken.js";
 import { confirmResponseBody } from "./_lib/confirmResponse.js";
-import { registryLink } from "./_lib/registries.js";
 import { sendStewardEmail, sendConsentRecordEmail, sendAttestationRecordEmail } from "./_lib/email.js";
 import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
-import { SaltStoreUnavailableError } from "./_lib/saltStoreClient.js";
+import { SaltStoreUnavailableError, AdoptionContactUnavailableError } from "./_lib/saltStoreClient.js";
 import { claimIdFor, serviceClaims, issueNumberFrom } from "./_lib/confirmClaim.js";
 import { STUCK_MESSAGE } from "../src/lib/confirmPage.js";
 
@@ -40,11 +40,14 @@ export const NOT_RECORDED_MESSAGE =
 export const ERASED_MESSAGE =
   "This confirmation link has already been used, and the adoption it created has since been erased. To adopt again, start from the adoption form.";
 
-// deps (tests only): newOctokit, claims, saltStore, references. Production uses the defaults.
+// deps (tests only): newOctokit, claims, saltStore, contacts, references, sendSteward.
+// Production uses the defaults.
 export function makeAdoptConfirmHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
+  const sendSteward = deps.sendSteward || sendStewardEmail;
   const issueOpts = {
     ...(deps.saltStore ? { saltStore: deps.saltStore } : {}),
+    ...(deps.contacts ? { contacts: deps.contacts } : {}),
     ...(deps.references ? { references: deps.references } : {}),
   };
   return async function handler(req, res) {
@@ -118,15 +121,17 @@ export function makeAdoptConfirmHandler(deps = {}) {
     try {
       created = await createAdoptionIssue(octokit, { path, data, adoptionDate: date, disclosureVersion: consent && consent.disclosureVersion }, issueOpts);
     } catch (err) {
-      // Nothing public was written in three cases, and the claim is released so
+      // Nothing public was written in four cases, and the claim is released so
       // the same link works on retry (with a fresh reference):
       //   - no reference could be reserved, before anything was written;
       //   - the salt store refused, before any public write;
+      //   - the contact store refused, before any public write (the salt write
+      //     has already been undone inside createAdoptionIssue);
       //   - GitHub ANSWERED and refused the issue (IssueNotCreatedError); the salt
       //     write has already been undone inside createAdoptionIssue.
       // Any other failure (timeout, network, or after the issue exists) leaves
       // the claim pending — an issue may exist, so a retry must not create.
-      if (err instanceof ReferenceUnavailableError || err instanceof SaltStoreUnavailableError || err instanceof IssueNotCreatedError) {
+      if (err instanceof ReferenceUnavailableError || err instanceof SaltStoreUnavailableError || err instanceof AdoptionContactUnavailableError || err instanceof IssueNotCreatedError) {
         const released = await claims.release(claimId);
         if (!released.ok || released.status !== 204) {
           console.error("Confirmation claim could not be released; the link will show as in progress until it expires.");
@@ -151,16 +156,15 @@ export function makeAdoptConfirmHandler(deps = {}) {
       console.error(`Confirmation claim not finalised for ${reference} (adoption recorded):`, finalized.ok ? finalized.status : finalized.reason);
     }
 
-    // Private steward email for registered organisations (business number stays
-    // out of the public issue). Best-effort — never blocks the confirmation.
+    // Steward notice for registered organisations: the reference and the issue
+    // link ONLY. The organisation's name is its salted, erasable name and must
+    // not sit in a mailbox erasure cannot reach; the representative, email,
+    // business number and registry link are in the sealed contact, which the
+    // Steward reads with `upd-signing-service adoption-contact <reference>`.
+    // Best-effort — never blocks the confirmation.
     if (path === "organisation" && isRegisteredOrgType(data.orgType)) {
       try {
-        const registry = registryLink(data.country, data.usState);
-        await sendStewardEmail({
-          adopterName, representativeName: data.representativeName,
-          orgType: data.orgType, businessNumber: data.businessNumber,
-          registry, country: data.country, reference, issueUrl: issue.html_url, email: data.email,
-        });
+        await sendSteward({ reference, issueUrl: issue.html_url });
       } catch (mailErr) {
         console.error("Steward email failed (adoption still recorded):", mailErr && mailErr.message);
       }
@@ -220,6 +224,15 @@ export function makeAdoptConfirmHandler(deps = {}) {
       // Fail closed: the salt could not be stored, so NOTHING was published and
       // no email or attestation was issued. Ask the adopter to try again.
       console.error("Adoption not recorded — salt store unavailable:", err.reason, `(status ${err.status})`);
+      return res.status(503).json({
+        error: "adoption_not_recorded",
+        message: NOT_RECORDED_MESSAGE,
+      });
+    }
+    if (err instanceof AdoptionContactUnavailableError) {
+      // The contact could not be stored: nothing was published, the salt write
+      // has been undone and the claim released.
+      console.error("Adoption not recorded — organisation contact could not be stored:", err.reason, `(status ${err.status})`);
       return res.status(503).json({
         error: "adoption_not_recorded",
         message: NOT_RECORDED_MESSAGE,

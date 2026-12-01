@@ -17,6 +17,7 @@ import assert from "node:assert";
 
 import { createAdoptionIssue } from "../api/_lib/adoptionCore.js";
 import { fakeReferences } from "./fake-references.js";
+import { fakeContacts } from "./fake-contacts.js";
 import { putAdopterSalt, SaltStoreUnavailableError } from "../api/_lib/saltStoreClient.js";
 import { welcomeEmailHtml } from "../api/_lib/email.js";
 import { computeCommitmentHash } from "../src/lib/adoptionHash.js";
@@ -54,12 +55,15 @@ async function assertCommitmentRow(path, data, expectedName, forbidden = []) {
   let putArgs = null;
   const saltStore = { put: async (a) => { order.push("put"); putArgs = a; return { ok: true, status: 201 }; } };
   const octokit = fakeOctokit({ order });
+  const contacts = fakeContacts({ events: order });
 
-  const result = await createAdoptionIssue(octokit, { path, data, adoptionDate: DATE }, { saltStore, references: fakeReferences() });
+  const result = await createAdoptionIssue(octokit, { path, data, adoptionDate: DATE }, { saltStore, contacts, references: fakeReferences() });
   const issue = octokit.created[0];
 
-  // The salt is stored BEFORE anything is published.
-  assert.deepStrictEqual(order, ["put", "create"], "saltStore.put must run before issues.create");
+  // The salt (and, for an organisation, its contact) is stored BEFORE anything
+  // is published.
+  assert.deepStrictEqual(order, path === "organisation" ? ["put", "contact", "create"] : ["put", "create"],
+    "saltStore.put (and the contact) must run before issues.create");
 
   // Title carries the reference, never the name.
   assert.ok(issue.title.includes(result.reference), "title must carry the reference");

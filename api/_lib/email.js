@@ -2,7 +2,7 @@
 //
 // Transactional email for the adoption flow, sent over Proton SMTP submission
 // (nodemailer, STARTTLS on port 587): the confirmation email (step 1, D4), the
-// private steward verification email (D3 + Additions 2/3), and the welcome pack
+// reference-only steward verification notice, and the welcome pack
 // with the Seal/Mark PNGs (D5). Templates are plain, self-contained inline-HTML
 // in the project's reverent voice — deep navy and gold, no marketing. Every
 // send is wrapped so a mail failure never blocks an adoption from being recorded.
@@ -106,31 +106,33 @@ export async function sendConfirmationEmail({ to, confirmUrl, greetingName }) {
   });
 }
 
-// ── Private steward verification email (D3 + Additions 2/3) ──
-export async function sendStewardEmail({ adopterName, representativeName, orgType, businessNumber, registry, country, reference, issueUrl, email }) {
-  const registryHtml = registry && registry.url
-    ? `<a href="${esc(registry.url)}" style="color:#2e6b9e;text-decoration:none;font-weight:700">${esc(registry.label)} &mdash; open registry search →</a>`
-    : `Registry: search ${esc(registry && registry.label ? registry.label : country || "the")} corporate registry`;
+// ── Steward verification notice (registered organisations) ──
+// REFERENCE ONLY. The organisation's name is its salted, erasable name, so it
+// must not sit in a mailbox that erasure cannot reach — the same rule as the
+// consent record. The representative, contact email, business number and
+// registry link are sealed in the adoption contact at the signing service; the
+// Steward reads them with `upd-signing-service adoption-contact <reference>`.
+// No reply-to: this mail carries no address. Pure builders, so the content is
+// testable without a mail transport.
+export function stewardVerificationSubject(reference) {
+  return `Verify organisation adoption — ${reference}`;
+}
 
-  const html = shell(`
-    <p style="margin:0 0 14px"><strong>Organisation adoption — verification requested.</strong></p>
-    <table style="width:100%;border-collapse:collapse;font-size:14px">
-      <tr><td style="padding:6px 0;color:#6b7280;width:170px">Organisation</td><td style="padding:6px 0"><strong>${esc(adopterName)}</strong></td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Representative</td><td style="padding:6px 0"><strong>${esc(representativeName || "(not provided)")}</strong></td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Reference</td><td style="padding:6px 0">${esc(reference || "—")}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Organisation type</td><td style="padding:6px 0">${esc(orgType || "—")}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Country of registration</td><td style="padding:6px 0"><strong>${esc(registry && registry.label ? registry.label : country || "—")}</strong></td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Business number</td><td style="padding:6px 0"><strong>${esc(businessNumber || "(not provided)")}</strong></td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Contact email</td><td style="padding:6px 0">${esc(email || "—")}</td></tr>
-    </table>
-    <p style="margin:18px 0 6px;color:#6b7280;font-size:13px">Verify against the public registry:</p>
-    <p style="margin:0 0 20px;font-size:15px">${registryHtml}</p>
-    ${issueUrl ? `<p style="margin:0 0 8px">${button(issueUrl, "Open the ledger issue →")}</p><p style="margin:8px 0 0;font-size:13px;color:#6b7280">Once verified, add the <code>org-verified</code> label to unlock the organisation Mark.</p>` : ""}
+export function stewardVerificationHtml({ reference, issueUrl }) {
+  return shell(`
+    <p style="margin:0 0 14px"><strong>An organisation adoption awaits verification.</strong></p>
+    <p style="margin:0 0 18px">Reference: <strong>${esc(reference)}</strong></p>
+    ${issueUrl ? `<p style="margin:0 0 18px">${button(issueUrl, "Open the ledger issue →")}</p>` : ""}
+    <p style="margin:0 0 8px;font-size:14px">Run <code>upd-signing-service adoption-contact ${esc(reference)}</code> for the registry check.</p>
+    <p style="margin:0;font-size:13px;color:#6b7280">Once verified, add the <code>org-verified</code> label to unlock the organisation Mark.</p>
   `);
+}
+
+export async function sendStewardEmail({ reference, issueUrl }) {
   return send({
-    from: FROM, to: STEWARD, replyTo: email || undefined,
-    subject: `Verify organisation adoption: ${adopterName}${reference ? ` (${reference})` : ""}`,
-    html,
+    from: FROM, to: STEWARD,
+    subject: stewardVerificationSubject(reference),
+    html: stewardVerificationHtml({ reference, issueUrl }),
   });
 }
 
@@ -233,19 +235,18 @@ export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, 
 // only. A name kept in a mailbox would sit outside the salt store, where
 // crypto-erasure cannot reach it. The "Adopter (as recorded)" row exists only on
 // the ai-system path (an ordinary AI's public name, or the withheld marker for a
-// single-individual AI), together with the AI operator's private contact name.
-// The row is dropped here by path, whatever a caller passes, so a person's or
-// organisation's name cannot reach this record by mistake.
+// single-individual AI). The row is dropped here by path, whatever a caller
+// passes, so a person's or organisation's name cannot reach this record by
+// mistake. NO contact appears here on any path — not an AI's operator, not an
+// organisation's representative: a contact is sealed at the signing service,
+// where erasure reaches it. This function takes no contact parameter at all.
 // Pure, so the rows are testable without a mail transport.
-export function consentRecordHtml({ reference, path, adopterName, operatorName, consent }) {
+export function consentRecordHtml({ reference, path, adopterName, consent }) {
   const isAiSystem = path === "ai-system";
   const rows = [
     ["Reference", reference],
     ["Adoption path", path],
     ...(isAiSystem ? [["Adopter (as recorded)", adopterName]] : []),
-    // The AI path's operator contact: kept here, privately, because it is no
-    // longer on the public issue. Present only when one was given.
-    ...(isAiSystem && operatorName ? [["Operator (private contact)", operatorName]] : []),
     ["Consent given at", consent && consent.at],
     ["Disclosure version", consent && consent.disclosureVersion],
     ["Identity class", consent && consent.identityClass],

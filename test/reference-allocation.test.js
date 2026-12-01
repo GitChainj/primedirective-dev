@@ -38,6 +38,7 @@ import {
 } from "../src/lib/referenceOrder.js";
 import { fakeClaims } from "./fake-claims.js";
 import { fakeReferences } from "./fake-references.js";
+import { fakeContacts } from "./fake-contacts.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
@@ -80,19 +81,20 @@ function world({ counts = [0, 0, 0], countFails = false, dedupeMatch = null, ref
   return {
     events, queries, created, saltPuts, claims, octokit,
     references: fakeReferences({ events, fail: refFail }),
+    contacts: fakeContacts({ events }),
     saltStore: {
       put: async (a) => { events.push("put"); saltPuts.push(a.reference); return { ok: true, status: 201, prefsKey: "a".repeat(64) }; },
       undo: async () => ({ ok: true, status: 204 }),
     },
   };
 }
-const milestones = (events) => events.filter((e) => ["claim", "dedupe", "allocate", "put", "create"].includes(e));
+const milestones = (events) => events.filter((e) => ["claim", "dedupe", "allocate", "put", "contact", "create"].includes(e));
 
 const res = () => ({ statusCode: null, body: null, headers: {}, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } });
 
 async function confirm(w, { path: p = "person", data = PERSON, date = "2026-11-26" } = {}) {
   const token = signToken({ path: p, date, tier: p === "organisation" ? "organisation" : "individual", data, consent: CONSENT });
-  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims: w.claims, saltStore: w.saltStore, references: w.references });
+  const handler = makeAdoptConfirmHandler({ newOctokit: () => w.octokit, claims: w.claims, saltStore: w.saltStore, contacts: w.contacts, references: w.references });
   const r = res();
   await handler({ method: "POST", body: { token } }, r);
   return { r, claimId: claimIdFor(token) };
@@ -103,7 +105,7 @@ const canon = (ch) => crypto.createHash("sha256").update(String(ch.mac)).digest(
 async function challenge(w, extra = {}) {
   const ch = { type: "adopt-pop-challenge", nonce: "n", did: DID, mac: crypto.randomBytes(8).toString("hex"), issued_at: new Date().toISOString() };
   const handler = makeAdoptHandler({
-    newOctokit: () => w.octokit, claims: w.claims, saltStore: w.saltStore, references: w.references,
+    newOctokit: () => w.octokit, claims: w.claims, saltStore: w.saltStore, contacts: w.contacts, references: w.references,
     verifyPossession: async ({ challenge: c }) => ({ ok: true, mac: canon(c) }),
   });
   const r = res();
@@ -130,11 +132,12 @@ test("[order, person] claim → dedupe → allocate → salt PUT → issue; the 
   assert.deepStrictEqual(w.saltPuts, ["UPD-2026-0001"]);
 });
 
-test("[order, organisation] claim → dedupe → allocate → salt PUT → issue", async () => {
+test("[order, organisation] claim → dedupe → allocate → salt PUT → contact PUT → issue", async () => {
   const w = world();
   const { r } = await confirm(w, { path: "organisation", data: ORG });
   assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
-  assert.deepStrictEqual(milestones(w.events), ["claim", "dedupe", "allocate", "put", "create"]);
+  assert.deepStrictEqual(milestones(w.events), ["claim", "dedupe", "allocate", "put", "contact", "create"]);
+  assert.deepStrictEqual(w.contacts.puts.map((p) => p.reference), [r.body.reference], "the contact is stored under the same reference");
 });
 
 test("[order, ordinary AI] claim → dedupe → allocate → issue (no salt record)", async () => {

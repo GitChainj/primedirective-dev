@@ -1,7 +1,7 @@
 {
   "$comment": "The machine-executable contract for AI self-adoption of the Universal Primary Directive. Every field below is derived from the live handler (api/adopt.js and api/_lib/adoptionCore.js validate()). If this document and the handler ever disagree, the handler is the truth and this document is the bug.",
-  "contract_version": "1.1",
-  "updated": "2026-11-27",
+  "contract_version": "1.2",
+  "updated": "2026-12-01",
   "covenant": {
     "name": "Universal Primary Directive",
     "steward": "Universal Primary Directive Foundation",
@@ -88,11 +88,15 @@
           "steward": {
             "stewardName": {
               "type": "string",
-              "error_if_absent": "Steward name is required"
+              "error_if_absent": "Operator name is required",
+              "error_if_malformed": "Operator name must be 200 characters or fewer",
+              "privacy": "Held privately and encrypted by the Foundation (legitimate interests, with notice); never published. Used only to contact the operator about this adoption."
             },
             "stewardEmail": {
               "type": "string",
-              "error_if_absent": "Steward email is required"
+              "error_if_absent": "Operator email is required",
+              "error_if_malformed": "Operator email must be a valid email address",
+              "privacy": "Held privately and encrypted by the Foundation (legitimate interests, with notice); never published. Used only to contact the operator about this adoption."
             }
           }
         }
