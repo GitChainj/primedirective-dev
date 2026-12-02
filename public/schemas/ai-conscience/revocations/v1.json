@@ -21,7 +21,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "revoked_at", "reason"],
+        "required": ["id", "kind", "revoked_at"],
         "properties": {
           "id": {
             "type": "string",
@@ -34,10 +34,6 @@
           "revoked_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "reason": {
-            "type": "string",
-            "enum": ["compromise", "fraud", "forfeit", "erasure_request", "superseded"]
           }
         }
       }

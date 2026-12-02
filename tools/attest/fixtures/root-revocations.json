@@ -5,10 +5,9 @@
     {
       "id": "89eecd7a34ba48d0",
       "kind": "intermediate",
-      "revoked_at": "2026-09-02T00:00:00Z",
-      "reason": "compromise"
+      "revoked_at": "2026-09-02T00:00:00Z"
     }
   ],
   "signed_by_fingerprint": "1bdad05e381bf5cf",
-  "signature": "k5r7eVo+oMS/wbhY/FqJvUBCs6z72rUw7Li7IhmKmRyHz7hAeuPtA0GGDHxTLjsczlGACRiAOvwyRC4ha6pEBw=="
+  "signature": "3ctT1et00PRwhWVRPEgclaCDrijPnQG0rddUbXVYZcwijrlUN2Nc4ejGjU9GcsePIc3lbGYmum/Wt6nSiTf0BQ=="
 }

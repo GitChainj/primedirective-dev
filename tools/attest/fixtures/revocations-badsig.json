@@ -5,8 +5,7 @@
     {
       "id": "UPD-2026-T9003",
       "kind": "attestation",
-      "revoked_at": "2026-09-02T00:00:00Z",
-      "reason": "forfeit"
+      "revoked_at": "2026-09-02T00:00:00Z"
     }
   ],
   "signed_by_fingerprint": "f5e898bb83e13cd6",

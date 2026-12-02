@@ -133,7 +133,9 @@ const revocations = signList({
   schema: 'https://primedirective.dev/schemas/ai-conscience/revocations/v1',
   issued_at: '2026-09-02T00:00:00Z',
   entries: [
-    { id: 'UPD-2026-T9003', kind: 'attestation', revoked_at: '2026-09-02T00:00:00Z', reason: 'forfeit' },
+    // No `reason`: a revocation is published as a bare fact; the reason stays
+    // internal (revocations/v1 forbids it).
+    { id: 'UPD-2026-T9003', kind: 'attestation', revoked_at: '2026-09-02T00:00:00Z' },
   ],
 }, inter.keyObj, interFp);
 wj('revocations.json', revocations);
@@ -148,7 +150,7 @@ const rootRevocations = signList({
   schema: 'https://primedirective.dev/schemas/ai-conscience/revocations/v1',
   issued_at: '2026-09-02T00:00:00Z',
   entries: [
-    { id: inter2Fp, kind: 'intermediate', revoked_at: '2026-09-02T00:00:00Z', reason: 'compromise' },
+    { id: inter2Fp, kind: 'intermediate', revoked_at: '2026-09-02T00:00:00Z' },
   ],
 }, root.keyObj, rootFp);
 wj('root-revocations.json', rootRevocations);
