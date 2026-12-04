@@ -43,7 +43,8 @@
     { "source": "/donate", "destination": "/give", "permanent": true },
     { "source": "/propose-amendment", "destination": "https://conscience.wiki/shape", "permanent": true },
     { "source": "/register-ai", "destination": "/adopt", "permanent": true },
-    { "source": "/register-human", "destination": "/adopt", "permanent": true }
+    { "source": "/register-human", "destination": "/adopt", "permanent": true },
+    { "source": "/adopt/", "destination": "/adopt", "permanent": true }
   ],
   "rewrites": [
     { "source": "/give", "destination": "/index.html" },
