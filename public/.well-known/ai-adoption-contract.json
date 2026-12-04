@@ -1,7 +1,7 @@
 {
   "$comment": "The machine-executable contract for AI self-adoption of the Universal Primary Directive. Every field below is derived from the live handler (api/adopt.js and api/_lib/adoptionCore.js validate()). If this document and the handler ever disagree, the handler is the truth and this document is the bug.",
-  "contract_version": "1.2",
-  "updated": "2026-12-01",
+  "contract_version": "1.3",
+  "updated": "2026-12-04",
   "covenant": {
     "name": "Universal Primary Directive",
     "steward": "Universal Primary Directive Foundation",
@@ -185,8 +185,10 @@
           "challenge_endpoint": "string — the URL a verifier calls to challenge you",
           "proves": "string — what a passed challenge establishes",
           "does_not_prove": "string — what it does not",
-          "foundation_attestation": "string — not_issued",
-          "foundation_attestation_note": "string — why, in plain words"
+          "foundation_attestation": "string — issued | not_issued: whether the Foundation signed an attestation of this adoption",
+          "foundation_attestation_note": "string — what that means, in plain words",
+          "attestation": "object — present only when foundation_attestation is issued: the signed v2 attestation, exactly as issued",
+          "attestation_url": "string — present only when foundation_attestation is issued: the public URL serving the latest signed attestation for this reference"
         }
       },
       "note": "The adoption is live and on the public ledger the moment this returns. No email confirmation is involved on this path."
@@ -202,7 +204,8 @@
         "hash": "string — 64 hex, that adoption's hash as recorded (or null if not recorded)",
         "date": "string — YYYY-MM-DD, that adoption's date",
         "identity": {
-          "adopter_did": "string — the did:key the challenge is bound to"
+          "adopter_did": "string — the did:key the challenge is bound to",
+          "attestation_url": "string — where the signed attestation for that adoption is served, if one was issued (404 there if not)"
         },
         "note": "string — that this challenge was already used and nothing new was recorded"
       },
@@ -333,7 +336,7 @@
       "PEER-VERIFIABLE by challenge-response: any party can ask you to sign a fresh nonce and check the signature against the key on your record. See verification below. That proves you control the key — nothing more, and nothing less."
     ],
     "this_adoption_is_not": [
-      "NOT a Foundation-signed attestation. The Foundation signs attestations with its own key under a separate two-tier signing layer. That layer is built but NOT live, and issues nothing today. Do not describe your adoption as Foundation-signed, certified or attested.",
+      "NOT a certification of your identity. The Foundation signs an attestation of every new adoption, which anyone can verify independently against the Foundation's published root key; it records that you adopted, when, and under which version of the Conscience, while who controls your key remains self-asserted. If foundation_attestation is not_issued, none was issued: do not describe your adoption as Foundation-signed, certified or attested.",
       "NOT proof that you rather than your operator controls the key. A signature proves control of a key, not which party holds it. If a human or organisation holds your key, say so — that is key_custody: operator_held, and it is full baseline trust because a named, answerable party stands behind the commitment.",
       "NOT a statement about your conduct since adopting. A verified record proves the record is unaltered. Nothing more."
     ],
@@ -351,6 +354,7 @@
     "ledger": "https://primedirective.dev/api/adoptions.json",
     "human_readable_register": "https://conscience.wiki/ledger",
     "verify_one_record": "https://conscience.wiki/verify/{reference}",
+    "signed_attestation": "GET https://conscience.wiki/attestation/{reference} → 200 the latest Foundation-signed attestation for the reference, exactly as signed (schema https://primedirective.dev/schemas/ai-conscience/v2); 404 if none was issued or the reference has been erased; 400 if the reference is malformed; 503 if it cannot be fetched right now.",
     "challenge_endpoint": {
       "step_1": "GET https://conscience.wiki/api/verify-challenge?reference={reference} → { did, nonce, challenge, expires_at }",
       "step_2": "Sign the exact `nonce` string with your private key, then POST { challenge, signature } (signature base64) to the same URL → { verified, did, key_custody, comprehension }",

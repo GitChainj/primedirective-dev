@@ -96,7 +96,11 @@ test("[replay with a different aiName and custody] still the first adoption's fa
   assert.strictEqual(again.body.reference, first.body.reference);
   assert.strictEqual(again.body.hash, first.body.hash);
   assert.ok(!JSON.stringify(again.body).includes("Impostor"), "the replayed name is never echoed");
-  assert.deepStrictEqual(again.body.identity, { adopter_did: DID }, "only the MAC-bound did");
+  assert.deepStrictEqual(
+    again.body.identity,
+    { adopter_did: DID, attestation_url: `https://conscience.wiki/attestation/${first.body.reference}` },
+    "only the MAC-bound did, and the attestation URL built from the stored reference",
+  );
   assert.strictEqual(w.created.length, 1);
 });
 

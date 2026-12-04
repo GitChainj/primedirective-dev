@@ -20,7 +20,7 @@ import { isBlockedName } from "../src/lib/displayNameFilter.js";
 import { keyCustodyFrom, COMPREHENSION_V1 } from "./_lib/autonomyGradient.js";
 import { signToken } from "./_lib/adoptToken.js";
 import { sendConfirmationEmail, sendConsentRecordEmail, sendAttestationRecordEmail, SITE_URL } from "./_lib/email.js";
-import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
+import { attestationEnabled, issueAttestation, identityClassForPath, attestationUrl } from "./_lib/attestation.js";
 import { clientIp } from "./_lib/rateLimit.js";
 import { createDurableRateLimiter } from "./_lib/rateLimitDurable.js";
 import { verifyAdoptionPossession, CHALLENGE_TTL_MS } from "./adopt-challenge.js";
@@ -62,11 +62,13 @@ export const NOTHING_PUBLISHED_MESSAGE = "Nothing was published. Please try agai
 export const OUTCOME_UNKNOWN_MESSAGE =
   "Your adoption is being recorded, but its outcome is not yet known. Do not submit again: check the public ledger for your adoption, or write to human@primedirective.dev with the time you submitted.";
 
-// deps (tests only): newOctokit, verifyPossession, saltStore, contacts, references, claims.
-// Production uses the defaults.
+// deps (tests only): newOctokit, verifyPossession, saltStore, contacts, references, claims,
+// attestationEnabled, issueAttestation. Production uses the defaults.
 export function makeAdoptHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
   const verifyPossession = deps.verifyPossession || verifyAdoptionPossession;
+  const attestEnabled = deps.attestationEnabled || attestationEnabled;
+  const attest = deps.issueAttestation || issueAttestation;
   const issueOpts = {
     ...(deps.saltStore ? { saltStore: deps.saltStore } : {}),
     ...(deps.contacts ? { contacts: deps.contacts } : {}),
@@ -220,9 +222,13 @@ export function makeAdoptHandler(deps = {}) {
       // production. The ledger record above is already final; this is strictly
       // additional and may never undo it. AI identity v1 supplies the did:key
       // that makes the v2 ai-system conditional satisfiable.
-      if (attestationEnabled()) {
+      // The signed document, when one is issued, goes back to the adopter in the
+      // response below and is served publicly at its attestation_url.
+      let attestationIssued = false;
+      let issuedAttestation;
+      if (attestEnabled()) {
         try {
-          const result = await issueAttestation({
+          const result = await attest({
             reference,
             // An AI serving a single individual took the erasable commitment
             // route (R6a), so its attestation carries the commitment and NOT the
@@ -241,6 +247,8 @@ export function makeAdoptHandler(deps = {}) {
             submissionType: data.submissionType,
           });
           if (result.ok) {
+            attestationIssued = true;
+            issuedAttestation = result.attestation;
             await sendAttestationRecordEmail({ reference, attestation: result.attestation });
           } else {
             console.error("Attestation not issued:", result.reason, result.detail || "");
@@ -293,9 +301,13 @@ export function makeAdoptHandler(deps = {}) {
           proves: "control of the key recorded for this reference, when challenged",
           does_not_prove:
             "which party controls that key — see key_custody, where operator_held means a named, accountable human or organisation holds it on the AI's behalf, which is full baseline trust rather than a lesser tier",
-          foundation_attestation: "not_issued",
-          foundation_attestation_note:
-            "This adoption is self-asserted and peer-verifiable. It is NOT a Foundation-signed attestation: that signing layer is built but not live and issues nothing today. Please do not describe this adoption as Foundation-signed, certified or attested.",
+          foundation_attestation: attestationIssued ? "issued" : "not_issued",
+          foundation_attestation_note: attestationIssued
+            ? "The Foundation has signed an attestation of this adoption, which anyone can verify independently against the Foundation's published root key. It attests the adoption, not your identity: who controls your key remains self-asserted, and is proved only by answering a challenge."
+            : "The adoption is recorded, but no Foundation-signed attestation was issued for it this time. Until one is, please do not describe this adoption as Foundation-signed, certified or attested.",
+          // Present only when issued (undefined keys are dropped from the JSON).
+          attestation: attestationIssued ? issuedAttestation : undefined,
+          attestation_url: attestationIssued ? attestationUrl(reference) : undefined,
         },
       });
     } catch (err) {
@@ -365,7 +377,9 @@ function repeatAdoptionBody(r, did) {
     reference: r.reference,
     hash: r.hash || null,
     date: r.date,
-    identity: { adopter_did: did },
+    // The claim keeps only the public result, not the document, so a repeat
+    // points at where it is served: 404 there if none was issued.
+    identity: { adopter_did: did, attestation_url: attestationUrl(r.reference) },
     note: "This challenge was already used for the adoption above. Nothing new was recorded. Its full record is on the public ledger.",
   };
 }

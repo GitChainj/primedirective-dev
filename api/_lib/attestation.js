@@ -117,6 +117,18 @@ export const AI_KEY_REQUIRED =
 export const AI_SUBJECT_EXACTLY_ONE =
   "an ai-system attestation takes exactly one of adopterName or adopterCommitment";
 
+// The ONE host for everything an attestation names: its intermediate
+// certificate, verify page, revocation list and transparency log, and the
+// public address that serves the document itself. One constant, so the
+// document and the responses that point at it can never name different hosts.
+export const ATTESTATION_BASE = "https://conscience.wiki";
+
+// The public URL that serves the latest signed attestation for a reference
+// (api/attestation.js, rewritten from /attestation/<reference>).
+export function attestationUrl(reference) {
+  return `${ATTESTATION_BASE}/attestation/${reference}`;
+}
+
 export function pathSupported(adoptionPath) {
   return adoptionPath === "person" || adoptionPath === "organisation" || adoptionPath === "ai-system";
 }
@@ -179,7 +191,6 @@ export function buildUnsignedAttestation(facts) {
     adoptionPath,
     identityClass,
     adopterDid,
-    siteUrl = "https://conscience.wiki",
   } = facts;
   if (!pathSupported(adoptionPath)) throw new Error(`unsupported adoption path: ${adoptionPath}`);
   const isAiSystem = adoptionPath === "ai-system";
@@ -209,7 +220,7 @@ export function buildUnsignedAttestation(facts) {
   const expires = expiresFromDate(adoptionDate);
   if (!expires) throw new Error(`not_after cannot be derived from adoption date ${JSON.stringify(adoptionDate)}`);
 
-  const base = siteUrl.replace(/\/+$/, "");
+  const base = ATTESTATION_BASE;
   // The key and the gradient appear only for the path they describe.
   const identity = isAiSystem
     ? {

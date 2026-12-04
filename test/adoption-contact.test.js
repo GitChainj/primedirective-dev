@@ -392,9 +392,11 @@ test("[hints] the four approved notices, used by the form; the operator name hin
 
 // ── The published contract (v1.2) ──
 
-test("[contract v1.2] version, date, and the privacy note and malformed message on both operator fields", () => {
+test("[contract v1.2+] version, date, and the privacy note and malformed message on both operator fields", () => {
   const c = JSON.parse(read("public", ".well-known", "ai-adoption-contract.json"));
-  assert.strictEqual(c.contract_version, "1.2");
+  // Introduced in 1.2 and kept by every later version.
+  const [major, minor] = c.contract_version.split(".").map(Number);
+  assert.ok(major > 1 || (major === 1 && minor >= 2), `contract_version ${c.contract_version} is at least 1.2`);
   assert.match(c.updated, /^\d{4}-\d{2}-\d{2}$/);
   const steward = JSON.stringify(c).match(/"steward":\{"stewardName":(\{[^}]*\}),"stewardEmail":(\{[^}]*\})\}/);
   assert.ok(steward, "the steward conditional keeps its published field names");

@@ -15,6 +15,7 @@ export const SUBTYPE_LABELS = {
 export function confirmResponseBody({
   issue, reference, hash, adoptionDate, adopterCommitment, saltHex, prefsKey,
   path, tier, displayBlocked, nameDisplayed, adopterName, data,
+  attestation, attestationUrl,
 }) {
   return {
     success: true,
@@ -54,5 +55,11 @@ export function confirmResponseBody({
     orgType: path === "organisation" ? data.orgType : null,
     // Registered orgs are eligible for the Mark once a steward verifies them.
     markEligible: path === "organisation" && isRegisteredOrgType(data.orgType),
+    // The Foundation-signed attestation of this adoption, exactly as issued, or
+    // null when none was issued (attestation switched off, or signing failed —
+    // the adoption stands either way). attestation_url is where it is served
+    // publicly; a repeat opening carries the URL only (404 there if none).
+    attestation: attestation || null,
+    attestation_url: attestationUrl || null,
   };
 }

@@ -223,7 +223,8 @@ test("the response states what the adoption is and is not", async () => {
   );
   assert.match(handler, /assurance: "self_asserted"/);
   assert.match(handler, /verifiable_by: "challenge-response"/);
-  assert.match(handler, /foundation_attestation: "not_issued"/);
+  // Stated from what actually happened to this adoption, never a fixed claim.
+  assert.match(handler, /foundation_attestation: attestationIssued \? "issued" : "not_issued"/);
 
   // No level/tier KEY inside the identity block. Scoped to that block on
   // purpose: `tier` elsewhere in this handler is the long-standing human

@@ -128,4 +128,9 @@ test("[real service] a Founding Venture is attested on the person path as self-d
   assert.match(doc.adopter_commitment, /^sha256-salted:[0-9a-f]{64}$/);
   assert.strictEqual(doc.adopter_commitment, r.body.adopter_commitment);
   assert.ok(!JSON.stringify(doc).includes(VENTURE.fullName), "the venture name appears nowhere in the signed document");
+
+  // The adopter received that same signed document in the confirmation, with
+  // the public address that serves it.
+  assert.deepStrictEqual(r.body.attestation, doc, "the confirmation returns the document the service stored");
+  assert.strictEqual(r.body.attestation_url, `https://conscience.wiki/attestation/${reference}`);
 });

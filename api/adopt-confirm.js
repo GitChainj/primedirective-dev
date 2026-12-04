@@ -30,7 +30,7 @@ import {
 import { verifyToken } from "./_lib/adoptToken.js";
 import { confirmResponseBody } from "./_lib/confirmResponse.js";
 import { sendStewardEmail, sendConsentRecordEmail, sendAttestationRecordEmail } from "./_lib/email.js";
-import { attestationEnabled, issueAttestation, identityClassForPath } from "./_lib/attestation.js";
+import { attestationEnabled, issueAttestation, identityClassForPath, attestationUrl } from "./_lib/attestation.js";
 import { SaltStoreUnavailableError, AdoptionContactUnavailableError } from "./_lib/saltStoreClient.js";
 import { claimIdFor, serviceClaims, issueNumberFrom } from "./_lib/confirmClaim.js";
 import { STUCK_MESSAGE } from "../src/lib/confirmPage.js";
@@ -40,11 +40,13 @@ export const NOT_RECORDED_MESSAGE =
 export const ERASED_MESSAGE =
   "This confirmation link has already been used, and the adoption it created has since been erased. To adopt again, start from the adoption form.";
 
-// deps (tests only): newOctokit, claims, saltStore, contacts, references, sendSteward.
-// Production uses the defaults.
+// deps (tests only): newOctokit, claims, saltStore, contacts, references, sendSteward,
+// attestationEnabled, issueAttestation. Production uses the defaults.
 export function makeAdoptConfirmHandler(deps = {}) {
   const newOctokit = deps.newOctokit || (() => new Octokit({ auth: process.env.GITHUB_TOKEN }));
   const sendSteward = deps.sendSteward || sendStewardEmail;
+  const attestEnabled = deps.attestationEnabled || attestationEnabled;
+  const attest = deps.issueAttestation || issueAttestation;
   const issueOpts = {
     ...(deps.saltStore ? { saltStore: deps.saltStore } : {}),
     ...(deps.contacts ? { contacts: deps.contacts } : {}),
@@ -99,6 +101,9 @@ export function makeAdoptConfirmHandler(deps = {}) {
           adopterCommitment: r.adopter_commitment, saltHex: undefined, prefsKey: undefined,
           path, tier, displayBlocked: r.display_blocked, nameDisplayed: r.name_displayed,
           adopterName: displayName(path, data), data,
+          // The claim keeps the public result only, not the document: point at
+          // where it is served (404 there if none was issued).
+          attestation: null, attestationUrl: attestationUrl(r.reference),
         }),
         already_confirmed: true,
       });
@@ -176,9 +181,12 @@ export function makeAdoptConfirmHandler(deps = {}) {
     // record are already final above; this is strictly additional and may never
     // undo them, so every failure is swallowed into a log line. Held privately
     // until B3 publishes the URLs the attestation names.
-    if (attestationEnabled()) {
+    // The signed document, when one is issued, goes back to the confirmation
+    // page in the response below and is served publicly at its attestation_url.
+    let issuedAttestation = null;
+    if (attestEnabled()) {
       try {
-        const result = await issueAttestation({
+        const result = await attest({
           reference,
           adopterName,
           adopterCommitment,
@@ -190,6 +198,7 @@ export function makeAdoptConfirmHandler(deps = {}) {
           identityClass: (consent && consent.identityClass) || identityClassForPath(path),
         });
         if (result.ok) {
+          issuedAttestation = result.attestation;
           await sendAttestationRecordEmail({ reference, attestation: result.attestation });
         } else {
           console.error("Attestation not issued:", result.reason, result.detail || "");
@@ -218,6 +227,8 @@ export function makeAdoptConfirmHandler(deps = {}) {
     return res.status(200).json(confirmResponseBody({
       issue, reference, hash, adoptionDate, adopterCommitment, saltHex, prefsKey,
       path, tier, displayBlocked, nameDisplayed, adopterName, data,
+      attestation: issuedAttestation,
+      attestationUrl: issuedAttestation ? attestationUrl(reference) : null,
     }));
   } catch (err) {
     if (err instanceof SaltStoreUnavailableError) {
