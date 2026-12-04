@@ -173,10 +173,12 @@ export function identityClassForPath(adoptionPath) {
 // itself (signature, signed_at, public_key_fingerprint, signature_algorithm) —
 // supplying any of those is a 400 by design.
 //
-// The three URLs name endpoints that do not exist yet (B3 publishes them). While
-// the flag is off this is only ever exercised against a test instance, and a
-// successful result is recorded privately rather than published, so no document
-// naming a 404 is ever handed to an adopter.
+// The four URLs it names are all on ATTESTATION_BASE: the intermediate
+// certificate (a static file from the key ceremony), the verify page, and the
+// revocation list and transparency log (republished from the signing service by
+// api/revocations.js and api/attestations-log.js). The signed document itself is
+// served at attestationUrl(reference).
+//
 // facts carries keyCustody — the adopter's own declaration, as submitted and as
 // written to the ledger. submissionType is deliberately NOT destructured here:
 // nothing in this payload derives from it, and leaving it unread is what stops

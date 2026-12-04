@@ -217,13 +217,14 @@ export function makeAdoptHandler(deps = {}) {
       if (!finalized.ok || finalized.status !== 200) {
         console.error(`Adoption challenge claim not finalised for ${reference} (adoption recorded):`, finalized.ok ? finalized.status : finalized.reason);
       }
-      // Signed attestation for this AI adoption (Piece 3 Phase B) — INERT unless
-      // all three UPD_ATTESTATION_* vars are set, which they are not in
-      // production. The ledger record above is already final; this is strictly
-      // additional and may never undo it. AI identity v1 supplies the did:key
-      // that makes the v2 ai-system conditional satisfiable.
-      // The signed document, when one is issued, goes back to the adopter in the
-      // response below and is served publicly at its attestation_url.
+      // Signed attestation for this AI adoption — issued whenever all three
+      // attestation variables are set, as they are in production. The ledger
+      // record above is already final; this is strictly additional and may never
+      // undo it, so a failure leaves the response saying not_issued. AI identity
+      // v1 supplies the did:key that makes the v2 ai-system conditional
+      // satisfiable. The signed document, when one is issued, goes back to the
+      // adopter in the response below and is served publicly at its
+      // attestation_url.
       let attestationIssued = false;
       let issuedAttestation;
       if (attestEnabled()) {

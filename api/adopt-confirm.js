@@ -175,14 +175,14 @@ export function makeAdoptConfirmHandler(deps = {}) {
       }
     }
 
-    // Signed attestation (Piece 3 Phase B) — INERT unless all three of
+    // Signed attestation for this adoption — issued whenever all three of
     // UPD_ATTESTATION_ENABLED / UPD_SIGNING_SERVICE_URL / UPD_SIGNING_SERVICE_TOKEN
-    // are set, which they are not in production. The adoption and its ledger
-    // record are already final above; this is strictly additional and may never
-    // undo them, so every failure is swallowed into a log line. Held privately
-    // until B3 publishes the URLs the attestation names.
-    // The signed document, when one is issued, goes back to the confirmation
-    // page in the response below and is served publicly at its attestation_url.
+    // are set, as they are in production. The adoption and its ledger record are
+    // already final above; this is strictly additional and may never undo them,
+    // so every failure is swallowed into a log line and the response says
+    // not_issued. The signed document, when one is issued, goes back to the
+    // confirmation page in the response below and is served publicly at its
+    // attestation_url, beside the certificate, revocation lists and log it names.
     let issuedAttestation = null;
     if (attestEnabled()) {
       try {

@@ -262,6 +262,18 @@ test("[steward email, AI name subject] shows the Adopter row with the AI's publi
   assert.ok(!html.includes(">Adopter commitment</td>"));
 });
 
+test("[steward email, launch] names where the attestation is published and carries no pre-launch wording", async () => {
+  const { attestationRecordHtml } = await import("../api/_lib/email.js");
+  const html = attestationRecordHtml({ ...buildUnsignedAttestation(FACTS), signed_at: "2026-11-25T00:00:00Z" });
+  const url = `https://conscience.wiki/attestation/${FACTS.reference}`;
+  assert.ok(html.includes(">Published at</td>") && html.includes(url), "the Published at row names the public URL");
+  assert.ok(html.includes(`Issued and published at ${url}`));
+  assert.ok(html.includes("verify it independently against the Foundation's published root key"));
+  for (const stale of ["Phase B", "B3", "held privately", "Do not distribute", "internal record"]) {
+    assert.ok(!html.includes(stale), `no "${stale}"`);
+  }
+});
+
 // ── Axis A: declared, never inferred ──
 //
 // These run without the signing service, because the failure they guard is in

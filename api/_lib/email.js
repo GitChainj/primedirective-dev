@@ -8,6 +8,7 @@
 // send is wrapped so a mail failure never blocks an adoption from being recorded.
 
 import nodemailer from "nodemailer";
+import { attestationUrl } from "./attestation.js";
 
 const FROM = process.env.SMTP_FROM;
 const STEWARD = process.env.ADOPT_STEWARD_EMAIL || "human@primedirective.dev";
@@ -274,15 +275,11 @@ export async function sendConsentRecordEmail(record) {
   });
 }
 
-// ── Private attestation record (Piece 3 Phase B) ──
+// ── The Steward's attestation record ──
 //
-// A successful attestation is recorded to the steward mailbox and NOWHERE else.
-// It is deliberately not published: the attestation names intermediate-cert,
-// revocation-list and transparency-log URLs that do not exist until B3, and a
-// signed document pointing at 404s would be worse than no document. Publication
-// becomes possible once those endpoints are live.
-//
-// The attestation contains only facts already on the public ledger plus the
+// Every successful attestation is also sent here, as the Steward's copy of a
+// document that is published at its attestation_url and verifiable against the
+// root key. It contains only facts already on the public ledger plus the
 // signature, the signing timestamp and the key fingerprint.
 //
 // The subject row follows the document: "Adopter" for an AI that keeps its public
@@ -302,11 +299,14 @@ export function attestationRecordHtml(attestation) {
     ["Truths version", attestation && `${attestation.truths_version} (${attestation.truths_version_hash})`],
     ["Articles version", attestation && `${attestation.articles_version} (${attestation.articles_version_hash})`],
   ];
+  const publishedAt = attestation && attestation.reference ? attestationUrl(attestation.reference) : null;
+  rows.push(["Published at", publishedAt]);
   return shell(`
-    <p style="margin:0 0 14px"><strong>Signed attestation — internal record.</strong></p>
+    <p style="margin:0 0 14px"><strong>Signed attestation — the Steward's record.</strong></p>
     <p style="margin:0 0 18px;font-size:14px;color:#6b7280">
-      Phase B: issued and held privately. Not published — the certificate,
-      revocation and log URLs it names go live with B3. Do not distribute.
+      Issued and published at ${esc(publishedAt || "—")}, where anyone can fetch it and
+      verify it independently against the Foundation's published root key. This is the
+      Steward's copy, exactly as signed.
     </p>
     <table style="width:100%;border-collapse:collapse;font-size:14px">
       ${rows.map(([k, v]) => `<tr>
