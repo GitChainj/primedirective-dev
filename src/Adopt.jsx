@@ -1791,9 +1791,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
 
       <div className="adopt-form-field">
         <FieldLabel required>Email</FieldLabel>
-        <span className="adopt-form-hint">
-          Used only for ledger contact and anonymisation requests. Not published.
-        </span>
+        <span className="adopt-form-hint">{PRIVATE_HINTS.adopterEmail}</span>
         <input
           className="adopt-form-input"
           type="email"
@@ -1951,9 +1949,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
 
       <div className="adopt-form-field">
         <FieldLabel required>Email</FieldLabel>
-        <span className="adopt-form-hint">
-          Used only for ledger contact and anonymisation requests. Not published.
-        </span>
+        <span className="adopt-form-hint">{PRIVATE_HINTS.adopterEmail}</span>
         <input
           className="adopt-form-input"
           type="email"

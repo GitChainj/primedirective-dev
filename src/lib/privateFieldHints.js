@@ -16,4 +16,8 @@ export const PRIVATE_HINTS = Object.freeze({
   orgRepresentativeName: `${HELD} Used only to contact the organisation about this adoption. Not published.`,
   // Organisation form, contact email.
   orgEmail: `${HELD} Used only to contact the organisation about this adoption, including anonymisation requests. Not published.`,
+  // Person and venture forms, the adopter's own email. Unlike the hints above it
+  // is not a sealed contact: it sends the confirmation and welcome emails, and is
+  // kept (in the salt record) only when a reminder or updates opt-in needs it.
+  adopterEmail: "Used only for your confirmation and welcome emails, and kept only if you ask for reminders or updates. Not published.",
 });

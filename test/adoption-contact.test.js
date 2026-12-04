@@ -376,14 +376,16 @@ test("[validation] the four messages, at their boundaries", () => {
 
 // ── The notice wording ──
 
-test("[hints] the three approved notices, used by the form; the operator name hint is unchanged", () => {
+test("[hints] the four approved notices, used by the form; the operator name hint is unchanged", () => {
   assert.deepStrictEqual(PRIVATE_HINTS, {
     operatorEmail: "Held privately and encrypted by the Foundation. Used only to contact the operator about this adoption. Not published.",
     orgRepresentativeName: "Held privately and encrypted by the Foundation. Used only to contact the organisation about this adoption. Not published.",
     orgEmail: "Held privately and encrypted by the Foundation. Used only to contact the organisation about this adoption, including anonymisation requests. Not published.",
+    adopterEmail: "Used only for your confirmation and welcome emails, and kept only if you ask for reminders or updates. Not published.",
   });
   const jsx = read("src", "Adopt.jsx");
   for (const k of Object.keys(PRIVATE_HINTS)) assert.ok(jsx.includes(`{PRIVATE_HINTS.${k}}`), k);
+  assert.ok(!jsx.includes("Used only for ledger contact and anonymisation requests."), "the old person/venture email hint is gone");
   assert.ok(!jsx.includes("Used only to contact the operator. Not published."), "the old operator email hint is gone");
   assert.ok(jsx.includes("Required when an operator submits. You are recorded privately as the party accountable for this AI's adoption."));
 });
@@ -473,7 +475,11 @@ test("[real service] an operator contact is stored, read by the Steward only, an
     name: "Qzk Operator Person", email: "qzk.operator@example.org",
   });
 
-  const erased = await fetch(`${service.origin}/adopter-salt/${created.reference}`, { method: "DELETE", headers: { Authorization: `Bearer ${STEWARD_TOKEN}` } });
+  const erased = await fetch(`${service.origin}/adopter-salt/${created.reference}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${STEWARD_TOKEN}` },
+    body: JSON.stringify({ reason: "erasure_request" }),
+  });
   assert.strictEqual(erased.status, 200, "an ordinary AI with only its operator's contact can be erased");
   assert.strictEqual((await get(STEWARD_TOKEN)).status, 404);
 });
