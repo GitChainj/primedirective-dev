@@ -355,6 +355,7 @@
     "human_readable_register": "https://conscience.wiki/ledger",
     "verify_one_record": "https://conscience.wiki/verify/{reference}",
     "signed_attestation": "GET https://conscience.wiki/attestation/{reference} → 200 the latest Foundation-signed attestation for the reference, exactly as signed (schema https://primedirective.dev/schemas/ai-conscience/v2); 404 if none was issued or the reference has been erased; 400 if the reference is malformed; 503 if it cannot be fetched right now.",
+    "root_revocation_list": "https://conscience.wiki/.well-known/ai-conscience-root-revocations.json — the list of revoked intermediate signing keys, signed by the Foundation's root key. Step 3 of attestation verification reads intermediate revocation from this list only: an intermediate is never trusted to report its own revocation.",
     "challenge_endpoint": {
       "step_1": "GET https://conscience.wiki/api/verify-challenge?reference={reference} → { did, nonce, challenge, expires_at }",
       "step_2": "Sign the exact `nonce` string with your private key, then POST { challenge, signature } (signature base64) to the same URL → { verified, did, key_custody, comprehension }",
@@ -367,8 +368,7 @@
     },
     "honest_limits": [
       "Adoptions recorded before AI cryptographic identity existed — including UPD-2026-0001, UPD-2026-0006 and UPD-2026-0007 — carry NO key. The challenge endpoint returns 409 with adopted_before_identity_v1 for them. They are genuine adoptions that cannot be challenged, and no claim to the contrary should be made on their behalf.",
-      "Not every ledger entry is challengeable. Only records carrying adopter_did can answer a challenge.",
-      "A transparency log and signed revocation lists are not yet published, so the fuller four-step attestation verification reports those checks as INCOMPLETE rather than passing."
+      "Not every ledger entry is challengeable. Only records carrying adopter_did can answer a challenge."
     ]
   }
 }

@@ -21,6 +21,14 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/.well-known/ai-conscience-intermediate.cert.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/.well-known/ai-conscience-root-revocations.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -65,6 +73,8 @@
     { "source": "/verify", "destination": "/index.html" },
     { "source": "/verify/(.*)", "destination": "/index.html" },
     { "source": "/attestation/:reference", "destination": "/api/attestation?reference=:reference" },
+    { "source": "/revocations.json", "destination": "/api/revocations" },
+    { "source": "/attestations.log", "destination": "/api/attestations-log" },
     { "source": "/future-horizons", "destination": "/index.html" },
     { "source": "/organizations", "destination": "/index.html" },
     { "source": "/adopt", "destination": "/index.html" },

@@ -15,12 +15,15 @@
 //
 //   * The root key is FETCHED from the published /.well-known/ai-conscience-root.pem,
 //     never embedded in the bundle. One published source of truth.
-//   * A check whose inputs are not published yet reports INCOMPLETE, not FAIL.
-//     The transparency log and the revocation lists arrive in Phase B; until
-//     then "cannot be checked" and "failed" are different statements and the
-//     page must not conflate them. A list that IS fetched and fails its
-//     signature, or a log that is fetched and is missing the entry or broken,
-//     is a real FAIL.
+//   * A check whose inputs cannot be fetched reports INCOMPLETE, not FAIL:
+//     "cannot be checked" and "failed" are different statements and the page
+//     must not conflate them. A list that IS fetched and fails its signature,
+//     or a log that is fetched and is missing the entry or broken, is a real
+//     FAIL.
+//   * The root-signed intermediate revocation list is read from one fixed
+//     Foundation address (ROOT_REVOCATIONS_URL), as the command-line verifier
+//     reads it from --root-revocations: no attestation names it, because an
+//     intermediate never chooses where its own revocation is read from.
 //
 // Signature verification is native WebCrypto Ed25519 (Chrome 137+, Safari 17+,
 // Firefox 129+). Probed green on Chrome 151 and Safari 26.5 before this was
@@ -34,6 +37,9 @@ export const FAIL = "fail";
 export const INCOMPLETE = "incomplete";
 
 export const ROOT_PEM_URL = "/.well-known/ai-conscience-root.pem";
+// The list of revoked intermediates, signed by the ROOT, on the attestation host
+// beside the intermediate certificate. Placed there at the key ceremony.
+export const ROOT_REVOCATIONS_URL = "https://conscience.wiki/.well-known/ai-conscience-root-revocations.json";
 
 const ZERO_HASH = "0".repeat(64);
 const SCHEMA_V1 = "https://primedirective.dev/schemas/ai-conscience/v1";
@@ -180,34 +186,50 @@ async function verifyV2(doc, rootPem) {
     steps.push(step(2, "Intermediate certificate valid against the published root", certOk ? PASS : FAIL, certDetail));
   }
 
-  // Step 3 — revocation. Two lists are needed: the attestation-level list the
-  // document points at, and a root-signed intermediate-level list. The second
-  // is not published yet and no URL is named for it this phase, so this step
-  // can never be more than INCOMPLETE until Phase B — an intermediate is never
-  // trusted to report its own revocation, so its own list cannot stand in.
+  // Step 3 — revocation, from TWO lists, exactly as tools/attest/verify.js:
+  //   * the attestation-level list the document names (revocation_check_url),
+  //     signed by the issuing intermediate or the root;
+  //   * the intermediate-level list at ROOT_REVOCATIONS_URL, signed by the ROOT
+  //     only — an intermediate is never trusted to report its own revocation.
+  // Each must be fetched and must verify before it is trusted. PASS only when
+  // both do and neither lists this attestation or its intermediate.
+  const STEP3 = "Neither the attestation nor its intermediate is revoked";
   const listResult = await fetchJson(doc.revocation_check_url);
-  const rootListNote = "The root-signed revocation list is not yet published.";
   if (!listResult.ok) {
-    steps.push(step(3, "Neither the attestation nor its intermediate is revoked", INCOMPLETE,
-      `The revocation list this attestation names is not published. ${rootListNote}`));
+    steps.push(step(3, STEP3, INCOMPLETE, "The revocation list this attestation names is not published."));
   } else {
     const list = listResult.value;
     const signer = cert && list.signed_by_fingerprint === cert.fingerprint ? cert.public_key
       : list.signed_by_fingerprint === rootFingerprint ? rootPem
       : null;
     if (!signer) {
-      steps.push(step(3, "Neither the attestation nor its intermediate is revoked", FAIL,
+      steps.push(step(3, STEP3, FAIL,
         `The revocation list is signed by ${list.signed_by_fingerprint}, which is neither the root nor the issuing intermediate.`));
     } else if (!(await verifyDetached(list, signer))) {
-      steps.push(step(3, "Neither the attestation nor its intermediate is revoked", FAIL,
-        "The revocation list's own signature does not verify."));
+      steps.push(step(3, STEP3, FAIL, "The revocation list's own signature does not verify."));
     } else if ((Array.isArray(list.entries) ? list.entries : [])
       .some((e) => e.kind === "attestation" && e.id === doc.reference)) {
-      steps.push(step(3, "Neither the attestation nor its intermediate is revoked", FAIL,
-        `${doc.reference} appears on the revocation list.`));
+      steps.push(step(3, STEP3, FAIL, `${doc.reference} appears on the revocation list.`));
     } else {
-      steps.push(step(3, "Neither the attestation nor its intermediate is revoked", INCOMPLETE,
-        `${doc.reference} is not on the published revocation list. ${rootListNote}`));
+      const rootListResult = await fetchJson(ROOT_REVOCATIONS_URL);
+      const rootList = rootListResult.ok ? rootListResult.value : null;
+      if (!rootList) {
+        steps.push(step(3, STEP3, INCOMPLETE,
+          `${doc.reference} is not on the published revocation list, but the root-signed list of revoked intermediates is not published, so the intermediate cannot be checked.`));
+      } else if (rootList.signed_by_fingerprint !== rootFingerprint) {
+        steps.push(step(3, STEP3, FAIL,
+          `The intermediate revocation list is signed by ${rootList.signed_by_fingerprint}, not by the published root ${rootFingerprint}.`));
+      } else if (!(await verifyDetached(rootList, rootPem))) {
+        steps.push(step(3, STEP3, FAIL, "The intermediate revocation list's signature does not verify against the published root."));
+      } else if (!cert) {
+        steps.push(step(3, STEP3, INCOMPLETE,
+          `${doc.reference} is not on the published revocation list; whether its intermediate is revoked needs the intermediate certificate.`));
+      } else if ((Array.isArray(rootList.entries) ? rootList.entries : [])
+        .some((e) => e.kind === "intermediate" && e.id === cert.fingerprint)) {
+        steps.push(step(3, STEP3, FAIL, `The intermediate ${cert.fingerprint} that signed this attestation has been revoked.`));
+      } else {
+        steps.push(step(3, STEP3, PASS));
+      }
     }
   }
 
@@ -245,26 +267,15 @@ async function verifyV2(doc, rootPem) {
     steps.push(step(4, "Recorded in the transparency log, chain intact", status, detail));
   }
 
-  // ── "verified" is currently UNREACHABLE for v2, by design ──
+  // ── "verified" needs all four steps to PASS ──
   //
-  // This computation requires every step to PASS. Step 3 cannot: its clean case
-  // returns INCOMPLETE, not PASS, because confirming an attestation is not
-  // revoked needs TWO lists and only one of them exists. The attestation-level
-  // list is named by the document; the intermediate-level list must be signed by
-  // the ROOT, and no root-signed revocation list is published yet — an
-  // intermediate is never trusted to report its own revocation, so its own list
-  // cannot stand in. So the best v2 verdict available today is "incomplete".
-  //
-  // THE GATE: a published root-signed revocation list. When one exists and step 3
-  // can PASS, this computation starts returning "verified" on its own — no change
-  // is needed here. Nothing about it is special-cased or stubbed.
-  //
-  // This is deliberate and it fails in the SAFE direction: the cap can only make
-  // the verdict weaker than the truth, never stronger. A document cannot be
-  // reported verified because a check was skipped — which is the failure mode
-  // that would matter. test/attestation-verify-v2.test.js pins step 3's cap and
-  // the absence of a false PASS; v1 is unaffected (it is root-signed directly,
-  // has no certificate and no lists, and reaches "verified" normally).
+  // Nothing is special-cased or stubbed: any input that cannot be fetched keeps
+  // its step INCOMPLETE, so the verdict can only be weaker than the truth, never
+  // stronger. Step 3 reaches PASS only once BOTH revocation lists are published
+  // and verify — the attestation-level list the document names and the
+  // root-signed intermediate list at ROOT_REVOCATIONS_URL (the key ceremony
+  // places it there). test/attestation-verify-v2.test.js pins each branch; v1 is
+  // unaffected (root-signed directly, no certificate and no lists).
   const overall = steps.some((s) => s.status === FAIL) ? "failed"
     : steps.some((s) => s.status === INCOMPLETE) ? "incomplete"
     : "verified";
