@@ -100,6 +100,11 @@ export function makeAdoptHandler(deps = {}) {
   if (!consent || consent.granted !== true || !consent.at || !consent.disclosureVersion) {
     return res.status(400).json({ error: "Consent to the public record is required to adopt" });
   }
+  // servesSingleIndividual sends an AI down the erasable route and past the
+  // cleartext name gate, so only a real boolean may be sent. Absent means No.
+  if (data.servesSingleIndividual !== undefined && typeof data.servesSingleIndividual !== "boolean") {
+    return res.status(400).json({ error: "servesSingleIndividual must be true or false" });
+  }
   const validationError = validate(path, data);
   if (validationError) {
     return res.status(400).json({ error: validationError });

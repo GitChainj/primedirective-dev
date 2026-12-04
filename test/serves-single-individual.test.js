@@ -39,3 +39,55 @@ test("non-boolean truthy/falsey values do NOT count as single-individual — the
     assert.ok(r.issue.title.includes("Aria"), `${JSON.stringify(v)} -> the name is published cleartext in the title (and is therefore gated)`);
   }
 });
+
+// The handler refuses a present-but-non-boolean value outright, before
+// validate(), proof-of-possession or any GitHub call, on every path.
+function fakeRes() {
+  return {
+    statusCode: null, body: null, headers: {},
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    json(p) { this.body = p; return this; },
+  };
+}
+const fakeReq = (body) => ({ method: "POST", headers: {}, socket: { remoteAddress: "127.0.0.1" }, body });
+function handlerBody(path, overrides = {}) {
+  return {
+    path,
+    affirmation: true,
+    consent: { granted: true, at: "2026-11-14T00:00:00Z", disclosureVersion: "consent-disclosure-1.3" },
+    aiName: "Aria Assistant",
+    platform: "Example Platform",
+    adopterDid: "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    challenge: { nonce: "n", mac: "m", exp: 1 },
+    signature: "c2ln",
+    submissionType: "independent",
+    briefStatement: "I keep the covenant.",
+    ...overrides,
+  };
+}
+const NOT_BOOLEAN = "servesSingleIndividual must be true or false";
+
+test("the handler refuses a servesSingleIndividual that is present but not a boolean", async () => {
+  const { default: handler } = await import("../api/adopt.js");
+  for (const v of ["true", "false", 1, 0, null, {}, []]) {
+    const res = fakeRes();
+    await handler(fakeReq(handlerBody("ai-system", { servesSingleIndividual: v })), res);
+    assert.strictEqual(res.statusCode, 400, `${JSON.stringify(v)}: ${JSON.stringify(res.body)}`);
+    assert.deepStrictEqual(res.body, { error: NOT_BOOLEAN }, JSON.stringify(v));
+  }
+  // Every path, not only ai-system.
+  const res = fakeRes();
+  await handler(fakeReq({ path: "person", affirmation: true, consent: handlerBody("person").consent, servesSingleIndividual: "true" }), res);
+  assert.strictEqual(res.statusCode, 400);
+  assert.deepStrictEqual(res.body, { error: NOT_BOOLEAN });
+});
+
+test("the handler accepts true, false, or no servesSingleIndividual at all", async () => {
+  const { default: handler } = await import("../api/adopt.js");
+  for (const overrides of [{ servesSingleIndividual: true }, { servesSingleIndividual: false }, {}]) {
+    const res = fakeRes();
+    await handler(fakeReq(handlerBody("ai-system", overrides)), res);
+    assert.ok(!(res.body && res.body.error === NOT_BOOLEAN), `${JSON.stringify(overrides)} must not be refused as non-boolean`);
+  }
+});
