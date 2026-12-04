@@ -239,6 +239,10 @@ export function buildUnsignedAttestation(facts) {
     articles_version_hash: ARTICLES_VERSION_HASH,
     adoption_path: adoptionPath,
     adopter_identity_class: identityClass,
+    // Every attestation is issued at adoption, before any check of who the
+    // adopter is (an organisation's org-verified label, if it comes, comes
+    // later), so none may imply one. v2.2; the only value issued today.
+    adopter_identity_verification: "self_declared",
     ...identity,
     intermediate_cert_url: `${base}/.well-known/ai-conscience-intermediate.cert.json`,
     verification_url: `${base}/verify/${reference}`,

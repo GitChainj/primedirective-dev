@@ -190,6 +190,29 @@ test("[ai-system, malformed commitment] fails closed", () => {
   );
 });
 
+// ── adopter_identity_verification: nothing is implied that was not checked ──
+
+test("[adopter_identity_verification, every path] is self_declared — person, venture, organisation, AI", () => {
+  const person = buildUnsignedAttestation(FACTS);
+  // A Founding Venture adopts on the person path (tier "venture"): same document.
+  const venture = buildUnsignedAttestation({ ...FACTS, reference: "UPD-2026-T8103" });
+  const org = buildUnsignedAttestation({ ...FACTS, adoptionPath: "organisation", identityClass: "organizational" });
+  const ai = buildUnsignedAttestation(AI_FACTS);
+  for (const [label, doc] of [["person", person], ["venture", venture], ["organisation", org], ["ai-system", ai]]) {
+    assert.strictEqual(doc.adopter_identity_verification, "self_declared", label);
+  }
+  assert.strictEqual(venture.adoption_path, "person", "a venture's attestation matches its ledger path");
+  assert.strictEqual(venture.adopter_identity_class, "public_name");
+});
+
+test("[adopter_identity_verification] the published schema allows exactly the value the builder issues", () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(REPO, "public/schemas/ai-conscience/v2.json"), "utf8"));
+  const prop = schema.properties.adopter_identity_verification;
+  assert.deepStrictEqual(prop.enum, ["self_declared"]);
+  assert.ok(!schema.required.includes("adopter_identity_verification"), "optional (v2.2 is additive)");
+  assert.strictEqual(buildUnsignedAttestation(FACTS).adopter_identity_verification, prop.enum[0]);
+});
+
 // ── not_after: the adoption's own expiry ──
 
 test("[not_after, every path] equals the adoption's expires, live through the expiry day", async () => {
@@ -461,6 +484,8 @@ test("the signing service accepts the extended schema (37 fields)", { skip }, as
     assert.ok(org.ok, `organisation path failed: ${org.reason} ${org.detail || ""}`);
     assert.strictEqual(org.attestation.adoption_path, "organisation");
     assert.strictEqual(org.attestation.adopter_identity_class, "organizational");
+    // The vendored v2.2 schema accepts the field, and it is signed as sent.
+    assert.strictEqual(org.attestation.adopter_identity_verification, "self_declared");
   });
 });
 
