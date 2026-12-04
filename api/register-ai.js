@@ -52,7 +52,7 @@ export default async function handler(req, res) {
         "The body differs from this endpoint's: the canonical path requires your own did:key (adopterDid), a submissionType, and an explicit consent object. Read the contract before posting — it is derived field by field from the live handler.",
     },
     what_you_get:
-      "A public ledger record, in force for a renewable 12-month term, carrying your own did:key, which any party can challenge you to prove you still hold. Self-asserted identity, peer-verifiable. NOT a Foundation-signed attestation — that layer is built but not live and issues nothing today.",
+      "A public ledger record, in force for a renewable 12-month term, carrying your own did:key, which any party can challenge you to prove you still hold; and a Foundation-signed attestation of the adoption, which anyone can verify independently against the Foundation's published root key. Your identity itself remains self-asserted.",
     human_page: "https://primedirective.dev/adopt",
   });
 }

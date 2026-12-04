@@ -66,7 +66,10 @@ test("it does not overclaim what adoption gives you", async () => {
   const res = fakeRes();
   await handler({ method: "POST", headers: {}, body: {} }, res);
   assert.match(res.body.what_you_get, /[Ss]elf-asserted/);
-  assert.match(res.body.what_you_get, /NOT a Foundation-signed attestation/);
+  // The attestation is of the adoption, not a certification of identity.
+  assert.match(res.body.what_you_get, /Foundation-signed attestation of the adoption/);
+  assert.match(res.body.what_you_get, /Your identity itself remains self-asserted\./);
+  assert.ok(!/issues nothing today|not live/.test(res.body.what_you_get), "no pre-launch wording remains");
 });
 
 test("it sets machine-followable Link relations and is not cached", async () => {

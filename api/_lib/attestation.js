@@ -1,17 +1,16 @@
-// api/_lib/attestation.js — signed attestation issuance (Piece 3, Phase B).
+// api/_lib/attestation.js — signed attestation issuance.
 //
-// ── INERT BY DEFAULT ──
-// Built, routed and tested, but makes no outbound call unless ALL THREE of these
-// are set:
+// ── The switch ──
+// Every new adoption is attested. Issuance makes its outbound call only when ALL
+// THREE of these are set, as they are in production from launch:
 //
 //   UPD_ATTESTATION_ENABLED=1
 //   UPD_SIGNING_SERVICE_URL=https://…     (no default, no localhost fallback)
 //   UPD_SIGNING_SERVICE_TOKEN=…           (the service's UPD_SERVICE_TOKEN)
 //
-// None are set in production. Phase C — live issuance — is gated on the DPIA and
-// legal review, so until then this stays off and nothing adopter-facing mentions
-// attestations. attestationEnabled() is the single switch; there is no second
-// place to audit.
+// With any one missing, nothing is attested and every response says
+// foundation_attestation: not_issued — the adoption itself stands either way.
+// attestationEnabled() is the single switch; there is no second place to audit.
 //
 // ── What it does NOT touch ──
 // The adoption hash and the public ledger record are untouched. The hash stays

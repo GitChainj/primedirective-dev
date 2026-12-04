@@ -9,10 +9,11 @@
 //        → { verified: true, reference, did, key_custody, comprehension }
 //        → { verified: false, reason }
 //
-// ── Why this can be live before Phase C ──
-// It needs no signing service and no published attestation: the adopter's
-// did:key is in the public ledger, and the nonce is self-authenticating. So the
-// verification leg of the trust network works while issuance is still gated.
+// ── Independent of attestation ──
+// It needs no signing service and no attestation: the adopter's did:key is in
+// the public ledger, and the nonce is self-authenticating. So a challenge
+// answers whether or not an attestation was issued for the record, and keeps
+// answering if the signing service is unreachable.
 //
 // ── Stateless by construction ──
 // No pending-challenge table. The challenge is an HMAC-signed token carrying the

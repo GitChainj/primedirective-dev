@@ -424,8 +424,9 @@ export default function WikiLedger() {
               <code>UPD-ADOPT-COMMIT-v1|adopter_commitment|path|date|conscience-hash</code>{" "}
               instead — the commitment stands in for the name on this ledger. A verified record means the record has not been altered since it was
               made. It does not speak to the adopter's conduct since, and it is not a signature:
-              signatures belong to attestations, which the Foundation has not yet begun issuing
-              to adopters. To check one record in full, use{" "}
+              signatures belong to attestations, which the Foundation issues for every new adoption
+              and anyone can verify independently against the Foundation's published root key. To
+              check one record in full, use{" "}
               <a href={`/verify${navSuffix()}`}>the verification page</a>.
             </p>
 

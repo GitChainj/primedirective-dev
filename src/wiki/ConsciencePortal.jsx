@@ -15,7 +15,7 @@
 //
 // The two paths render into one result panel that says plainly what was checked
 // and what it means. Nothing is asserted that was not computed: a check whose
-// inputs are not published yet reports INCOMPLETE, never a quiet pass.
+// inputs cannot be fetched reports INCOMPLETE, never a quiet pass.
 //
 // Formerly WikiVerify.jsx — renamed for what it does rather than where it sits.
 

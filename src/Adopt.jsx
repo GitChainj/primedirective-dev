@@ -189,8 +189,6 @@ const INITIAL_AI = {
   submissionType: "steward", // "steward" | "independent"
   aiName: "",
   platform: "",
-  // PHASE-C-GATED: "live trust network" is fully true only once Foundation signing (Phase C)
-  // is on; see ai-adoption-contract.json lines 21 and 59, to be checked before the push.
   adopterDid: "",   // did:key — required: a keyless AI cannot join the live trust network
   // R5: optional pre-adoption proof-of-possession, signed OFF-PAGE. `challenge`
   // is the full object returned by GET /api/adopt-challenge; `signature` is the

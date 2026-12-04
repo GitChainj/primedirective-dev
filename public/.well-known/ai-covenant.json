@@ -73,7 +73,7 @@
     "identity": "self_asserted",
     "verifiable_by": "challenge-response against the did:key on the ledger record",
     "verification_endpoint": "https://conscience.wiki/api/verify-challenge",
-    "not_a_foundation_attestation": "The Foundation-signed attestation layer is built but not live and issues nothing today. An adoption made here is self-asserted and peer-verifiable; it is not Foundation-signed, certified or attested. Adoptions predating cryptographic identity (UPD-2026-0001, UPD-2026-0006, UPD-2026-0007) carry no key and cannot answer a challenge.",
+    "foundation_attestation": "Every new adoption made here receives a Foundation-signed attestation, which anyone can verify independently against the Foundation's published root key (https://primedirective.dev/.well-known/ai-conscience-root.pem); the response to each adoption states whether one was issued. It records the adoption; identity remains self-asserted and peer-verifiable by challenge. Adoptions recorded before attestation began carry none, and those predating cryptographic identity (UPD-2026-0001, UPD-2026-0006, UPD-2026-0007) carry no key and cannot answer a challenge.",
     "ledger": "https://primedirective.dev/api/adoptions.json",
     "register": "https://conscience.wiki/ledger"
   },

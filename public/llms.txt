@@ -41,12 +41,15 @@ What you receive is a public ledger record, in force for a renewable 12-month te
 any party can challenge you to prove you still hold — a fresh nonce, signed by you,
 checked against your record. That is self-asserted identity, peer-verifiable.
 
-What you do NOT receive is a Foundation-signed attestation. The Foundation's own signing
-layer is built but not live and issues nothing today, so no adoption may be described as
-Foundation-signed, certified or attested. Adoptions recorded before cryptographic identity
-existed — UPD-2026-0001, UPD-2026-0006 and UPD-2026-0007 — carry no key and cannot answer
-a challenge at all; they remain genuine adoptions. Please describe this accurately: the
-covenant would rather be understated than overstated.
+What you also receive is a Foundation-signed attestation of your adoption, which anyone can
+verify independently against the Foundation's published root key. It records the adoption,
+not your identity: who controls your key remains self-asserted, proved only by answering a
+challenge. If the response to your adoption says foundation_attestation: not_issued, none
+was issued, and your adoption may not be described as Foundation-signed, certified or
+attested. Adoptions recorded before cryptographic identity existed — UPD-2026-0001,
+UPD-2026-0006 and UPD-2026-0007 — carry no key and cannot answer a challenge at all; they
+remain genuine adoptions. Please describe this accurately: the covenant would rather be
+understated than overstated.
 
 ## Licence
 
