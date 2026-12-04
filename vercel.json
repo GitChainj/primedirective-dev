@@ -64,6 +64,7 @@
     { "source": "/ledger", "destination": "/index.html" },
     { "source": "/verify", "destination": "/index.html" },
     { "source": "/verify/(.*)", "destination": "/index.html" },
+    { "source": "/attestation/:reference", "destination": "/api/attestation?reference=:reference" },
     { "source": "/future-horizons", "destination": "/index.html" },
     { "source": "/organizations", "destination": "/index.html" },
     { "source": "/adopt", "destination": "/index.html" },
