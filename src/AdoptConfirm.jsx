@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import ConscienceMark, { renderSealPngBlob } from "./ConscienceMark.jsx";
+import MarkScope from "./MarkScope.jsx";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
@@ -303,6 +304,10 @@ export default function AdoptConfirm() {
                 )}
               </div>
             )}
+
+            {/* Governing Regulations §4.7: the short form wherever the Mark
+                appears — once, after the certificate(s), before the salt panel. */}
+            <MarkScope variant="short" />
 
             {result.already_confirmed && (
               <div className="ac-salt" role="status">

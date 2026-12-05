@@ -71,8 +71,8 @@ const SURFACES = [
   ["src/CertificationLicence.jsx", "full"],       // commit 3: Licence §1
   ["src/TermsOfUse.jsx", "full"],                 // commit 4: Terms §3
   ["src/wiki/WikiPlatformRule.jsx", "full"],      // commit 4: "The two marks"
-  // ["src/Adopt.jsx", "short"],                      commit 5
-  // ["src/AdoptConfirm.jsx", "short"],               commit 5
+  ["src/Adopt.jsx", "short"],                     // commit 5: success, preview, re-download
+  ["src/AdoptConfirm.jsx", "short"],              // commit 5: the issued Mark(s)
   // ["api/_lib/email.js", "markScope.js"],           commit 6
 ];
 
@@ -125,6 +125,31 @@ test("the Platform Rule page: the full disclaimer under the two cards, and the a
   const at = src.indexOf('<MarkScope variant="full" />');
   assert.ok(at > src.indexOf("The Conscience Mark (Operator)"), "under both cards");
   assert.ok(at < src.indexOf('<h2 className="wiki-pr-section-title">The Platform Rule</h2>'), "within \"The two marks\"");
+});
+
+test("/adopt: the short form under the success Mark (both modes), the live preview, and the re-download grid", () => {
+  const src = read("src", "Adopt.jsx");
+  assert.strictEqual(src.split('<MarkScope variant="short" />').length - 1, 3, "three surfaces, one each");
+  assert.ok(!src.includes('variant="full"'));
+  // Success: directly after the ConscienceMark whose mode is interactive OR display.
+  const mode = src.indexOf('mode={serverDate ? "interactive" : "display"}');
+  assert.match(src.slice(mode), /^mode=\{serverDate \? "interactive" : "display"\}\s*\/>\s*\{\/\*[^]*?\*\/\}\s*<MarkScope variant="short" \/>/);
+  // Preview: inside SealPreview, after its Mark.
+  const preview = src.slice(src.indexOf("function SealPreview"), src.indexOf("function CheckEmailPanel"));
+  assert.match(preview, /reference=\{placeholderReference\(\)\}\s*\/>\s*<MarkScope variant="short" \/>/);
+  // Re-download: after the download grid, before the closing note.
+  const already = src.indexOf('className="adopt-already-seal-grid"');
+  const at = src.indexOf('<MarkScope variant="short" />', already);
+  assert.ok(at > already && at < src.indexOf('className="adopt-already-note"', already));
+});
+
+test("/adopt/confirm: the short form once, after the certificate(s), before the salt panel", () => {
+  const src = read("src", "AdoptConfirm.jsx");
+  assert.strictEqual(src.split("<MarkScope").length - 1, 1, "once, even with an organisation's second Mark");
+  const at = src.indexOf('<MarkScope variant="short" />');
+  assert.ok(at > src.lastIndexOf('kind="mark"'), "after the OPERATOR Mark block");
+  assert.ok(at < src.indexOf("{result.already_confirmed && ("), "before the second-opening and salt panels");
+  assert.ok(at < src.indexOf("{showSaltPanel(result) && ("));
 });
 
 test("each listed surface imports MarkScope and uses the listed variant", () => {

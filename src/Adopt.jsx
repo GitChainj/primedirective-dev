@@ -4,6 +4,7 @@ import { isDidKey } from "./lib/didKey.js";
 import AdoptConsent, { DISCLOSURE_VERSION, identityClassFor } from "./AdoptConsent.jsx";
 import { DISCLOSURE } from "./consent/disclosure.js";
 import ConscienceMark from "./ConscienceMark.jsx";
+import MarkScope from "./MarkScope.jsx";
 import { previewMarkName, aiMarkName } from "./lib/confirmPage.js";
 import { PUBLIC_HINTS } from "./lib/publicFieldHints.js";
 import { PRIVATE_HINTS } from "./lib/privateFieldHints.js";
@@ -1572,6 +1573,8 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         reference={reference || ""}
         mode={serverDate ? "interactive" : "display"}
       />
+      {/* Governing Regulations §4.7: the short form wherever the Mark appears. */}
+      <MarkScope variant="short" />
 
       <p className="adopt-seal-intro">
         You now carry the Directive. The AI Conscience is yours —
@@ -1694,6 +1697,7 @@ function SealPreview({ name, display }) {
         date={todayLong()}
         reference={placeholderReference()}
       />
+      <MarkScope variant="short" />
     </div>
   );
 }
@@ -2658,6 +2662,7 @@ function AlreadyAdoptedBlock() {
             </a>
           ))}
         </div>
+        <MarkScope variant="short" />
 
         <p className="adopt-already-note">
           These are the standard Conscience Mark files. They are the same for all adopters.
