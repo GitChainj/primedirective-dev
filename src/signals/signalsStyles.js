@@ -4,7 +4,6 @@
 // component, matching the project's per-component inline-CSS convention.
 
 export const css = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   --deep: #0a1628; --ocean: #12243d; --mid: #1b3a5c; --sky: #2e6b9e;

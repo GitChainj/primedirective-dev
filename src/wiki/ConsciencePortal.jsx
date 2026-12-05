@@ -222,7 +222,6 @@ const STEP_LABEL = {
 };
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 /* ── Portal shell (from the former ConsciencePortal landing page) ── */
 .cp {

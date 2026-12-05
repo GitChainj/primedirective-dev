@@ -36,20 +36,19 @@ const cssId = (id) => `s${id.replace(/[^a-zA-Z0-9]/g, "")}`;
 
 /* ---------------- PNG export ---------------- */
 
-// Fetch DM Sans 700 once and inline it so the canvas-rasterised SVG keeps its
-// typography (an SVG drawn to canvas can't see the page's web fonts). Falls
-// back to system fonts if the network is unavailable — the seal still reads.
+// Fetch DM Sans (Latin) once from our own /fonts and inline it, so the
+// canvas-rasterised SVG keeps its typography (an SVG drawn to canvas can't see
+// the page's web fonts). Falls back to system fonts if the fetch fails — the
+// seal still reads.
+export const DM_SANS_LATIN_URL = "/fonts/dm-sans/dm-sans-normal-latin.woff2";
 let _fontCssPromise = null;
 function embeddedFontCss() {
   if (_fontCssPromise) return _fontCssPromise;
   _fontCssPromise = (async () => {
     try {
-      const cssText = await fetch(
-        "https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&display=swap"
-      ).then((r) => r.text());
-      const m = cssText.match(/url\((https:[^)]+\.woff2)\)/);
-      if (!m) return "";
-      const buf = await fetch(m[1]).then((r) => r.arrayBuffer());
+      const res = await fetch(DM_SANS_LATIN_URL);
+      if (!res.ok) return "";
+      const buf = await res.arrayBuffer();
       let bin = "";
       const bytes = new Uint8Array(buf);
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
