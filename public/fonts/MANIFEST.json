@@ -1,0 +1,268 @@
+{
+  "source_css_url": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap",
+  "fetched_at": "2026-12-05T02:43:50.784Z",
+  "licence": "SIL Open Font License 1.1 (OFL.txt in each family folder)",
+  "files": [
+    {
+      "path": "cormorant-garamond/cormorant-garamond-italic-cyrillic-ext.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "subset": "cyrillic-ext",
+      "weights": [
+        "300",
+        "400"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtFmSqn7B6DxjY.woff2",
+      "sha256": "919a7720ae1671f06ebdd4f65bb9c2f0d619f81f805d85aec025c89139536292",
+      "bytes": 25196
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-italic-cyrillic.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "subset": "cyrillic",
+      "weights": [
+        "300",
+        "400"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtMmSqn7B6DxjY.woff2",
+      "sha256": "3170a883f1968a2d1135259e40fd88508da70c20337e491f171f9405d0749053",
+      "bytes": 21264
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-italic-latin-ext.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "subset": "latin-ext",
+      "weights": [
+        "300",
+        "400"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtGmSqn7B6DxjY.woff2",
+      "sha256": "06bc9a8c179afaf7dd5d3b4987ad2f4a82ca85a542c9e498b18bf32ad0257d8e",
+      "bytes": 34444
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-italic-latin.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "subset": "latin",
+      "weights": [
+        "300",
+        "400"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2",
+      "sha256": "e6d6d1d73858aa9b66f3a3539f9dec22faab2276e61ad1d813bc04dd59c9c122",
+      "bytes": 39304
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-italic-vietnamese.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "subset": "vietnamese",
+      "weights": [
+        "300",
+        "400"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtHmSqn7B6DxjY.woff2",
+      "sha256": "3512ad3b4ddd21fa75ab44296867da1f82948350ffba678a04afbb511015cb08",
+      "bytes": 11556
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-normal-cyrillic-ext.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "subset": "cyrillic-ext",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYpHtKky2F7i6C.woff2",
+      "sha256": "d04439363ec805132dc6c6e6a925f76efe17646f9811af8e10e218ea3dba5335",
+      "bytes": 23408
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-normal-cyrillic.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "subset": "cyrillic",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYrXtKky2F7i6C.woff2",
+      "sha256": "d81372bae1f872f1418c0b7eb412f8a92a156a950fda8d2383701c75d38969df",
+      "bytes": 21132
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-normal-latin-ext.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "subset": "latin-ext",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYp3tKky2F7i6C.woff2",
+      "sha256": "9dc38267bdee93a653200ef3c1e8060e3f1399073432c415c683b419d3b50464",
+      "bytes": 33740
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-normal-latin.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "subset": "latin",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2",
+      "sha256": "5d618c462b7a5b74f442e1548880086af71764d9cc7d35c16ab45353da934621",
+      "bytes": 37776
+    },
+    {
+      "path": "cormorant-garamond/cormorant-garamond-normal-vietnamese.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "subset": "vietnamese",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYpntKky2F7i6C.woff2",
+      "sha256": "826f73ca737feec0eb1004808629973d6b611fddc2bd2a689b5fe331f6be6427",
+      "bytes": 11264
+    },
+    {
+      "path": "dm-sans/dm-sans-normal-latin-ext.woff2",
+      "family": "DM Sans",
+      "style": "normal",
+      "subset": "latin-ext",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu6-K6z9mXgjU0.woff2",
+      "sha256": "219b02c7d8884817d3d6ad4c8771f2c000ce4c5669a67ef4e2e5617ffa25c4cc",
+      "bytes": 18192
+    },
+    {
+      "path": "dm-sans/dm-sans-normal-latin.woff2",
+      "family": "DM Sans",
+      "style": "normal",
+      "subset": "latin",
+      "weights": [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2",
+      "sha256": "468d56b6b25b05b70190b6c233d773f6f1770e8579827ce022a57f03fa8002fb",
+      "bytes": 36980
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-cyrillic-ext.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "cyrillic-ext",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD2OwGtT0rU3BE.woff2",
+      "sha256": "992eea2f70210457ddd1196de4df3240919ffe068ad188c79d985fba4565d3bf",
+      "bytes": 2020
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-cyrillic.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "cyrillic",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD_OwGtT0rU3BE.woff2",
+      "sha256": "af7486955880be1c2b972e9c766acffb776768d669b6576ed9a0919ce72e7ca6",
+      "bytes": 12064
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-greek.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "greek",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD4OwGtT0rU3BE.woff2",
+      "sha256": "3edf363dbf9d5fa0cdc784ae2b431a8a4152f4055a8a8858028c0bd668808273",
+      "bytes": 9084
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-latin-ext.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "latin-ext",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD1OwGtT0rU3BE.woff2",
+      "sha256": "7db7affbce1fdee69c1ffc2641bbca289b049867f524c9d861fe35ab6670bf29",
+      "bytes": 15204
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-latin.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "latin",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD7OwGtT0rU.woff2",
+      "sha256": "1e06740a02a443fb7f3eeda8fcaa685a0f6c620e3f01e6666e847295469ce3ad",
+      "bytes": 40480
+    },
+    {
+      "path": "jetbrains-mono/jetbrains-mono-normal-vietnamese.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "subset": "vietnamese",
+      "weights": [
+        "300",
+        "400",
+        "500"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD0OwGtT0rU3BE.woff2",
+      "sha256": "1390e86cc2823e759358918c01c4fcc1b6e4f01bca915bdbeb6d68eb5c244405",
+      "bytes": 7468
+    }
+  ]
+}
