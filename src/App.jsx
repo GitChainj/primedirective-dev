@@ -2181,6 +2181,7 @@ import WikiPlatformRule from './wiki/WikiPlatformRule.jsx';
 import TermsOfUse from './TermsOfUse.jsx';
 import PrivacyPolicy from './PrivacyPolicy.jsx';
 import CertificationLicence from './CertificationLicence.jsx';
+import GoverningRegulations from './GoverningRegulations.jsx';
 import ConsciencePortal from './wiki/ConsciencePortal.jsx';
 import WikiLedger from './wiki/WikiLedger.jsx';
 
@@ -2219,6 +2220,7 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
     if (path === '/terms')          return <TermsOfUse wiki={true} />;
     if (path === '/privacy')        return <PrivacyPolicy wiki={true} />;
     if (path === '/certification-licence') return <CertificationLicence wiki={true} />;
+    if (path === '/governing-regulations') return <GoverningRegulations wiki={true} />;
     if (path === '/verify' || path.startsWith('/verify/')) return <ConsciencePortal />;
     if (path === '/deploy')         return <DeployPage wiki={true} />;
     if (path === '/shape')          return <ProposalForm />;
@@ -2311,6 +2313,11 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
   // Route to Certification Licence Agreement page
   if (path === '/certification-licence') {
     return <CertificationLicence />;
+  }
+
+  // Route to the Governing Regulations of the Mark
+  if (path === '/governing-regulations') {
+    return <GoverningRegulations />;
   }
   if (path === '/signals') {
     return <SignalsIndex />;

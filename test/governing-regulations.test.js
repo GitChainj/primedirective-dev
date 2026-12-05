@@ -1,9 +1,9 @@
 // Gate 3 item 14: the public Governing Regulations page.
 // Plan: ~/Stewards-Desk/plans/governing-regulations-plan.md, §6.
 //
-// Commit 1 adds tests 1–5: the frozen Revision 2 text and its renderer. The
-// page, its routes and test 6 follow in commit 2; test 7 in the launch-date
-// commit.
+// Tests 1–5: the frozen Revision 2 text and its renderer (commit 1). Test 6:
+// SEO, the canonical address, prerender and both routes (commit 2). Test 7
+// follows in the launch-date commit.
 
 import test from "node:test";
 import assert from "node:assert";
@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { renderRegulations, parseInline, runsText } from "../src/lib/regulationsMarkdown.js";
+import { ROUTE_META, renderHeadTags } from "../src/seo.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const REV2 = path.join(REPO, "src", "legal", "governing-regulations-rev2.md");
@@ -152,4 +153,52 @@ test("5. <, > and & come out as text, and the data model holds no HTML", () => {
     { text: "b", bold: false, italic: true },
     { text: " c", bold: false, italic: false },
   ]);
+});
+
+// ── 6. SEO, the canonical address, prerender and both routes ──
+
+// www is the host that serves pages; the apex answers 307 → www (checked
+// 2026-12-05), so the permanent URL is the www form.
+const PERMANENT_URL = "https://www.primedirective.dev/governing-regulations";
+const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
+
+test("6. seo.js has the /governing-regulations entry, and its canonical is the permanent www URL", () => {
+  const meta = ROUTE_META["/governing-regulations"];
+  assert.ok(meta, "the route is mapped");
+  assert.strictEqual(meta.title, "Governing Regulations | The Universal Primary Directive");
+  assert.strictEqual(meta.description, "The Governing Regulations of the UPD Certified AI Conscience Mark: what the Mark certifies and what it does not, who may use it, on what conditions, and when the right to use it ends.");
+  const head = renderHeadTags("/governing-regulations");
+  assert.ok(head.includes(`<link rel="canonical" href="${PERMANENT_URL}" />`), "prerendered canonical");
+  assert.ok(head.includes(`<meta property="og:url" content="${PERMANENT_URL}" />`));
+});
+
+test("6. the sitemap lists the page under the permanent URL", () => {
+  assert.ok(read("public", "sitemap.xml").includes(`<loc>${PERMANENT_URL}</loc>`));
+});
+
+test("6. the route is prerendered (17 routes), rewritten, and served on both hosts", () => {
+  const prerender = read("scripts", "prerender.mjs");
+  const routes = [.../const ROUTES = \[([\s\S]*?)\];/.exec(prerender)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(routes.includes("/governing-regulations"));
+  assert.strictEqual(routes.length, 17);
+  assert.match(prerender, /Exactly the 17 target routes/);
+  for (const r of routes) assert.ok(ROUTE_META[r], `${r} has head metadata`);
+
+  const vercel = JSON.parse(read("vercel.json"));
+  assert.ok(vercel.rewrites.some((r) => r.source === "/governing-regulations" && r.destination === "/index.html"));
+  assert.ok(!(vercel.redirects || []).some((r) => r.source === "/governing-regulations"), "no redirect: served natively on both hosts");
+
+  const app = read("src", "App.jsx");
+  assert.match(app, /if \(path === '\/governing-regulations'\) return <GoverningRegulations wiki=\{true\} \/>;/, "conscience.wiki route");
+  assert.match(app, /if \(path === '\/governing-regulations'\) \{\s*return <GoverningRegulations \/>;/, "primedirective.dev route");
+});
+
+test("6. the page renders the frozen file through the renderer, with the placeholder date until launch", () => {
+  const page = read("src", "GoverningRegulations.jsx");
+  assert.match(page, /import REV2_TEXT from "\.\/legal\/governing-regulations-rev2\.md\?raw";/);
+  assert.match(page, /renderRegulations\(REV2_TEXT\)/);
+  assert.ok(!/dangerouslySetInnerHTML/.test(page), "no HTML injection");
+  assert.match(page, /export const REVISION = 2;/);
+  assert.match(page, /<div className="tou-meta">Revision \{REVISION\} · \{REVISION_DATE\}<\/div>/, "decision 2: \"Revision 2 · {date}\"");
+  assert.match(page, /Governing <strong>Regulations<\/strong>/);
 });

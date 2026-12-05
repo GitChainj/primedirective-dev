@@ -62,6 +62,11 @@ export const ROUTE_META = {
     description:
       "Keep the Universal Primary Directive free and uncaptured — funded by many small gifts, never bought by a powerful few. Support a public-domain covenant for AI.",
   },
+  "/governing-regulations": {
+    title: "Governing Regulations | The Universal Primary Directive",
+    description:
+      "The Governing Regulations of the UPD Certified AI Conscience Mark: what the Mark certifies and what it does not, who may use it, on what conditions, and when the right to use it ends.",
+  },
   "/integrate": {
     title: "Three Steps to Integrate | The Universal Primary Directive",
     description:

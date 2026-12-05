@@ -15,7 +15,7 @@ import { buildUnsignedAttestation } from "../api/_lib/attestation.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(REPO, "public/schemas/ai-conscience/v2.json"), "utf8"));
-const REGS = "https://primedirective.dev/governing-regulations";
+const REGS = "https://www.primedirective.dev/governing-regulations";
 
 const URI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
