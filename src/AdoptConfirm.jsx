@@ -12,7 +12,7 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
   confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
-  markNameFor, orgLabelFor, ventureCaptionFor, nameSaltCheckUrl,
+  markNameFor, orgLabelFor, ventureCaptionFor, nameSaltCheckUrl, tokenFromHash,
 } from "./lib/confirmPage.js";
 
 // The adopter's salt, shown once on this page and nowhere else. It is held only
@@ -57,9 +57,17 @@ function SaltPanel({ salt, commitment, nameDisplayed, recipe, reference }) {
   );
 }
 
+// The token arrives in the fragment (/adopt/confirm#token=…). It is read once per
+// page load and cleared from the address bar straight away, before the confirm
+// POST. The read is cached here rather than in a hook, so a second render (React
+// StrictMode renders twice in development) never sees the already-cleared hash.
+let takenToken = null;
 function tokenFromUrl() {
-  const p = new URLSearchParams(window.location.search);
-  return p.get("token") || "";
+  if (takenToken === null) {
+    takenToken = tokenFromHash(window.location.hash);
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);
+  }
+  return takenToken;
 }
 function longDate(iso) {
   if (!iso) return "";

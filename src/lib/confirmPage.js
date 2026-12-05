@@ -119,6 +119,16 @@ export const ERASED_TEXT =
 export const SEND_LIMIT_TEXT =
   "This welcome email has already been sent three times, which is the limit. Your Conscience Mark can still be downloaded on this page.";
 
+// The confirmation link carries its token in the fragment,
+// /adopt/confirm#token=…, never the query string: the token holds the adopter's
+// form data (name, email) in a readable payload, and a fragment is never sent to
+// the server, so it never reaches request logs or a Referer header. The page
+// reads it once and clears it from the address bar before it POSTs.
+export function tokenFromHash(hash) {
+  if (typeof hash !== "string" || !hash.startsWith("#")) return "";
+  return new URLSearchParams(hash.slice(1)).get("token") || "";
+}
+
 export const CONFIRM_RETRIES = 4;
 export const CONFIRM_RETRY_DELAY_MS = 3000;
 

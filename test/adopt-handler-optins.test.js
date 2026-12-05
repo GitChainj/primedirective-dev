@@ -64,7 +64,7 @@ test("the adopt handler carries the three ticked boxes into the confirmation tok
   assert.strictEqual(sent.length, 1, "exactly one confirmation email");
 
   // Recover the token from the confirm URL in the email the handler sent.
-  const m = sent[0].html.match(/\/adopt\/confirm\?token=([A-Za-z0-9\-_.]+)/);
+  const m = sent[0].html.match(/\/adopt\/confirm#token=([A-Za-z0-9\-_.]+)/);
   assert.ok(m, "the email carries a confirm URL with a token");
   const token = decodeURIComponent(m[1]);
 

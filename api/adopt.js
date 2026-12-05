@@ -344,7 +344,9 @@ export function makeAdoptHandler(deps = {}) {
   // ── Human paths: mint token + send confirmation email ──
   try {
     const token = signToken({ path, date: adoptionDate, tier: tier || null, data, consent });
-    const confirmUrl = `${SITE_URL}/adopt/confirm?token=${encodeURIComponent(token)}`;
+    // The token goes in the fragment: it carries the adopter's name and email,
+    // and a fragment never reaches the server's request logs or a Referer header.
+    const confirmUrl = `${SITE_URL}/adopt/confirm#token=${encodeURIComponent(token)}`;
     await sendConfirmationEmail({
       to: data.email,
       confirmUrl,

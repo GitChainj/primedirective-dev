@@ -153,7 +153,7 @@ test("[confirmation email template] the greeting is the only place a passed name
 });
 
 test("[confirmation email text] pinned, in order, and the old sentence is gone", () => {
-  const url = "https://example.invalid/adopt/confirm?token=t";
+  const url = "https://example.invalid/adopt/confirm#token=t";
   const html = confirmationEmailHtml({ confirmUrl: url });
   const pinned = [
     "Dear Adopter,",
