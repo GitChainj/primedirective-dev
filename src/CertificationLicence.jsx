@@ -485,8 +485,8 @@ export default function CertificationLicence({ wiki = false }) {
 
         <h3 className="tou-h3">5.1 Ongoing Compliance</h3>
         <p>
-          Certification is not a one-time event. The Licensee commits to maintaining
-          compliance with the Platform Rule and the Five Truths on an ongoing basis. The
+          Certification is not a one-time event. The Licensee commits to keeping its
+          declaration under the Platform Rule and the Five Truths on an ongoing basis. The
           Foundation may ask the Licensee to confirm that its platform-level
           declaration still holds. Such a request is a request for a declaration, not
           an audit, and the Foundation draws no technical conclusion from the answer.
@@ -494,8 +494,9 @@ export default function CertificationLicence({ wiki = false }) {
 
         <h3 className="tou-h3">5.2 Public Accountability</h3>
         <p>
-          The Safe Word tracker at conscience.wiki/safe-words records test results
-          submitted by the community. The Licensee acknowledges that results
+          The Safe Word tracker at conscience.wiki/safe-words records Safe Word results
+          submitted by members of the community. They are the community's observations,
+          not tests or findings of the Foundation. The Licensee acknowledges that results
           concerning it — whether positive or negative — may be published on the
           tracker.
         </p>
