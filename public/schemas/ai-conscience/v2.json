@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://primedirective.dev/schemas/ai-conscience/v2.json",
   "title": "AI Conscience Attestation (v2)",
-  "description": "A public attestation that an AI system or its steward has adopted the Certified AI Conscience (Universal Primary Directive), issued under the two-tier signing architecture (root signs intermediate; intermediate signs attestations). The signature is a detached Ed25519 signature over the canonical form of this document: keys sorted alphabetically, the signature field removed, serialised as JSON with no whitespace. v2.1 (additive): the adopter is identified by either a cleartext `adopter` name or a salted `adopter_commitment`; at least one is required. v2.2 (additive): optional `adopter_identity_verification`.",
+  "description": "A public attestation that an AI system or its steward has adopted the Certified AI Conscience (Universal Primary Directive), issued under the two-tier signing architecture (root signs intermediate; intermediate signs attestations). The signature is a detached Ed25519 signature over the canonical form of this document: keys sorted alphabetically, the signature field removed, serialised as JSON with no whitespace. v2.1 (additive): the adopter is identified by either a cleartext `adopter` name or a salted `adopter_commitment`; at least one is required. v2.2 (additive): optional `adopter_identity_verification`; optional `governing_regulations_url`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -96,6 +96,11 @@
       "type": "string",
       "enum": ["self_declared"],
       "description": "Optional. Whether the Foundation has checked the adopter's identity. self_declared: the name, category and any registration details are as the adopter submitted them and have not been checked by the Foundation. Further values are additive."
+    },
+    "governing_regulations_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional. The Governing Regulations of the UPD Certified AI Conscience Mark, which define what this attestation certifies and its limits (Regulations §4.7(b))."
     },
     "public_key_fingerprint": {
       "type": "string",
