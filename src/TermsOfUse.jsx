@@ -6,6 +6,7 @@
 
 import WikiLayout from './wiki/WikiLayout.jsx';
 import { ATTRIBUTION, LICENCE_LINE, LICENCE_SHORT } from "./FoundationFooter.jsx";
+import MarkScope from "./MarkScope.jsx";
 
 const LAST_UPDATED = "11 November 2026";
 
@@ -414,6 +415,8 @@ export default function TermsOfUse({ wiki = false }) {
           Organisations displaying the Mark are subject to the{" "}
           <a href="/certification-licence" className="tou-link">Certification Licence Agreement</a>.
         </p>
+        {/* Governing Regulations §4.6, in full (from src/lib/markScope.js). */}
+        <MarkScope variant="full" />
 
         <h3 className="tou-h3">3.1 When You May Use the Marks</h3>
         <p>

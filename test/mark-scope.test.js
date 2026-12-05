@@ -69,8 +69,8 @@ test("MarkScope takes all its words from markScope.js, and its link is a plain v
 const SURFACES = [
   ["src/wiki/ConsciencePortal.jsx", "full"],      // commit 2: /verify
   ["src/CertificationLicence.jsx", "full"],       // commit 3: Licence §1
-  // ["src/TermsOfUse.jsx", "full"],                  commit 4
-  // ["src/wiki/WikiPlatformRule.jsx", "full"],       commit 4
+  ["src/TermsOfUse.jsx", "full"],                 // commit 4: Terms §3
+  ["src/wiki/WikiPlatformRule.jsx", "full"],      // commit 4: "The two marks"
   // ["src/Adopt.jsx", "short"],                      commit 5
   // ["src/AdoptConfirm.jsx", "short"],               commit 5
   // ["api/_lib/email.js", "markScope.js"],           commit 6
@@ -104,6 +104,27 @@ test("Licence §1 is the §4.6 disclaimer plus the approved sentence; the old §
     assert.ok(!src.includes(gone), `${gone} removed`);
   }
   assert.match(src, /const LAST_UPDATED = "11 November 2026";/, "LAST_UPDATED waits for the launch-date commit");
+});
+
+test("Terms §3 carries the full disclaimer under its opening line; LAST_UPDATED waits for launch", () => {
+  const src = read("src", "TermsOfUse.jsx");
+  const s3 = src.indexOf('<h2 className="tou-h2">3. Using the Marks</h2>');
+  const at = src.indexOf('<MarkScope variant="full" />');
+  assert.strictEqual(src.split("<MarkScope").length - 1, 1, "once");
+  assert.ok(at > src.indexOf("Certification Licence Agreement</a>.", s3), "after §3's opening line");
+  assert.ok(at < src.indexOf("3.1 When You May Use the Marks"), "before §3.1");
+  assert.ok(src.includes(`const LAST_UPDATED = "`), "LAST_UPDATED is still present, unchanged here");
+});
+
+test("the Platform Rule page: the full disclaimer under the two cards, and the approved Operator wording", () => {
+  const src = read("src", "wiki", "WikiPlatformRule.jsx");
+  const flat = src.replace(/\s+/g, " ");
+  assert.ok(flat.includes("Means the organisation has declared that every deployment carries the Conscience."));
+  assert.ok(!flat.includes("Means every deployment carries the Conscience"), "the old wording is gone");
+  assert.strictEqual(src.split("<MarkScope").length - 1, 1, "once");
+  const at = src.indexOf('<MarkScope variant="full" />');
+  assert.ok(at > src.indexOf("The Conscience Mark (Operator)"), "under both cards");
+  assert.ok(at < src.indexOf('<h2 className="wiki-pr-section-title">The Platform Rule</h2>'), "within \"The two marks\"");
 });
 
 test("each listed surface imports MarkScope and uses the listed variant", () => {

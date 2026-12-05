@@ -2,6 +2,7 @@
 // the certification is binary. The strategic centrepiece of the wiki.
 
 import WikiLayout from "./WikiLayout.jsx";
+import MarkScope from "../MarkScope.jsx";
 
 const css = `
 .wiki-pr-intro {
@@ -165,11 +166,13 @@ export default function WikiPlatformRule() {
             <div className="wiki-pr-mark-name">The Conscience Mark (Operator)</div>
             <p>
               Earned <strong>only</strong> by platforms that adopt at platform level. Means
-              every deployment carries the Conscience. Cannot be earned by individual
-              user adoption alone.
+              the organisation has declared that every deployment carries the Conscience.
+              Cannot be earned by individual user adoption alone.
             </p>
           </div>
         </div>
+        {/* Governing Regulations §4.6, in full (from src/lib/markScope.js). */}
+        <MarkScope variant="full" />
       </div>
 
       <div className="wiki-pr-section">
