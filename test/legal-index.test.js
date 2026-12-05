@@ -8,7 +8,8 @@
 // removed (decision 2). The three earlier snapshots stay pinned in
 // test/no-third-party-fonts.test.js.
 // Tests 1–3 and 5 (commit 2): src/legal/versions.js against the files.
-// Test 7 follows with the page; test 4 in the launch-date commit.
+// Test 7 (commit 3): the page, its routes, SEO and prerender. Test 4 follows in
+// the launch-date commit.
 
 import test from "node:test";
 import assert from "node:assert";
@@ -17,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { LEGAL_DOCUMENTS, LAUNCH_DATE, longDate } from "../src/legal/versions.js";
+import { ROUTE_META, renderHeadTags } from "../src/seo.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const LEGAL_DIR = path.join(REPO, "public", "legal");
@@ -31,9 +33,9 @@ test("1. every /legal/ link names a file that exists, and every snapshot in publ
     assert.ok(fs.existsSync(path.join(REPO, "public", href)), `${href} exists`);
   }
   assert.strictEqual(new Set(listed).size, listed.length, "no file listed twice");
-  // index.html is the static /legal page itself, retired when the React page
-  // replaces it (commit 3); every other .html here is a snapshot.
-  const files = fs.readdirSync(LEGAL_DIR).filter((f) => f.endsWith(".html") && f !== "index.html");
+  // Every .html here is a snapshot: the static index.html was retired when the
+  // React page replaced it (test 7 checks it is gone).
+  const files = fs.readdirSync(LEGAL_DIR).filter((f) => f.endsWith(".html"));
   assert.deepStrictEqual(files.map((f) => `/legal/${f}`).sort(), [...listed].sort(), "no orphan snapshot, no missing file");
   assert.strictEqual(files.length, 7);
 });
@@ -86,7 +88,48 @@ test("5. each snapshot's <title> and banner name the same document and date as i
   assert.strictEqual(longDate(LAUNCH_DATE), LAUNCH_DATE, "the placeholder passes through until launch");
 });
 
-// file → [sha256, the origin/main commit whose state it preserves]
+// ── 7. The page, its routes, SEO and prerender ──
+
+const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
+
+test("7. seo.js has a /legal entry with noindex,follow, emitted in the prerendered head", () => {
+  const meta = ROUTE_META["/legal"];
+  assert.ok(meta);
+  assert.strictEqual(meta.robots, "noindex,follow");
+  assert.ok(renderHeadTags("/legal").includes('<meta name="robots" content="noindex,follow" />'));
+  assert.ok(!renderHeadTags("/terms").includes('name="robots"'), "no other route gains a robots tag");
+  assert.ok(!read("public", "sitemap.xml").includes("/legal"), "noindex: not in the sitemap");
+});
+
+test("7. /legal is prerendered, rewritten like /terms, routed on both hosts, and the static page is gone", () => {
+  const prerender = read("scripts", "prerender.mjs");
+  const routes = [.../const ROUTES = \[([\s\S]*?)\];/.exec(prerender)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(routes.includes("/legal"));
+  assert.strictEqual(routes.length, 18);
+  assert.match(prerender, /Exactly the 18 target routes/);
+  const vercel = JSON.parse(read("vercel.json"));
+  const rw = (src) => vercel.rewrites.find((r) => r.source === src);
+  assert.ok(rw("/terms") && rw("/legal"), "rewritten, as /terms is");
+  assert.strictEqual(rw("/legal").destination, rw("/terms").destination);
+  const app = read("src", "App.jsx");
+  assert.match(app, /if \(path === '\/legal'\)\s+return <LegalIndex wiki=\{true\} \/>;/, "conscience.wiki route");
+  assert.match(app, /if \(path === '\/legal'\) \{\s*return <LegalIndex \/>;/, "primedirective.dev route");
+  assert.ok(!fs.existsSync(path.join(LEGAL_DIR, "index.html")), "the static page is retired; prerender writes dist/legal/index.html");
+});
+
+test("7. the page reads every row from versions.js and carries the decided intro and contact line", async () => {
+  const src = read("src", "LegalIndex.jsx");
+  assert.match(src, /import \{ LEGAL_DOCUMENTS, LAUNCH_DATE, longDate \} from "\.\/legal\/versions\.js";/);
+  assert.match(src, /LEGAL_DOCUMENTS\.map\(/);
+  assert.ok(!/\/legal\/[a-z-]+-\d{4}/.test(src), "no snapshot link typed into the page");
+  assert.ok(src.includes('"When we change one of these documents, the version it replaced is preserved here, dated, as it stood when it was replaced."'));
+  assert.ok(src.includes('"Superseded versions are kept for reference only and are not in force."'));
+  assert.ok(src.replace(/\s+/g, " ").includes('Privacy and data-subject requests:{" "} <a href="mailto:privacy@primedirective.dev"'));
+  // A superseded row reads "{date} · in force until {until}": the start date is not repeated.
+  assert.ok(src.includes('<a href={v.href} className="tou-link">{longDate(v.date)}</a>{" "}'));
+  assert.ok(src.includes('<span className="legal-when">· in force until {longDate(v.until)}</span>'));
+  assert.ok(!/in force \{longDate\(v\.date\)\}/.test(src), "no repeated start date");
+});
 const NEW_SNAPSHOTS = {
   "public/legal/terms-2026-06-27.html": ["91b102ac16e3dc0efb8b21bafd8a82bd30fdfd5dd84e818e606769d6eee60b39", "ad44c57"],
   "public/legal/privacy-2026-06-27.html": ["2ec567b949c8683767b9dfd183734d1696655abea2dbd56799eef9ed1aa5982d", "ad44c57"],

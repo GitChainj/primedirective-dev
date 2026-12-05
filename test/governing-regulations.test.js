@@ -176,12 +176,11 @@ test("6. the sitemap lists the page under the permanent URL", () => {
   assert.ok(read("public", "sitemap.xml").includes(`<loc>${PERMANENT_URL}</loc>`));
 });
 
-test("6. the route is prerendered (17 routes), rewritten, and served on both hosts", () => {
+test("6. the route is prerendered, rewritten, and served on both hosts", () => {
   const prerender = read("scripts", "prerender.mjs");
   const routes = [.../const ROUTES = \[([\s\S]*?)\];/.exec(prerender)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(routes.includes("/governing-regulations"));
-  assert.strictEqual(routes.length, 17);
-  assert.match(prerender, /Exactly the 17 target routes/);
+  assert.match(prerender, new RegExp(`Exactly the ${routes.length} target routes`), "the comment counts the list");
   for (const r of routes) assert.ok(ROUTE_META[r], `${r} has head metadata`);
 
   const vercel = JSON.parse(read("vercel.json"));

@@ -70,6 +70,7 @@
     { "source": "/privacy", "destination": "/index.html" },
     { "source": "/certification-licence", "destination": "/index.html" },
     { "source": "/governing-regulations", "destination": "/index.html" },
+    { "source": "/legal", "destination": "/index.html" },
     { "source": "/ledger", "destination": "/index.html" },
     { "source": "/verify", "destination": "/index.html" },
     { "source": "/verify/(.*)", "destination": "/index.html" },

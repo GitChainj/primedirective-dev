@@ -67,6 +67,12 @@ export const ROUTE_META = {
     description:
       "The Governing Regulations of the UPD Certified AI Conscience Mark: what the Mark certifies and what it does not, who may use it, on what conditions, and when the right to use it ends.",
   },
+  "/legal": {
+    title: "Previous Versions | The Universal Primary Directive",
+    description:
+      "Dated archive of superseded versions of the Universal Primary Directive Foundation's Terms of Use, Privacy Policy and Certification Licence.",
+    robots: "noindex,follow",
+  },
   "/integrate": {
     title: "Three Steps to Integrate | The Universal Primary Directive",
     description:
@@ -155,6 +161,7 @@ export function useSeo(path) {
     upsertMeta("name", "twitter:title", meta.title);
     upsertMeta("name", "twitter:description", meta.description);
     upsertMeta("name", "twitter:url", canonical);
+    if (meta.robots) upsertMeta("name", "robots", meta.robots);
   }, [path]);
 }
 
@@ -188,5 +195,6 @@ export function renderHeadTags(path) {
     `<meta name="twitter:title" content="${t}" />`,
     `<meta name="twitter:description" content="${d}" />`,
     `<meta name="twitter:url" content="${c}" />`,
+    ...(meta.robots ? [`<meta name="robots" content="${escHtml(meta.robots)}" />`] : []),
   ].join("\n    ");
 }
