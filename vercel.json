@@ -80,6 +80,7 @@
     { "source": "/adopt", "destination": "/index.html" },
     { "source": "/adopt/confirm", "destination": "/index.html" },
     { "source": "/preferences", "destination": "/index.html" },
+    { "source": "/unsubscribe", "destination": "/index.html" },
     { "source": "/truths-explained", "destination": "/index.html" },
     { "source": "/conscience", "destination": "/index.html" },
     { "source": "/deploy", "destination": "/index.html" },

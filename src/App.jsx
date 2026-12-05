@@ -2161,6 +2161,7 @@ import Organizations from './Organizations.jsx';
 import Adopt from './Adopt.jsx';
 import AdoptConfirm from './AdoptConfirm.jsx';
 import Preferences from './Preferences.jsx';
+import Unsubscribe from './Unsubscribe.jsx';
 import TruthsExplained from './TruthsExplained.jsx';
 import ConsciencePage from './ConsciencePage.jsx';
 import DeployPage from './DeployPage.jsx';
@@ -2260,6 +2261,11 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
   // The adopter's preferences page, from the link in the welcome email
   if (path === '/preferences') {
     return <Preferences />;
+  }
+
+  // Unsubscribe from reminders and updates, from the link in a mailing
+  if (path === '/unsubscribe') {
+    return <Unsubscribe />;
   }
 
   // Route to unified Adoption page
