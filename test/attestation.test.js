@@ -26,6 +26,7 @@ import {
   TRUTHS_VERSION_HASH,
   ARTICLES_VERSION,
   ARTICLES_VERSION_HASH,
+  GOVERNING_REGULATIONS_URL,
 } from "../api/_lib/attestation.js";
 
 import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
@@ -211,6 +212,32 @@ test("[adopter_identity_verification] the published schema allows exactly the va
   assert.deepStrictEqual(prop.enum, ["self_declared"]);
   assert.ok(!schema.required.includes("adopter_identity_verification"), "optional (v2.2 is additive)");
   assert.strictEqual(buildUnsignedAttestation(FACTS).adopter_identity_verification, prop.enum[0]);
+});
+
+// ── governing_regulations_url: Regulations §4.7(b) ──
+
+test("[governing_regulations_url, every path] is the permanent www Regulations URL — person, venture, organisation, AI", () => {
+  assert.strictEqual(GOVERNING_REGULATIONS_URL, "https://www.primedirective.dev/governing-regulations");
+  const docs = [
+    ["person", buildUnsignedAttestation(FACTS)],
+    ["venture", buildUnsignedAttestation({ ...FACTS, reference: "UPD-2026-T8103" })],
+    ["organisation", buildUnsignedAttestation({ ...FACTS, adoptionPath: "organisation", identityClass: "organizational" })],
+    ["ai-system", buildUnsignedAttestation(AI_FACTS)],
+  ];
+  for (const [label, doc] of docs) {
+    assert.strictEqual(doc.governing_regulations_url, GOVERNING_REGULATIONS_URL, label);
+  }
+  // The same page the site serves and names as canonical (src/seo.js).
+  const seo = fs.readFileSync(path.join(REPO, "src", "seo.js"), "utf8");
+  assert.ok(seo.includes('const SITE = "https://www.primedirective.dev";') && seo.includes('"/governing-regulations": {'));
+});
+
+test("[governing_regulations_url] the published schema declares it as an optional URI", () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(REPO, "public/schemas/ai-conscience/v2.json"), "utf8"));
+  const prop = schema.properties.governing_regulations_url;
+  assert.strictEqual(prop.type, "string");
+  assert.strictEqual(prop.format, "uri");
+  assert.ok(!schema.required.includes("governing_regulations_url"));
 });
 
 // ── not_after: the adoption's own expiry ──
@@ -496,8 +523,9 @@ test("the signing service accepts the extended schema (37 fields)", { skip }, as
     assert.ok(org.ok, `organisation path failed: ${org.reason} ${org.detail || ""}`);
     assert.strictEqual(org.attestation.adoption_path, "organisation");
     assert.strictEqual(org.attestation.adopter_identity_class, "organizational");
-    // The vendored v2.2 schema accepts the field, and it is signed as sent.
+    // The vendored v2.2 schema accepts the fields, and they are signed as sent.
     assert.strictEqual(org.attestation.adopter_identity_verification, "self_declared");
+    assert.strictEqual(org.attestation.governing_regulations_url, "https://www.primedirective.dev/governing-regulations");
   });
 });
 

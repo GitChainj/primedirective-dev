@@ -122,6 +122,13 @@ export const AI_SUBJECT_EXACTLY_ONE =
 // document and the responses that point at it can never name different hosts.
 export const ATTESTATION_BASE = "https://conscience.wiki";
 
+// Governing Regulations §4.7(b): a machine-readable Attestation carries the
+// reference to the Regulations in a URL field (schema v2.2,
+// governing_regulations_url). The permanent address of the Regulations page, on
+// www — the host that serves pages (the apex redirects to it). It never changes
+// once an attestation carries it.
+export const GOVERNING_REGULATIONS_URL = "https://www.primedirective.dev/governing-regulations";
+
 // The public URL that serves the latest signed attestation for a reference
 // (api/attestation.js, rewritten from /attestation/<reference>).
 export function attestationUrl(reference) {
@@ -255,6 +262,8 @@ export function buildUnsignedAttestation(facts) {
     // adopter is (an organisation's org-verified label, if it comes, comes
     // later), so none may imply one. v2.2; the only value issued today.
     adopter_identity_verification: "self_declared",
+    // §4.7(b): what this attestation certifies, and its limits.
+    governing_regulations_url: GOVERNING_REGULATIONS_URL,
     ...identity,
     intermediate_cert_url: `${base}/.well-known/ai-conscience-intermediate.cert.json`,
     verification_url: `${base}/verify/${reference}`,

@@ -1,7 +1,7 @@
 // v2.2 (additive): the optional governing_regulations_url (Regulations §4.7(b)).
 // An attestation validates with it and without it, and a value that is not an
 // absolute URI is refused. Required and $id are unchanged. The attestation
-// builder does not set the field yet.
+// builder sets it (launch-build step 15).
 //
 // A small, dependency-free validator for the subset of draft-2020-12 that v2.json
 // uses, driven from the published file (as in actp-verification-result.test.js).
@@ -99,7 +99,7 @@ test("a governing_regulations_url that is not a URI is refused", () => {
   }
 });
 
-test("the field is declared as documented; $id and required are unchanged; the builder does not set it", () => {
+test("the field is declared as documented; $id and required are unchanged; the builder's document validates with it", () => {
   const prop = SCHEMA.properties.governing_regulations_url;
   assert.strictEqual(prop.type, "string");
   assert.strictEqual(prop.format, "uri");
@@ -115,5 +115,8 @@ test("the field is declared as documented; $id and required are unchanged; the b
     adoptionPath: "person",
     identityClass: "public_name",
   });
-  assert.ok(!("governing_regulations_url" in doc));
+  // Launch-build step 15: the builder sets the field to the permanent www URL.
+  assert.strictEqual(doc.governing_regulations_url, REGS);
+  const signed = { ...doc, public_key_fingerprint: "0123456789abcdef", signature: "c2ln", signature_algorithm: "Ed25519", signed_at: "2026-12-01T00:00:00Z" };
+  assert.deepStrictEqual(validate(signed, SCHEMA), [], "the built document, once signed, validates against v2.2");
 });
