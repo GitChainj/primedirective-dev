@@ -77,8 +77,8 @@ const button = (href, label) =>
 // that follows uses the full name in its headline and subject ("Welcome to the
 // Universal Primary Directive"). The steward chose the pairing.
 //
-// "A link to manage your preferences" depends on the /preferences page
-// (3d-c-b2) shipping before the merge. "It lets you prove the record is yours"
+// "A link to manage your preferences" is made true by the /preferences page
+// (3d-c-b2, src/Preferences.jsx). "It lets you prove the record is yours"
 // is made true by the public name-and-salt check on the verify page
 // (src/wiki/NameSaltCheck.jsx).
 // Pure, so it is testable without a mail transport.
@@ -155,15 +155,17 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey }
   const verifyUrl = reference ? `https://conscience.wiki/verify/${encodeURIComponent(reference)}` : null;
   const artifactUrl = reference ? `${SITE_URL}/api/generate-artifact?ref=${encodeURIComponent(reference)}` : null;
 
-  // The preferences link carries the adopter's prefs_key as a query parameter
-  // (unavoidable for an email link); the /preferences page strips it from the URL
-  // on load and the proxy never puts it in a query string. Rendered only when a
+  // The preferences link carries the reference and the adopter's prefs_key in the
+  // FRAGMENT (#ref=…&key=…), never the query string: a fragment is never sent to
+  // the server, so the key never reaches request logs or a Referer header. The
+  // /preferences page reads it and clears it from the address bar before any
+  // fetch, and the proxy never puts it in a query string. Rendered only when a
   // prefs_key is present (the salted-commitment paths that have a mutable record).
   // PHASE-D-GATED: when 3d-d (the Recommit button) ships, extend the intro line to
   // "...change whether your name appears on the public ledger, or recommit when the
   // time comes:" — this is the one place to update.
   const prefsUrl = (reference && prefsKey)
-    ? `${SITE_URL}/preferences?ref=${encodeURIComponent(reference)}&key=${encodeURIComponent(prefsKey)}`
+    ? `${SITE_URL}/preferences#ref=${encodeURIComponent(reference)}&key=${encodeURIComponent(prefsKey)}`
     : null;
   const prefsBlock = prefsUrl ? `
     <div style="margin:0 0 20px;padding:16px 18px;background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px">

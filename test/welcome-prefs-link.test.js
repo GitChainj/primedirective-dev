@@ -32,9 +32,19 @@ import { allowAllSends } from "./fake-claims.js";
 const handler = makeSendWelcomeHandler({ claims: allowAllSends });
 import { welcomeEmailHtml } from "../api/_lib/email.js";
 import { signToken } from "../api/_lib/adoptToken.js";
+import { readLinkFromHash } from "../src/lib/preferencesPage.js";
 
 const KEY = "a".repeat(64); // a well-formed prefs_key (HMAC-SHA256 hex)
 const REF = "UPD-2026-0007";
+// Any preferences link at all, in either form: the absence checks below must not
+// pass merely because the link changed shape.
+const ANY_PREFS_LINK = /\/preferences[?#]/;
+
+// The preferences link(s) in a rendered email, as URLs (button href and the
+// printed copy), with the HTML escaping of '&' undone.
+function prefsLinks(html) {
+  return [...html.matchAll(/https?:\/\/[^\s"<]*\/preferences[^\s"<]*/g)].map((m) => new URL(m[0].replace(/&amp;/g, "&")));
+}
 
 const fakeReq = (body) => ({ method: "POST", body });
 function fakeRes() {
@@ -52,13 +62,26 @@ test("welcomeEmailHtml renders a preferences link ONLY when a prefs_key is prese
   const withKey = welcomeEmailHtml({ reference: REF, prefsKey: KEY });
   // The '&' between params is HTML-escaped to '&amp;' in the rendered email, so
   // assert the ref and key parts separately rather than a literal '&'.
-  assert.ok(withKey.includes(`/preferences?ref=${REF}`), "link carries the reference");
+  assert.ok(withKey.includes(`/preferences#ref=${REF}`), "link carries the reference, in the fragment");
   assert.ok(withKey.includes(`key=${KEY}`), "link carries the prefs_key");
+  assert.ok(!withKey.includes("/preferences?"), "never in a query string");
   assert.ok(withKey.includes("Keep this email. It is your key to managing your adoption."), "keep-this line present");
   assert.ok(/please don'?t forward it/.test(withKey), "the don't-forward warning is present");
 
   const noKey = welcomeEmailHtml({ reference: REF });
-  assert.ok(!noKey.includes("/preferences?"), "no key -> no preferences link at all");
+  assert.ok(!ANY_PREFS_LINK.test(noKey), "no key -> no preferences link at all");
+});
+
+// ── cross-check: the link the email builds is the link the page reads ──
+test("the email's preferences link is /preferences with an empty query, and the page's own reader gets back the exact ref and key", () => {
+  const html = welcomeEmailHtml({ reference: REF, prefsKey: KEY });
+  const links = prefsLinks(html);
+  assert.strictEqual(links.length, 2, "the button and the printed copy");
+  for (const u of links) {
+    assert.strictEqual(u.pathname, "/preferences", "the path the page is routed at");
+    assert.strictEqual(u.search, "", "nothing in the query string, so nothing reaches the request logs");
+    assert.deepStrictEqual(readLinkFromHash(u.hash), { ref: REF, key: KEY }, "src/lib/preferencesPage.js reads the same names");
+  }
 });
 
 // ── condition 1 (adversarial): the server never derives a key ──
@@ -68,17 +91,20 @@ test("condition 1: a request with a reference but NO prefs_key produces no prefe
   await handler(fakeReq({ token: personToken(), reference: REF }), res); // deliberately no prefsKey
   assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
   assert.strictEqual(sent.length, 1);
-  assert.ok(!sent[0].html.includes("/preferences?"), "no link was fabricated from the reference alone");
+  assert.ok(!ANY_PREFS_LINK.test(sent[0].html), "no link was fabricated from the reference alone");
 });
 
 test("condition 1: a malformed prefs_key is dropped (no link); a well-formed one yields a link with that exact key", async () => {
   sent.length = 0;
   await handler(fakeReq({ token: personToken(), reference: REF, prefsKey: "not-hex" }), fakeRes());
-  assert.ok(!sent[sent.length - 1].html.includes("/preferences?"), "malformed key -> no link");
+  assert.ok(!ANY_PREFS_LINK.test(sent[sent.length - 1].html), "malformed key -> no link");
 
   await handler(fakeReq({ token: personToken(), reference: REF, prefsKey: KEY }), fakeRes());
   const html = sent[sent.length - 1].html;
-  assert.ok(html.includes(`/preferences?ref=${REF}`) && html.includes(`key=${KEY}`), "valid key -> link with that key");
+  assert.ok(html.includes(`/preferences#ref=${REF}`) && html.includes(`key=${KEY}`), "valid key -> link with that key");
+  for (const u of prefsLinks(html)) {
+    assert.deepStrictEqual(readLinkFromHash(u.hash), { ref: REF, key: KEY }, "the sent email's link reads back on the page");
+  }
 });
 
 // ── condition 2 (adversarial): stored address only ──
