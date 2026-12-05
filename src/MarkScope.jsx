@@ -9,12 +9,15 @@
 //                                  never a tooltip, hover state or collapsed panel)
 //
 // The surface places it, once per page, not ConscienceMark: a page with two
-// Marks still shows it once. Quiet styling of its own, with no new tokens.
+// Marks still shows it once. The full variant takes the surrounding body text
+// style (it is the substance of a scope statement); the short variant, beside a
+// Mark, has a quiet style of its own. No new tokens.
 
 import { DISCLAIMER_FULL, SHORT_FORM, SCOPE_URL, SCOPE_LINK_TEXT } from "./lib/markScope.js";
 
 const css = `
-.mark-scope {
+.mark-scope.full { margin: 0 0 1.1rem; }
+.mark-scope.short {
   font-family: var(--sans, 'DM Sans', system-ui, sans-serif);
   font-size: 0.85rem;
   line-height: 1.6;
@@ -23,7 +26,6 @@ const css = `
   margin: 1rem auto;
   text-align: center;
 }
-.mark-scope.full { text-align: left; max-width: none; }
 .mark-scope a {
   color: var(--sky, #2e6b9e);
   text-decoration: underline;

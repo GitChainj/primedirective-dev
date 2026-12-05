@@ -56,6 +56,11 @@ test("MarkScope takes all its words from markScope.js, and its link is a plain v
   assert.ok(!/title=|onMouseEnter|onMouseOver|<details|<summary|aria-hidden|display:\s*none/.test(src),
     "§4.7(a): not a tooltip, hover state or collapsed panel");
   assert.ok(!/certifies that/.test(src), "no copy of the wording in the component");
+  // The full variant takes the surrounding body text style; only the short one is quiet.
+  assert.match(src, /\.mark-scope\.full \{ margin: 0 0 1\.1rem; \}/);
+  const short = /\.mark-scope\.short \{([^}]*)\}/.exec(src)[1];
+  assert.match(short, /font-size: 0\.85rem;/);
+  assert.ok(!/\.mark-scope \{/.test(src), "no base rule that would shrink the full variant");
 });
 
 // ── The surface guard: each file maps to the variant it must use ──
@@ -63,7 +68,7 @@ test("MarkScope takes all its words from markScope.js, and its link is a plain v
 // regression guard; one entry is added in each of commits 2–6.
 const SURFACES = [
   ["src/wiki/ConsciencePortal.jsx", "full"],      // commit 2: /verify
-  // ["src/CertificationLicence.jsx", "full"],        commit 3
+  ["src/CertificationLicence.jsx", "full"],       // commit 3: Licence §1
   // ["src/TermsOfUse.jsx", "full"],                  commit 4
   // ["src/wiki/WikiPlatformRule.jsx", "full"],       commit 4
   // ["src/Adopt.jsx", "short"],                      commit 5
@@ -83,6 +88,22 @@ test("/verify shows the full disclaimer once, for every result state, under the 
   for (const s of ['"idle"', '"checking"', '"notfound"', '"error"']) assert.ok(!guard.includes(s), `not for ${s}`);
   assert.ok(at > src.indexOf('{state === "error" && ('), "under the result panels");
   assert.ok(at < src.indexOf('<section className="cp-machine"'), "above the explainer");
+});
+
+test("Licence §1 is the §4.6 disclaimer plus the approved sentence; the old §1.1 and §1.2 are gone", () => {
+  const src = read("src", "CertificationLicence.jsx");
+  const start = src.indexOf('<h2 className="tou-h2">1. The Certification</h2>');
+  const end = src.indexOf('<hr className="tou-divider" />', start);
+  const s1 = src.slice(start, end).replace(/\{" "\}/g, " ").replace(/\s+/g, " ");
+  assert.ok(s1.includes('<MarkScope variant="full" />'));
+  assert.ok(s1.includes(
+    'What the Mark certifies, and what it does not, is defined in the <a href="https://www.primedirective.dev/governing-regulations" className="tou-link">Governing Regulations of the UPD Certified AI Conscience Mark</a>, which prevail over this agreement on that question.'),
+    "the approved sentence, with the Regulations title as the link");
+  assert.ok(s1.indexOf("<MarkScope") < s1.indexOf("What the Mark certifies"), "disclaimer first, then the sentence");
+  for (const gone of ["1.1 What It Certifies", "1.2 What It Does Not Certify", "Section 1.1"]) {
+    assert.ok(!src.includes(gone), `${gone} removed`);
+  }
+  assert.match(src, /const LAST_UPDATED = "11 November 2026";/, "LAST_UPDATED waits for the launch-date commit");
 });
 
 test("each listed surface imports MarkScope and uses the listed variant", () => {

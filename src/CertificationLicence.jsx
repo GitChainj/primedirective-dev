@@ -7,6 +7,7 @@
 
 import WikiLayout from './wiki/WikiLayout.jsx';
 import { LICENCE_LINE, LICENCE_SHORT } from "./FoundationFooter.jsx";
+import MarkScope from "./MarkScope.jsx";
 
 const LAST_UPDATED = "11 November 2026";
 
@@ -296,41 +297,13 @@ export default function CertificationLicence({ wiki = false }) {
       <div className="tou-section">
         <h2 className="tou-h2">1. The Certification</h2>
 
-        <h3 className="tou-h3">1.1 What It Certifies</h3>
-        <p>The Mark certifies that:</p>
-        <ul className="tou-list">
-          <li>
-            The Licensee made the Universal Primary Directive's public commitment, on
-            the date recorded
-          </li>
-          <li>
-            The Licensee has declared that its adoption applies at the <strong>platform
-            level</strong> — that no AI deployment it operates is excluded from the
-            Directive
-          </li>
-          <li>
-            The Licensee's adoption is recorded in the public ledger, in a form anyone
-            can recompute and check without relying on the Foundation
-          </li>
-        </ul>
-
-        <h3 className="tou-h3">1.2 What It Does Not Certify</h3>
-        <p>The Mark does not certify:</p>
-        <ul className="tou-list">
-          <li>
-            That the Licensee's products or services are endorsed by the Foundation
-          </li>
-          <li>That the Licensee is free from all ethical concerns</li>
-          <li>
-            That the Licensee's AI systems are perfect, infallible, or incapable of error
-          </li>
-          <li>Any claim beyond the specific commitments listed in Section 1.1</li>
-          <li>
-            That the safety, performance or behaviour of any AI system has been tested
-            or certified
-          </li>
-          <li>Conformity under the EU AI Act, or certification under Article 42 GDPR</li>
-        </ul>
+        {/* Governing Regulations §4.6, in full (from src/lib/markScope.js). */}
+        <MarkScope variant="full" />
+        <p>
+          What the Mark certifies, and what it does not, is defined in the{" "}
+          <a href="https://www.primedirective.dev/governing-regulations" className="tou-link">Governing Regulations of the UPD Certified AI Conscience Mark</a>,
+          which prevail over this agreement on that question.
+        </p>
       </div>
 
       <hr className="tou-divider" />
