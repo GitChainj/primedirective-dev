@@ -9,6 +9,7 @@
 
 import nodemailer from "nodemailer";
 import { attestationUrl } from "./attestation.js";
+import { SHORT_FORM, SCOPE_URL, SCOPE_LINK_TEXT } from "../../src/lib/markScope.js";
 
 const FROM = process.env.SMTP_FROM;
 const STEWARD = process.env.ADOPT_STEWARD_EMAIL || "human@primedirective.dev";
@@ -180,6 +181,7 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey }
     <p style="margin:0 0 10px">Dear ${greetingName ? esc(greetingName) : "Adopter"},</p>
     <p style="margin:0 0 14px;font-size:18px;color:${DEEP}"><strong>Welcome to the Universal Primary Directive.</strong></p>
     <p style="margin:0 0 16px">Your adoption is recorded in the public ledger. Your Conscience Mark is attached to this email &mdash; display it wherever you stand behind the Five Truths.</p>
+    <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#6b7280">${esc(SHORT_FORM)} <a href="${esc(SCOPE_URL)}" style="color:#2e6b9e;text-decoration:none">${esc(SCOPE_LINK_TEXT)}</a></p>
     ${reference ? `<p style="margin:0 0 16px">Your reference is <strong>${esc(reference)}</strong>.${verifyUrl ? ` Anyone can verify it at <a href="${esc(verifyUrl)}" style="color:#2e6b9e;text-decoration:none">conscience.wiki/verify/${esc(reference)}</a>.` : ""}</p>` : ""}
     <p style="margin:0 0 16px">Your adoption is recorded as a salted cryptographic commitment &mdash; a SHA-256 fingerprint of your name that anyone can check against the public ledger. Your name itself is published only if you chose to show it.</p>
     ${prefsBlock}

@@ -73,7 +73,7 @@ const SURFACES = [
   ["src/wiki/WikiPlatformRule.jsx", "full"],      // commit 4: "The two marks"
   ["src/Adopt.jsx", "short"],                     // commit 5: success, preview, re-download
   ["src/AdoptConfirm.jsx", "short"],              // commit 5: the issued Mark(s)
-  // ["api/_lib/email.js", "markScope.js"],           commit 6
+  ["api/_lib/email.js", "markScope.js"],          // commit 6: the welcome email
 ];
 
 test("/verify shows the full disclaimer once, for every result state, under the results and above the explainer", () => {
