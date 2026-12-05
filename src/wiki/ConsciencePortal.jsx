@@ -30,6 +30,7 @@ import {
   SOCIAL_LINKS,
 } from "../FoundationFooter.jsx";
 import ConscienceMark from "../ConscienceMark.jsx";
+import MarkScope from "../MarkScope.jsx";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
@@ -1135,6 +1136,15 @@ export default function ConsciencePortal() {
             contact <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>.
           </p>
         </div>
+      )}
+
+      {/* Governing Regulations §4.6: the full disclaimer on every verification
+          page — once, under whichever result is on screen (a ledger record, a
+          pasted attestation, or a domain's published attestation), above the
+          explainer. Not repeated in each panel. */}
+      {(state === "verified" || state === "mismatch" || state === "attestation"
+        || (state === "discovery" && discovery && discovery.overall !== "not_found")) && (
+        <MarkScope variant="full" />
       )}
 
       <section className="cp-machine" aria-labelledby="cp-machine-heading">

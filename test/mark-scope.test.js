@@ -62,7 +62,7 @@ test("MarkScope takes all its words from markScope.js, and its link is a plain v
 // JSX can't be rendered under node --test, so the source check is the
 // regression guard; one entry is added in each of commits 2–6.
 const SURFACES = [
-  // ["src/wiki/ConsciencePortal.jsx", "full"],       commit 2
+  ["src/wiki/ConsciencePortal.jsx", "full"],      // commit 2: /verify
   // ["src/CertificationLicence.jsx", "full"],        commit 3
   // ["src/TermsOfUse.jsx", "full"],                  commit 4
   // ["src/wiki/WikiPlatformRule.jsx", "full"],       commit 4
@@ -70,6 +70,20 @@ const SURFACES = [
   // ["src/AdoptConfirm.jsx", "short"],               commit 5
   // ["api/_lib/email.js", "markScope.js"],           commit 6
 ];
+
+test("/verify shows the full disclaimer once, for every result state, under the results and above the explainer", () => {
+  const src = read("src", "wiki", "ConsciencePortal.jsx");
+  assert.strictEqual(src.split("<MarkScope").length - 1, 1, "one disclaimer, not one per panel");
+  const at = src.indexOf('<MarkScope variant="full" />');
+  const guard = src.slice(src.lastIndexOf("{(state ===", at), at);
+  for (const s of ['state === "verified"', 'state === "mismatch"', 'state === "attestation"', 'state === "discovery"']) {
+    assert.ok(guard.includes(s), `shown for ${s}`);
+  }
+  assert.ok(guard.includes('discovery.overall !== "not_found"'), "not when a domain has published nothing");
+  for (const s of ['"idle"', '"checking"', '"notfound"', '"error"']) assert.ok(!guard.includes(s), `not for ${s}`);
+  assert.ok(at > src.indexOf('{state === "error" && ('), "under the result panels");
+  assert.ok(at < src.indexOf('<section className="cp-machine"'), "above the explainer");
+});
 
 test("each listed surface imports MarkScope and uses the listed variant", () => {
   for (const [file, variant] of SURFACES) {
