@@ -33,6 +33,7 @@ export const PREFS_TEXT = Object.freeze({
   noAddressOnFile: "No email address is on file.",
   addressFieldLabel: "Email address",
   addressFieldHint: "We use this only for the options you turn on above.",
+  addressInvalid: "That email address doesn't look right. Please check it.",
   changeAddressLink: "Use a different address",
   erasureNote: "When reminders and updates are both off, your email address is erased.",
   ledgerHeading: "Public ledger",
@@ -145,6 +146,13 @@ export function termLine(state) {
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function isPlausibleEmail(v) {
   return typeof v === "string" && v.length <= 254 && EMAIL_PATTERN.test(v);
+}
+
+// The hint under the address field, once the field has been left: shown only
+// when something is typed and it fails the service's check.
+export function addressHint(value, blurred) {
+  const typed = typeof value === "string" ? value.trim() : "";
+  return blurred && typed && !isPlausibleEmail(typed) ? PREFS_TEXT.addressInvalid : null;
 }
 
 // Only a live adoption may turn anything on or give a new address (decision 3).

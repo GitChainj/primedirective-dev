@@ -8,7 +8,7 @@ import {
   PREFS_TEXT, PREFS_ERRORS, readLinkFromHash, stripLinkFromUrl, keylessMessage,
   readErrorMessage, saveErrorMessage, stateFromRead, termLine, formatExpiry,
   EMAIL_PATTERN, isPlausibleEmail, canTurnOn, changedFields, needsEmail, saveBlocker,
-  saveBody, stateAfterSave,
+  saveBody, stateAfterSave, addressHint,
 } from "../src/lib/preferencesPage.js";
 import { DISCLOSURE } from "../src/consent/disclosure.js";
 
@@ -131,6 +131,17 @@ test("the address is checked with the service's exact pattern before saving (dec
   for (const bad of ["", "a@b", "a b@c.d", "a@@b.c", "@b.c", `${"a".repeat(250)}@b.co`, null]) assert.ok(!isPlausibleEmail(bad), String(bad));
   const before = base({ hasEmail: true, remind: true });
   assert.strictEqual(saveBlocker(before, { ...before, email: "not-an-address" }), "email-invalid");
+});
+
+test("the address hint shows on blur only, only for a non-empty address that fails the check", () => {
+  assert.strictEqual(PREFS_TEXT.addressInvalid, "That email address doesn't look right. Please check it.");
+  assert.strictEqual(addressHint("not-an-address", true), PREFS_TEXT.addressInvalid);
+  assert.strictEqual(addressHint("a@b", true), PREFS_TEXT.addressInvalid);
+  assert.strictEqual(addressHint("not-an-address", false), null, "not while typing");
+  assert.strictEqual(addressHint("", true), null, "empty: no hint");
+  assert.strictEqual(addressHint("   ", true), null, "blank: no hint");
+  assert.strictEqual(addressHint("a@b.co", true), null, "a plausible address: no hint");
+  assert.strictEqual(addressHint(" a@b.co ", true), null, "trimmed as the save trims it");
 });
 
 test("when lapsed, nothing can be turned on and no address given; turning off is still allowed (decision 3)", () => {

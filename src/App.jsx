@@ -2160,6 +2160,7 @@ import InteractiveSeal from './InteractiveSeal.jsx';
 import Organizations from './Organizations.jsx';
 import Adopt from './Adopt.jsx';
 import AdoptConfirm from './AdoptConfirm.jsx';
+import Preferences from './Preferences.jsx';
 import TruthsExplained from './TruthsExplained.jsx';
 import ConsciencePage from './ConsciencePage.jsx';
 import DeployPage from './DeployPage.jsx';
@@ -2254,6 +2255,11 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
   // Adoption email-confirmation landing (step 2 of the human flow)
   if (path === '/adopt/confirm') {
     return <AdoptConfirm />;
+  }
+
+  // The adopter's preferences page, from the link in the welcome email
+  if (path === '/preferences') {
+    return <Preferences />;
   }
 
   // Route to unified Adoption page
