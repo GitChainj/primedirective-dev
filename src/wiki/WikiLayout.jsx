@@ -232,7 +232,10 @@ export default function WikiLayout({ title, tagline, activeNav, children }) {
           <a href={`/contributors${navSuffix()}`}>Contributors</a> · <a href={`/terms${navSuffix()}`}>Terms of Use</a>
         </div>
         <div className="wiki-footer-row">
-          <a href={`/privacy${navSuffix()}`}>Privacy</a> · <a href={`/certification-licence${navSuffix()}`}>Certification Licence</a>
+          <a href={`/privacy${navSuffix()}`}>Privacy</a> · <a href={`/governing-regulations${navSuffix()}`}>Governing Regulations</a>
+        </div>
+        <div className="wiki-footer-row">
+          <a href={`/certification-licence${navSuffix()}`}>Certification Licence</a>
         </div>
         <div className="wiki-footer-row">
           The standard:{" "}

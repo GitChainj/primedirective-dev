@@ -2141,7 +2141,7 @@ function FooterSection() {
       <p>A Shared Covenant Between Human and Artificial Intelligence</p>
       <p>{LICENCE_LINE}</p>
       <p style={{ marginTop: '1rem' }}>
-        <a href="#top">Back to Top</a> · <a href="#downloads">Downloads</a> · <a href="#propose">Propose Amendment</a> · <a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy</a> · <a href="/certification-licence">Certification Licence</a> · <a href="https://github.com/GitChainj/primedirective-dev" target="_blank" rel="noopener">GitHub</a>
+        <a href="#top">Back to Top</a> · <a href="#downloads">Downloads</a> · <a href="#propose">Propose Amendment</a> · <a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy</a> · <a href="/governing-regulations">Governing Regulations</a> · <a href="/certification-licence">Certification Licence</a> · <a href="https://github.com/GitChainj/primedirective-dev" target="_blank" rel="noopener">GitHub</a>
       </p>
       <FoundationContact />
       <SocialLinks />

@@ -440,7 +440,7 @@ export default function WikiLedger() {
           <a href={`mailto:${GENERAL_EMAIL}`}>{GENERAL_EMAIL}</a>
         </p>
         <p>
-          {LICENCE_SHORT} · <a href="/privacy">Privacy</a> · data-subject requests:{" "}
+          {LICENCE_SHORT} · <a href="/privacy">Privacy</a> · <a href="/governing-regulations">Governing Regulations</a> · data-subject requests:{" "}
           <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>
         </p>
         <p>
