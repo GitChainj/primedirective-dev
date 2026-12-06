@@ -409,6 +409,25 @@ export function adoptionContactFor(path, d) {
   return null;
 }
 
+// The registry details the Steward's verification email carries, so the Steward
+// can check the organisation in one click. Only for an organisation of a
+// registered type (company, nonprofit, public body): a legal entity, never a
+// natural person. Every other adopter — an unregistered group, and every
+// Founding Venture sub-type, sole proprietors and solopreneurs included, which
+// adopt on the person path — gets null and keeps the adoption-contact route.
+// The same values, by the same rule, already reach the private record through
+// adoptionContactFor. Never logged.
+export function stewardRegistryDetails(path, d) {
+  if (path !== "organisation" || !d || !isRegisteredOrgType(d.orgType)) return null;
+  const t = (v) => (blank(v) ? null : String(v).trim());
+  const registry = blank(d.country) ? { label: "", url: null } : registryLink(d.country, d.usState);
+  return {
+    registryLabel: registry.label || null,
+    registryUrl: registry.url && /^https:\/\/\S+$/.test(registry.url) ? registry.url : null,
+    businessNumber: t(d.businessNumber),
+  };
+}
+
 export function buildSections(path, d) {
   if (path === "person") return buildPersonBody(d);
   if (path === "organisation") return buildOrgBody(d);

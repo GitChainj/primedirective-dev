@@ -1,8 +1,11 @@
 // The adoption's private contact — an AI's operator, or an organisation's
 // representative — is sealed at the signing service for the Steward alone
 // (legitimate interests, with notice), BEFORE the public issue exists, and
-// nowhere else: not the public issue, not the consent record, not the Steward's
-// verification email. Exercised through the real createAdoptionIssue and the
+// nowhere else: not the public issue, not the consent record. The Steward's
+// verification email carries only what verification needs — for a registered
+// organisation, the registry link and the business number (decided 2026-12-06);
+// never the organisation's name, the representative or their email. Exercised
+// through the real createAdoptionIssue and the
 // real handlers with injected fakes, the client against a stubbed fetch, and end
 // to end against a real signing service. Every test names the branch it exercises.
 
@@ -293,7 +296,7 @@ test("[adopt handler] a refused operator contact releases the challenge claim an
   assert.ok(claimIdForChallenge(canon));
 });
 
-test("[confirm handler, registered organisation] the Steward notice gets the reference and issue link only", async () => {
+test("[confirm handler, registered organisation] the Steward notice gets the reference, the issue link and the registry details — no name or contact", async () => {
   const notices = [];
   const contacts = fakeContacts();
   const token = signToken({ path: "organisation", date: DATE, tier: "organisation", data: ORG_REGISTERED, consent: CONSENT });
@@ -304,13 +307,24 @@ test("[confirm handler, registered organisation] the Steward notice gets the ref
   const r = res();
   await handler({ method: "POST", body: { token } }, r);
   assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
-  assert.deepStrictEqual(notices, [{ reference: r.body.reference, issueUrl: "https://github.com/example/repo/issues/1" }]);
+  assert.deepStrictEqual(notices, [{
+    reference: r.body.reference,
+    issueUrl: "https://github.com/example/repo/issues/1",
+    registry: {
+      registryLabel: "United Kingdom",
+      registryUrl: "https://find-and-update.company-information.service.gov.uk",
+      businessNumber: "QZK-1234",
+    },
+  }]);
+  for (const s of ["Qzk Organisation Ltd", "Qzk Representative", "qzk.rep@example.org"]) {
+    assert.ok(!JSON.stringify(notices).includes(s), `the notice never carries ${s}`);
+  }
   assert.strictEqual(contacts.puts.length, 1);
 });
 
 // ── Nothing in a mailbox ──
 
-test("[steward notice] reference, the awaits-verification line and the issue link — no name, number, email, registry or reply-to", async () => {
+test("[steward notice, no registry details passed] reference, the awaits-verification line and the issue link — no name, number, email, registry or reply-to", async () => {
   const ref = "UPD-2026-0042";
   const issueUrl = "https://github.com/example/repo/issues/42";
   const html = stewardVerificationHtml({ reference: ref, issueUrl });

@@ -120,21 +120,43 @@ export function stewardVerificationSubject(reference) {
   return `Verify organisation adoption — ${reference}`;
 }
 
-export function stewardVerificationHtml({ reference, issueUrl }) {
+// registry is stewardRegistryDetails(path, data): { registryLabel, registryUrl,
+// businessNumber } for a registered organisation, or null. With a registry link,
+// verification is one click; without one (a country not in registries.json),
+// the email names the registry as plain text and keeps the adoption-contact
+// line. Every value is escaped. Nothing here is logged: send() logs only a
+// sanitised error message.
+export function stewardVerificationHtml({ reference, issueUrl, registry = null }) {
+  const registryLine = registry && registry.registryLabel
+    ? `<p style="margin:0 0 8px"><strong>Registry:</strong> ${esc(registry.registryLabel)}${registry.registryUrl
+        ? ` &mdash; <a href="${esc(registry.registryUrl)}" style="color:#2e6b9e">search the registry &rarr;</a>`
+        : ""}</p>`
+    : "";
+  const numberLine = registry
+    ? `<p style="margin:0 0 18px"><strong>Business / registration number:</strong> ${registry.businessNumber ? esc(registry.businessNumber) : "not provided"}</p>`
+    : "";
+  const contactLine = registry && registry.registryUrl
+    ? ""
+    : `<p style="margin:0 0 8px;font-size:14px">Run <code>upd-signing-service adoption-contact ${esc(reference)}</code> for the registry check.</p>`;
+  const verifyLine = registry && registry.registryUrl
+    ? `Check the number against the registry, then add the <code>org-verified</code> label to unlock the OPERATOR label.`
+    : `Once verified, add the <code>org-verified</code> label to unlock the OPERATOR label.`;
   return shell(`
     <p style="margin:0 0 14px"><strong>An organisation adoption awaits verification.</strong></p>
     <p style="margin:0 0 18px">Reference: <strong>${esc(reference)}</strong></p>
+    ${registryLine}
+    ${numberLine}
     ${issueUrl ? `<p style="margin:0 0 18px">${button(issueUrl, "Open the ledger issue →")}</p>` : ""}
-    <p style="margin:0 0 8px;font-size:14px">Run <code>upd-signing-service adoption-contact ${esc(reference)}</code> for the registry check.</p>
-    <p style="margin:0;font-size:13px;color:#6b7280">Once verified, add the <code>org-verified</code> label to unlock the organisation Mark.</p>
+    ${contactLine}
+    <p style="margin:0;font-size:13px;color:#6b7280">${verifyLine}</p>
   `);
 }
 
-export async function sendStewardEmail({ reference, issueUrl }) {
+export async function sendStewardEmail({ reference, issueUrl, registry = null }) {
   return send({
     from: FROM, to: STEWARD,
     subject: stewardVerificationSubject(reference),
-    html: stewardVerificationHtml({ reference, issueUrl }),
+    html: stewardVerificationHtml({ reference, issueUrl, registry }),
   });
 }
 

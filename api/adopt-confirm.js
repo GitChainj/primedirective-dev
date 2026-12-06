@@ -26,6 +26,7 @@
 import { Octokit } from "@octokit/rest";
 import {
   createAdoptionIssue, displayName, isRegisteredOrgType, IssueNotCreatedError, ReferenceUnavailableError,
+  stewardRegistryDetails,
 } from "./_lib/adoptionCore.js";
 import { verifyToken } from "./_lib/adoptToken.js";
 import { confirmResponseBody } from "./_lib/confirmResponse.js";
@@ -161,15 +162,18 @@ export function makeAdoptConfirmHandler(deps = {}) {
       console.error(`Confirmation claim not finalised for ${reference} (adoption recorded):`, finalized.ok ? finalized.status : finalized.reason);
     }
 
-    // Steward notice for registered organisations: the reference and the issue
-    // link ONLY. The organisation's name is its salted, erasable name and must
-    // not sit in a mailbox erasure cannot reach; the representative, email,
-    // business number and registry link are in the sealed contact, which the
-    // Steward reads with `upd-signing-service adoption-contact <reference>`.
+    // Steward notice for registered organisations: the reference, the issue link,
+    // and — so verification is one click — the registry link and the business
+    // number (stewardRegistryDetails: registered legal entities only, never a
+    // natural person). The organisation's name is its salted, erasable name and
+    // must not sit in a mailbox erasure cannot reach; the representative and
+    // their email stay in the sealed contact, which the Steward reads with
+    // `upd-signing-service adoption-contact <reference>`. Neither the business
+    // number nor the link is ever logged.
     // Best-effort — never blocks the confirmation.
     if (path === "organisation" && isRegisteredOrgType(data.orgType)) {
       try {
-        await sendSteward({ reference, issueUrl: issue.html_url });
+        await sendSteward({ reference, issueUrl: issue.html_url, registry: stewardRegistryDetails(path, data) });
       } catch (mailErr) {
         console.error("Steward email failed (adoption still recorded):", mailErr && mailErr.message);
       }
