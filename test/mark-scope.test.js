@@ -73,6 +73,7 @@ const SURFACES = [
   ["src/wiki/WikiPlatformRule.jsx", "full"],      // commit 4: "The two marks"
   ["src/Adopt.jsx", "short"],                     // commit 5: success, preview, re-download
   ["src/AdoptConfirm.jsx", "short"],              // commit 5: the issued Mark(s)
+  ["src/Organizations.jsx", "short"],             // the Mark swap: the example Mark
   ["api/_lib/email.js", "markScope.js"],          // commit 6: the welcome email
 ];
 
@@ -127,9 +128,9 @@ test("the Platform Rule page: the full disclaimer under the two cards, and the a
   assert.ok(at < src.indexOf('<h2 className="wiki-pr-section-title">The Platform Rule</h2>'), "within \"The two marks\"");
 });
 
-test("/adopt: the short form under the success Mark (both modes), the live preview, and the re-download grid", () => {
+test("/adopt: the short form under the success Mark (both modes) and the live preview; none where no Mark is shown", () => {
   const src = read("src", "Adopt.jsx");
-  assert.strictEqual(src.split('<MarkScope variant="short" />').length - 1, 3, "three surfaces, one each");
+  assert.strictEqual(src.split('<MarkScope variant="short" />').length - 1, 2, "two surfaces, one each");
   assert.ok(!src.includes('variant="full"'));
   // Success: directly after the ConscienceMark whose mode is interactive OR display.
   const mode = src.indexOf('mode={serverDate ? "interactive" : "display"}');
@@ -137,10 +138,15 @@ test("/adopt: the short form under the success Mark (both modes), the live previ
   // Preview: inside SealPreview, after its Mark.
   const preview = src.slice(src.indexOf("function SealPreview"), src.indexOf("function CheckEmailPanel"));
   assert.match(preview, /reference=\{placeholderReference\(\)\}\s*\/>\s*<MarkScope variant="short" \/>/);
-  // Re-download: after the download grid, before the closing note.
-  const already = src.indexOf('className="adopt-already-seal-grid"');
-  const at = src.indexOf('<MarkScope variant="short" />', already);
-  assert.ok(at > already && at < src.indexOf('className="adopt-already-note"', already));
+  // Re-download: no Mark is shown there any more, so no short form.
+  const already = src.slice(src.indexOf("function AlreadyAdoptedBlock"), src.indexOf("/* ===== Main component ===== */"));
+  assert.ok(!already.includes("<MarkScope") && !already.includes("<ConscienceMark"));
+});
+
+test("/organizations: the short form under its example Mark", () => {
+  const src = read("src", "Organizations.jsx");
+  assert.strictEqual(src.split('<MarkScope variant="short" />').length - 1, 1);
+  assert.ok(src.indexOf('<MarkScope variant="short" />') > src.indexOf("<ConscienceMark"));
 });
 
 test("/adopt/confirm: the short form once, after the certificate(s), before the salt panel", () => {

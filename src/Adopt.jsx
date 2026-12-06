@@ -206,14 +206,6 @@ const INITIAL_AI = {
   optionalAffirmation: "",
 };
 
-const SEAL_DOWNLOADS = [
-  { label: "For your website", file: "UPD_Seal_Website.svg"  },
-  { label: "For social media", file: "UPD_Seal_Social.svg"   },
-  { label: "For documents",    file: "UPD_Seal_Document.svg" },
-  { label: "For print",        file: "UPD_Seal_Print.png"    },
-  { label: "Master file",      file: "UPD_Seal_Master.svg"   },
-];
-
 const css = `
 
 :root {
@@ -1609,23 +1601,6 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
           <span className="adopt-conscience-card-title">AI CONSCIENCE</span>
           <span className="adopt-conscience-card-cta">Download Conscience</span>
         </a>
-        {SEAL_DOWNLOADS.map((d, i) => (
-          <a
-            key={i}
-            href={`/downloads/${d.file}`}
-            download={d.file}
-            className="adopt-seal-download-card"
-            aria-label={`Download Conscience Mark ${d.label}`}
-          >
-            <img
-              src={`/downloads/${d.file}`}
-              alt=""
-              className="adopt-seal-download-img"
-              loading="lazy"
-            />
-            <span className="adopt-seal-download-label">{d.label}</span>
-          </a>
-        ))}
       </div>
 
       <p className="adopt-seal-ledger-note">
@@ -2629,7 +2604,7 @@ function AlreadyAdoptedBlock() {
         className={`adopt-already-body${expanded ? " is-open" : ""}`}
       >
         <p className="adopt-already-intro">
-          Your Conscience and Mark are always available. No need to repeat the ceremony.
+          Your Conscience is always available. No need to repeat the ceremony.
         </p>
 
         <a
@@ -2643,30 +2618,12 @@ function AlreadyAdoptedBlock() {
           <span className="adopt-conscience-card-cta">Download Conscience</span>
         </a>
 
-        <div className="adopt-already-seal-grid">
-          {SEAL_DOWNLOADS.map((d, i) => (
-            <a
-              key={i}
-              href={`/downloads/${d.file}`}
-              download={d.file}
-              className="adopt-seal-download-card"
-              aria-label={`Download Conscience Mark ${d.label}`}
-            >
-              <img
-                src={`/downloads/${d.file}`}
-                alt=""
-                className="adopt-seal-download-img"
-                loading="lazy"
-              />
-              <span className="adopt-seal-download-label">{d.label}</span>
-            </a>
-          ))}
-        </div>
-        <MarkScope variant="short" />
-
+        {/* Each adopter's Mark is their own (name, date, reference), so there
+            are no shared Mark files to re-download here. */}
         <p className="adopt-already-note">
-          These are the standard Conscience Mark files. They are the same for all adopters.
-          Your adoption record is in the public ledger.
+          If you confirmed your adoption by email, your Conscience Mark was attached to your
+          welcome email. If you can't find it, write to{" "}
+          <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>.
         </p>
       </div>
     </div>

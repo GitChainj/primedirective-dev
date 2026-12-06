@@ -1,4 +1,16 @@
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
+import ConscienceMark from "./ConscienceMark.jsx";
+import MarkScope from "./MarkScope.jsx";
+
+// The caption under the example Mark (approved 2026-12-06). The Mark carries a
+// verification reference, never a hash (Bylaw 11.4).
+export const ORG_MARK_CAPTION =
+  "The Mark your organisation receives carries its adoption date and verification reference, " +
+  "which anyone can check at conscience.wiki/verify, and its name if you choose to show it. " +
+  "It bears OPERATOR once we have confirmed your registration and you have declared the Platform Rule.";
+
+// Today, in the site's long date format, for the example Mark.
+const EXAMPLE_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
 const css = `
 
 :root {
@@ -237,7 +249,7 @@ html { scroll-behavior: smooth; }
   margin-top: 2.5rem;
 }
 .org-trust-symbol-img {
-  width: 90px;
+  width: min(280px, 100%);
   height: auto;
   display: inline-block;
 }
@@ -319,15 +331,21 @@ export default function Organizations() {
             The organisations that adopt the Directive now will be the ones trusted later.
           </p>
           <div className="org-trust-symbol">
-            <img
-              src="/downloads/UPD_Seal_Website.svg"
-              alt="The Universal Primary Directive trust badge"
-              className="org-trust-symbol-img"
-            />
-            <p className="org-trust-symbol-note">
-              The badge your organisation receives will carry your name and a
-              cryptographic verification hash.
-            </p>
+            {/* An example Mark, bearing OPERATOR (approved 2026-12-06). */}
+            <div className="org-trust-symbol-img">
+              <ConscienceMark
+                mode="display"
+                label="OPERATOR"
+                name="Your organisation"
+                consented={true}
+                date={EXAMPLE_DATE}
+                reference="UPD-2026-0000"
+                alt="The UPD Certified AI Conscience Mark"
+              />
+            </div>
+            <p className="org-trust-symbol-note">{ORG_MARK_CAPTION}</p>
+            {/* Governing Regulations §4.7: the short form wherever the Mark appears. */}
+            <MarkScope variant="short" />
           </div>
         </div>
 

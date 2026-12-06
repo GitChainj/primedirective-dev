@@ -13,7 +13,8 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
   confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
-  markNameFor, orgLabelFor, ventureCaptionFor, nameSaltCheckUrl, tokenFromHash,
+  markNameFor, ventureCaptionFor, nameSaltCheckUrl, tokenFromHash,
+  MARK_DOWNLOAD_NOTE, ORG_PENDING_TEXT, ORG_UNREGISTERED_TEXT,
 } from "./lib/confirmPage.js";
 
 // The adopter's salt, shown once on this page and nowhere else. It is held only
@@ -245,7 +246,8 @@ export default function AdoptConfirm() {
               </div>
             )}
 
-            {/* Primary certificate — the Seal, always issued */}
+            {/* The Conscience Mark — one Mark, two labels. ADOPTER on issue; the
+                label is decided by the shared function, never here. */}
             <div className="ac-cert">
               <div className="ac-cert-label">
                 Your Conscience Mark
@@ -256,43 +258,27 @@ export default function AdoptConfirm() {
                 consented={Boolean(markName)}
                 date={dateLong}
                 reference={reference}
+                downloadNote={MARK_DOWNLOAD_NOTE}
               />
               {isVenture && ventureCaptionFor(result) && (
                 <p className="ac-cert-caption">{ventureCaptionFor(result)}</p>
               )}
             </div>
 
-            {/* Organisation Mark — gated on steward verification (D6) */}
+            {/* Organisations: where the OPERATOR label stands (D6). No second Mark. */}
             {isOrg && (
               <div className="ac-cert">
-                <div className="ac-cert-label">{orgLabelFor(result)}</div>
                 {verified ? (
-                  <>
-                    <div className="ac-verified-badge">✓ Verified organisation</div>
-                    <ConscienceMark
-                      label="ADOPTER"
-                      name={markName}
-                      consented={Boolean(markName)}
-                      date={dateLong}
-                      reference={reference}
-                    />
-                  </>
+                  <div className="ac-verified-badge">✓ Verified organisation</div>
                 ) : result.markEligible ? (
                   <div className="ac-pending">
-                    <p>
-                      Your organisation Mark unlocks once a steward has verified your
-                      registration against the public registry. This page updates
-                      automatically — you may keep it open, or return via your welcome
-                      email. Your Conscience Mark above is yours to use now.
-                    </p>
+                    <p>{ORG_PENDING_TEXT}</p>
                   </div>
                 ) : (
                   <div className="ac-pending">
                     <p>
-                      Unregistered groups receive the Conscience Mark. If you register the entity
-                      later, write to{" "}
-                      <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>{" "}
-                      to add the Mark.
+                      {ORG_UNREGISTERED_TEXT}{" "}
+                      <a href="mailto:human@primedirective.dev">human@primedirective.dev</a>.
                     </p>
                   </div>
                 )}

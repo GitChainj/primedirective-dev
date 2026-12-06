@@ -68,6 +68,19 @@ export function markNameFor(result) {
   return result && result.name_displayed === true ? (result.adopterName || "") : "";
 }
 
+// The line above the Mark's downloads on the confirmation page (approved 2026-12-06).
+export const MARK_DOWNLOAD_NOTE = "To display wherever you stand behind it";
+
+// An organisation's notes under its Mark. One Mark, two labels: it bears ADOPTER
+// on issue; OPERATOR is a label it can come to bear, not a second Mark.
+export const ORG_PENDING_TEXT =
+  "Your Conscience Mark above bears ADOPTER and is yours to use now. It bears OPERATOR once we have " +
+  "confirmed your registration and you have declared the Platform Rule. This page updates " +
+  "automatically — you may keep it open, or return via your welcome email.";
+export const ORG_UNREGISTERED_TEXT =
+  "Unregistered groups receive the Conscience Mark bearing ADOPTER. If you register the entity " +
+  "later and want it verified, write to";
+
 // The confirmation page's visible text follows the same rule: the organisation
 // label and the venture caption name the adopter only when the name is shown.
 export function orgLabelFor(result) {

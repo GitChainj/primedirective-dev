@@ -28,7 +28,10 @@ export const DOWNLOAD_VERSIONS = Object.freeze([
   { id: "navy", label: "Navy (for light backgrounds)", colour: "navy", background: null },
 ]);
 
+// The preview's line follows the display-consent box: with consent, how the name
+// will look; without, why there is no name.
 export const PREVIEW_HELPER = "This is how your name will appear on your Conscience Mark. You can adjust it above.";
+export const PREVIEW_NO_NAME = "Your name appears on your Conscience Mark only if you choose to show it.";
 
 /* ---------------- PNG export ---------------- */
 
@@ -136,6 +139,8 @@ export default function ConscienceMark({
   date,
   reference,
   mode = "interactive",
+  downloadNote = null, // a line shown above the downloads (interactive mode)
+  alt = null,          // overrides the generated description (e.g. an example Mark)
 }) {
   const uid = cssId(useId());
   const [open, setOpen] = useState(false);
@@ -155,7 +160,7 @@ export default function ConscienceMark({
     [fields.label, fields.name, fields.consented, fields.date, fields.reference, uid]
   );
 
-  const altText = ["UPD Certified AI Conscience Mark", fields.label, shownName,
+  const altText = alt || ["UPD Certified AI Conscience Mark", fields.label, shownName,
     fields.date && `adopted ${fields.date}`, fields.reference && `reference ${fields.reference}`]
     .filter(Boolean).join(", ");
 
@@ -191,7 +196,7 @@ export default function ConscienceMark({
       <div className="cmark">
         <style>{css}</style>
         {frame}
-        <p className="cmark-helper">{PREVIEW_HELPER}</p>
+        <p className="cmark-helper">{fields.consented ? PREVIEW_HELPER : PREVIEW_NO_NAME}</p>
       </div>
     );
   }
@@ -204,6 +209,7 @@ export default function ConscienceMark({
               aria-label={`${altText}. ${enlargeLabel}.`} dangerouslySetInnerHTML={{ __html: displaySvg }} />
       <button type="button" className="cmark-cue" onClick={() => setOpen(true)}>{enlargeLabel}</button>
 
+      {downloadNote && <p className="cmark-dl-note">{downloadNote}</p>}
       <div className="cmark-downloads">
         {DOWNLOAD_FORMATS.map((f) => (
           <div className="cmark-dl-group" key={f.format} role="group" aria-label={`${f.label} downloads`}>
@@ -245,6 +251,8 @@ const css = `
 .cmark-cue:hover{ opacity:1; text-decoration:underline; }
 .cmark-helper{ margin:.9rem 0 0; text-align:center; font-size:.85rem; font-style:italic; color:var(--muted,#9fb0c8); max-width:36ch; }
 
+.cmark-dl-note{ margin:1.1rem 0 0; text-align:center; font-family:var(--serif, Georgia, serif); font-style:italic; font-size:1rem; color:var(--gold,#d4a853); }
+.cmark-dl-note + .cmark-downloads{ margin-top:.6rem; }
 .cmark-downloads{ display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; width:100%; max-width:560px; margin:1.1rem auto 0; }
 .cmark-dl-group{ flex:1 1 240px; display:flex; flex-direction:column; gap:.45rem; }
 .cmark-dl-title{ margin:0; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold,#d4a853); text-align:center; }
