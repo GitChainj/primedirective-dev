@@ -1,6 +1,6 @@
 {
-  "source_css_url": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap",
-  "fetched_at": "2026-12-05T02:43:50.784Z",
+  "source_css_url": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=Gelasio:wght@700&family=IBM+Plex+Mono:wght@700&family=JetBrains+Mono:wght@300;400;500&display=swap",
+  "fetched_at": "2026-12-06T17:06:35.312Z",
   "licence": "SIL Open Font License 1.1 (OFL.txt in each family folder)",
   "files": [
     {
@@ -179,6 +179,114 @@
       "source_url": "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2",
       "sha256": "468d56b6b25b05b70190b6c233d773f6f1770e8579827ce022a57f03fa8002fb",
       "bytes": 36980
+    },
+    {
+      "path": "gelasio/gelasio-normal-latin-ext.woff2",
+      "family": "Gelasio",
+      "style": "normal",
+      "subset": "latin-ext",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/gelasio/v14/cIfiMaFfvUQxTTqS3iKJkLGbI41wQL_vkBcl8zHs9RbblYsCWA.woff2",
+      "sha256": "747601ea388e527ff281597249d3ab2f3b24abb459c55323172e23103a3cfa5e",
+      "bytes": 23540
+    },
+    {
+      "path": "gelasio/gelasio-normal-latin.woff2",
+      "family": "Gelasio",
+      "style": "normal",
+      "subset": "latin",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/gelasio/v14/cIfiMaFfvUQxTTqS3iKJkLGbI41wQL_vkBcr8zHs9RbblYs.woff2",
+      "sha256": "90797a1ec1683d470dcba43833c14d6cc57fbc20df2ced4e6ee69dabe5578e4c",
+      "bytes": 19852
+    },
+    {
+      "path": "gelasio/gelasio-normal-vietnamese.woff2",
+      "family": "Gelasio",
+      "style": "normal",
+      "subset": "vietnamese",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/gelasio/v14/cIfiMaFfvUQxTTqS3iKJkLGbI41wQL_vkBck8zHs9RbblYsCWA.woff2",
+      "sha256": "1fbdbd55e2a15853f1c8f859371d8edac1c2c8f4072be0ffc07cbece27a9c861",
+      "bytes": 6464
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-cyrillic-ext.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "cyrillic-ext",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwl1FgsAXHNlYzg.woff2",
+      "sha256": "c7fa87a1d7be5a6f94a1039b4c43d8ac2e8af035280dabcc5734d0da9f6afcf2",
+      "bytes": 4344
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-cyrillic.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "cyrillic",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwlRFgsAXHNlYzg.woff2",
+      "sha256": "11cc2cfaadae27bf48733ce0d1c517443b7d691b5d65de7491365f4acc862551",
+      "bytes": 5532
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-latin-ext.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "latin-ext",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwl5FgsAXHNlYzg.woff2",
+      "sha256": "e256042da3b821a99831ac4f333404490d74e4b02f87f8d6b14144af8fc52f76",
+      "bytes": 8776
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-latin.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "latin",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwlBFgsAXHNk.woff2",
+      "sha256": "2ad2a36f5c970b631ed726a97ae4eb5146a2bac9f6ecb2bfdcdc217677bbb5c2",
+      "bytes": 10128
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-symbols2.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "symbols2",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwupkp-8_FtFg95o.woff2",
+      "sha256": "d90f7c0575c78e202123594db69132dd7d17cd7bcd873fe839b2b78e3f1f24c9",
+      "bytes": 2928
+    },
+    {
+      "path": "ibm-plex-mono/ibm-plex-mono-normal-vietnamese.woff2",
+      "family": "IBM Plex Mono",
+      "style": "normal",
+      "subset": "vietnamese",
+      "weights": [
+        "700"
+      ],
+      "source_url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQPwl9FgsAXHNlYzg.woff2",
+      "sha256": "176b84893ea292485de7ac8945f12f0710e7235a7a39876dc0dea4670e17cf58",
+      "bytes": 4024
     },
     {
       "path": "jetbrains-mono/jetbrains-mono-normal-cyrillic-ext.woff2",

@@ -56,7 +56,7 @@ test("every file matches the sha256 and size recorded in MANIFEST.json, and noth
 });
 
 test("each family folder carries its SIL Open Font License", () => {
-  for (const dir of ["cormorant-garamond", "dm-sans", "jetbrains-mono"]) {
+  for (const dir of ["cormorant-garamond", "dm-sans", "gelasio", "ibm-plex-mono", "jetbrains-mono"]) {
     const ofl = fs.readFileSync(path.join(FONTS, dir, "OFL.txt"), "utf8");
     assert.match(ofl, /SIL Open Font License, Version 1\.1/, dir);
   }
@@ -66,6 +66,9 @@ test("every family, style and weight the site requests has a rule", () => {
   const want = {
     "Cormorant Garamond": { normal: [300, 400, 500, 600, 700], italic: [300, 400] },
     "DM Sans": { normal: [300, 400, 500, 600, 700] },
+    // The Conscience Mark's typefaces, bold only.
+    "Gelasio": { normal: [700] },
+    "IBM Plex Mono": { normal: [700] },
     "JetBrains Mono": { normal: [300, 400, 500] },
   };
   for (const [family, styles] of Object.entries(want)) {
@@ -77,5 +80,15 @@ test("every family, style and weight the site requests has a rule", () => {
         );
       }
     }
+  }
+});
+
+test("the Conscience Mark fonts carry latin and latin-ext, the two subsets the PNG export inlines", () => {
+  for (const family of ["Gelasio", "IBM Plex Mono"]) {
+    const latin = rules.find((r) => r.family === family && /U\+0000-00FF/.test(r.range));
+    const latinExt = rules.find((r) => r.family === family && /U\+0100-02BA/.test(r.range));
+    assert.ok(latin && fs.existsSync(path.join(REPO, "public", latin.url)), `${family} latin`);
+    assert.ok(latinExt && fs.existsSync(path.join(REPO, "public", latinExt.url)), `${family} latin-ext`);
+    assert.strictEqual(latin.weight, "700");
   }
 });

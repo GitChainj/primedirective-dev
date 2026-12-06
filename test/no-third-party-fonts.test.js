@@ -84,7 +84,7 @@ test("no component imports a font stylesheet; the families they name are all in 
   for (const f of walk("src")) {
     const s = read(f);
     assert.ok(!/@import\s+url\(/.test(s), `${f} imports no stylesheet`);
-    for (const name of ["Cormorant Garamond", "DM Sans", "JetBrains Mono"]) {
+    for (const name of ["Cormorant Garamond", "DM Sans", "Gelasio", "IBM Plex Mono", "JetBrains Mono"]) {
       if (s.includes(`'${name}'`)) assert.ok(families.has(name), `${name} (used in ${f}) is self-hosted`);
     }
   }

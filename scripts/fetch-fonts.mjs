@@ -19,8 +19,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+// Gelasio Bold and IBM Plex Mono Bold are the Conscience Mark's typefaces
+// (the designer's artwork, 2026-12-05): bold only, since the Mark uses no other.
 export const CSS_URL =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap";
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600;700&family=Gelasio:wght@700&family=IBM+Plex+Mono:wght@700&family=JetBrains+Mono:wght@300;400;500&display=swap";
 
 // Google returns woff2 with unicode-range only to a current browser.
 const USER_AGENT =
@@ -29,6 +31,8 @@ const USER_AGENT =
 export const FAMILIES = {
   "Cormorant Garamond": { slug: "cormorant-garamond", ofl: "cormorantgaramond" },
   "DM Sans": { slug: "dm-sans", ofl: "dmsans" },
+  "Gelasio": { slug: "gelasio", ofl: "gelasio" },
+  "IBM Plex Mono": { slug: "ibm-plex-mono", ofl: "ibmplexmono" },
   "JetBrains Mono": { slug: "jetbrains-mono", ofl: "jetbrainsmono" },
 };
 const OFL_URL = (dir) => `https://raw.githubusercontent.com/google/fonts/main/ofl/${dir}/OFL.txt`;
@@ -116,8 +120,9 @@ async function main(out) {
   const header = [
     "/* Self-hosted web fonts (Gate 3 item 15). Mirrored byte for byte from Google",
     " * Fonts by scripts/fetch-fonts.mjs; MANIFEST.json records each file's source",
-    " * and sha256. Cormorant Garamond, DM Sans and JetBrains Mono are licensed under",
-    " * the SIL Open Font License 1.1 — see OFL.txt in each family's folder. */",
+    " * and sha256. Cormorant Garamond, DM Sans, Gelasio, IBM Plex Mono and JetBrains",
+    " * Mono are licensed under the SIL Open Font License 1.1 — see OFL.txt in each",
+    " * family's folder. */",
   ].join("\n");
   fs.writeFileSync(path.join(out, "fonts.css"), `${header}\n\n${rules.join("\n\n")}\n`);
 
