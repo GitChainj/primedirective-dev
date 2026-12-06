@@ -7,7 +7,7 @@
 // /api/adopt-status until a steward verifies it, revealing the Mark (D6).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import ConscienceMark, { renderSealPngBlob } from "./ConscienceMark.jsx";
+import ConscienceMark, { renderMarkPngBlob } from "./ConscienceMark.jsx";
 import MarkScope from "./MarkScope.jsx";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
@@ -142,19 +142,13 @@ export default function AdoptConfirm() {
     try {
       const attachments = [];
       // The Mark that travels by email carries markName: the adopter's name only
-      // when it is displayed, otherwise an empty name, which injectSeal omits
-      // cleanly (91a3096). Never a representative's personal name.
-      const sealBlob = await renderSealPngBlob({
-        kind: "seal", orientation: "vertical", name: markName, date: dateLong, reference, uid: "seal",
+      // when it is displayed (its consent), otherwise no name line at all. Never
+      // a representative's personal name.
+      const markBlob = await renderMarkPngBlob({
+        format: "square", label: "ADOPTER", name: markName, consented: Boolean(markName),
+        date: dateLong, reference, uid: "email",
       });
-      attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(sealBlob) });
-      // Include the organisation Mark too, once it has been verified.
-      if (isOrg && verified) {
-        const markBlob = await renderSealPngBlob({
-          kind: "mark", orientation: "vertical", name: markName, date: dateLong, reference, uid: "mark",
-        });
-        attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(markBlob) });
-      }
+      attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(markBlob) });
       const res = await fetch("/api/send-welcome", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -257,9 +251,9 @@ export default function AdoptConfirm() {
                 Your Conscience Mark
               </div>
               <ConscienceMark
-                kind="seal"
-                orientation="vertical"
+                label="ADOPTER"
                 name={markName}
+                consented={Boolean(markName)}
                 date={dateLong}
                 reference={reference}
               />
@@ -276,9 +270,9 @@ export default function AdoptConfirm() {
                   <>
                     <div className="ac-verified-badge">✓ Verified organisation</div>
                     <ConscienceMark
-                      kind="mark"
-                      orientation="vertical"
+                      label="ADOPTER"
                       name={markName}
+                      consented={Boolean(markName)}
                       date={dateLong}
                       reference={reference}
                     />

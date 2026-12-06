@@ -24,6 +24,13 @@ import { MARK_METRICS } from "./markMetrics.js";
 
 export const MARK_LABELS = Object.freeze(["ADOPTER", "OPERATOR"]);
 
+// The two colourways. gold: the artwork as drawn. navy: for light backgrounds
+// — every gold shape and every field turns navy #0A1628, and the 11 white
+// CONSCIENCE™ shapes stay white (the designer's own navy version, 2026-11).
+export const GOLD = "#D4A853";
+export const NAVY = "#0A1628";
+export const COLOURS = Object.freeze(["gold", "navy"]);
+
 const PLACE = { label: "ADOPTER", name: "ADOPTER NAME", date: "ADOPTION DATE:", ref: "VERIFICATION REF:" };
 
 // The text box each format's lines must fit. The strip's is the designer's own
@@ -158,10 +165,12 @@ function textEl(which, field, x, y, size, content) {
 // The filled artwork. `consented` is the adopter's display consent: the name is
 // drawn only when it is exactly true AND the name is not blank. `date` is the
 // site's existing long date (en-GB, e.g. "30 September 2026"); it is uppercased
-// here. A blank date or reference omits that line. `uid` scopes the artwork's ids.
-export function injectMark(svg, { format, label, name, consented, date, reference, uid }) {
+// here. A blank date or reference omits that line. `colour` is gold (default)
+// or navy. `uid` scopes the artwork's ids.
+export function injectMark(svg, { format, label, name, consented, date, reference, colour = "gold", uid }) {
   if (!FORMATS[format]) throw new Error(`format must be square or strip, not ${JSON.stringify(format)}`);
   if (!MARK_LABELS.includes(label)) throw new Error(`label must be ADOPTER or OPERATOR, not ${JSON.stringify(label)}`);
+  if (!COLOURS.includes(colour)) throw new Error(`colour must be gold or navy, not ${JSON.stringify(colour)}`);
   const f = FORMATS[format];
   if (!svg.includes(`viewBox="${f.viewBox}"`)) throw new Error(`the artwork is not the ${format}`);
 
@@ -208,6 +217,9 @@ export function injectMark(svg, { format, label, name, consented, date, referenc
   for (const p of Object.values(PLACE)) out = out.replace(new RegExp(`<text\\b[^>]*>${p}</text>`), "");
   // The canvas never grows: the viewBox is untouched.
   out = out.replace("</svg>", `<g id="mark-fields">${parts.join("")}</g></svg>`);
+
+  // Navy: every gold fill — shapes and fields alike — becomes navy; white stays.
+  if (colour === "navy") out = out.replace(new RegExp(`fill="${GOLD}"`, "gi"), `fill="${NAVY}"`);
 
   // Scope ids so several Marks can sit inline in one document.
   const scope = uid || "m";

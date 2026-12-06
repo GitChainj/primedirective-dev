@@ -71,11 +71,16 @@ test("index.html loads /fonts/fonts.css and preloads files that exist", () => {
   for (const p of preloads) assert.ok(fs.existsSync(path.join(REPO, "public", p)), `${p} exists`);
 });
 
-test("the Mark's PNG export inlines DM Sans from our own /fonts, never a remote host", () => {
+test("the Mark's PNG export inlines Gelasio and IBM Plex Mono (latin, latin-ext) from our own /fonts, never a remote host", () => {
   const src = read("src", "ConscienceMark.jsx");
-  const m = /export const DM_SANS_LATIN_URL = "([^"]+)"/.exec(src);
-  assert.ok(m, "the same-origin font path is a named constant");
-  assert.ok(fs.existsSync(path.join(REPO, "public", m[1])), `${m[1]} exists`);
+  const urls = [...src.matchAll(/url: "(\/fonts\/[^"]+\.woff2)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(urls, [
+    "/fonts/gelasio/gelasio-normal-latin.woff2",
+    "/fonts/gelasio/gelasio-normal-latin-ext.woff2",
+    "/fonts/ibm-plex-mono/ibm-plex-mono-normal-latin.woff2",
+    "/fonts/ibm-plex-mono/ibm-plex-mono-normal-latin-ext.woff2",
+  ]);
+  for (const u of urls) assert.ok(fs.existsSync(path.join(REPO, "public", u)), `${u} exists`);
   assert.ok(!/fetch\(\s*["'`]https?:/.test(src), "no remote fetch for fonts");
 });
 

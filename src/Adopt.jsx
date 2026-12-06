@@ -1566,9 +1566,9 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
       <h2 className="adopt-seal-welcome">Welcome to the Covenant.</h2>
 
       <ConscienceMark
-        kind="seal"
-        orientation="vertical"
+        label="ADOPTER"
         name={displayName}
+        consented={Boolean(displayName)}
         date={displayDate}
         reference={reference || ""}
         mode={serverDate ? "interactive" : "display"}
@@ -1691,9 +1691,9 @@ function SealPreview({ name, display }) {
     <div className="adopt-seal-preview">
       <ConscienceMark
         mode="preview"
-        kind="seal"
-        orientation="vertical"
+        label="ADOPTER"
         name={previewMarkName(name, display)}
+        consented={display === true}
         date={todayLong()}
         reference={placeholderReference()}
       />

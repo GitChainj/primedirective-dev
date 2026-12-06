@@ -147,7 +147,7 @@ test("/adopt/confirm: the short form once, after the certificate(s), before the 
   const src = read("src", "AdoptConfirm.jsx");
   assert.strictEqual(src.split("<MarkScope").length - 1, 1, "once, even with an organisation's second Mark");
   const at = src.indexOf('<MarkScope variant="short" />');
-  assert.ok(at > src.lastIndexOf('kind="mark"'), "after the OPERATOR Mark block");
+  assert.ok(at > src.lastIndexOf("<ConscienceMark"), "after the last Mark on the page");
   assert.ok(at < src.indexOf("{result.already_confirmed && ("), "before the second-opening and salt panels");
   assert.ok(at < src.indexOf("{showSaltPanel(result) && ("));
 });

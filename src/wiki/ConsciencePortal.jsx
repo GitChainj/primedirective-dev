@@ -209,9 +209,6 @@ const isLapsed = (record) => {
   return Number.isFinite(end) && Date.now() > end;
 };
 
-// Organisations carry the Mark; everyone else carries the Seal.
-const markKind = (path) => (path === "organisation" ? "mark" : "seal");
-
 const STEP_LABEL = {
   [PASS]: "PASS",
   [FAIL]: "FAIL",
@@ -913,11 +910,14 @@ export default function ConsciencePortal() {
               </div>
             </div>
             <div className="verify-cert">
+              {/* The name the record shows publicly: a cleartext (legacy / AI)
+                  name, or a commitment record's opted-in displayed name. A
+                  commitment record without one draws no name — never its reference. */}
               <ConscienceMark
-                kind={markKind(record.path)}
+                label="ADOPTER"
                 mode="display"
-                orientation="vertical"
-                name={d.headline}
+                name={d.kind === "name" ? d.headline : (displayedName || "")}
+                consented={d.kind === "name" || Boolean(displayedName)}
                 date={longDate(record.date)}
                 reference={record.reference}
               />
