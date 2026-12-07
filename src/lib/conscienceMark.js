@@ -21,8 +21,10 @@
 // the inline renderer and the PNG export.
 
 import { MARK_METRICS } from "./markMetrics.js";
+import { MARK_LABELS } from "./markLabel.js";
 
-export const MARK_LABELS = Object.freeze(["ADOPTER", "OPERATOR"]);
+// The two labels are defined beside the one function that chooses between them.
+export { MARK_LABELS };
 
 // The two colourways. gold: the artwork as drawn. navy: for light backgrounds
 // — every gold shape and every field turns navy #0A1628, and the 11 white

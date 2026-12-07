@@ -86,7 +86,7 @@ test("no caller still passes the retired props or calls the retired export", () 
     const s = read(f);
     for (const m of s.matchAll(/<ConscienceMark\b([\s\S]*?)\/>/g)) {
       assert.ok(!/\bkind=|\borientation=/.test(m[1]), `${f}: no kind/orientation`);
-      assert.match(m[1], /label="(ADOPTER|OPERATOR)"/, `${f}: a label`);
+      assert.match(m[1], /label=(?:"ADOPTER"|\{markLabel\}|\{markLabelFromRow\(record\)\})/, `${f}: a label, from the shared function where it can vary`);
       assert.match(m[1], /consented=\{/, `${f}: consent passed explicitly`);
     }
     assert.ok(!s.includes("renderSealPngBlob"), `${f}: renderMarkPngBlob only`);

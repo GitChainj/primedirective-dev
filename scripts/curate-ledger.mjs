@@ -64,6 +64,7 @@ import { dirname, join } from "node:path";
 // src/lib/conscienceVersion.js.
 import { COMMITMENT_RECIPE, recomputeRowHash } from "../src/lib/adoptionHash.js";
 import { REFERENCE_PATTERN, compareReferences } from "../src/lib/referenceOrder.js";
+import { markLabelFor, markLabelFromRow } from "../src/lib/markLabel.js";
 
 const REPO = "GitChainj/primedirective-dev";
 const ADOPTION_LABELS = new Set(["adoption-person", "adoption-organisation", "adoption-ai-system"]);
@@ -110,6 +111,27 @@ export function deriveStatus(issue) {
 // inferred from path — only from labels, which require a live issue to read.
 export function statusForSeed(r) {
   return r.status || "confirmed";
+}
+
+// The Mark's label for a row (NOT hashed): decided by the one shared function,
+// from the issue's labels (org-verified) and the Platform Rule declaration the
+// adoption recorded. A row with no declaration — every record before the
+// organisation path recorded one — stays ADOPTER.
+export function deriveMarkLabel(issue, parsed, status) {
+  const labels = (issue.labels || []).map((l) => (typeof l === "string" ? l : l && l.name));
+  return markLabelFor({
+    path: parsed.path,
+    orgVerified: labels.includes(ORG_VERIFIED_LABEL),
+    platformRuleDeclared: parsed.platform_rule_declared === true,
+    status,
+  });
+}
+
+// A seeded row with no matching issue this run keeps the label it has, but an
+// ended record or an unknown value reads as ADOPTER; a row without one gets
+// ADOPTER — the shared reader's rule, not a second copy of it.
+export function markLabelForSeed(r) {
+  return markLabelFromRow(r);
 }
 
 // R6b: the adoption lifetime. A record is live for 12 months from its adopted
@@ -299,6 +321,9 @@ export function orderedRow(r) {
   // drift set): expires moves on renewal, status moves on label changes.
   put("expires", r.expires);
   out.status = r.status;
+  // The Mark's label (NON-HASHED; markLabelFor): ADOPTER or OPERATOR, moving
+  // like status as the Steward's labels change.
+  put("mark_label", r.mark_label);
   return out;
 }
 
@@ -337,6 +362,7 @@ async function main() {
   for (const r of existingRows) {
     const seeded = orderedRow(r);
     seeded.status = statusForSeed(r);
+    seeded.mark_label = markLabelForSeed({ ...r, status: seeded.status });
     // Stamp the 12-month lifetime, preserving a larger existing value (a renewal).
     // An unparseable date leaves expires unset (reads as live) rather than crashing.
     const seededExpires = expiresFor(r.date, r.expires);
@@ -420,10 +446,12 @@ async function main() {
         cur.status = status;
         statusChanged.push({ reference: parsed.reference, status });
       }
+      // The label follows the (possibly terminal) status and the current labels.
+      cur.mark_label = deriveMarkLabel(issue, parsed, cur.status);
     } else {
       const expires = expiresFor(parsed.date);
       if (!expires) console.warn(`  WARN     ${parsed.reference}: unparseable adopted date; expires not stamped`);
-      byRef.set(parsed.reference, orderedRow({ ...parsed, status, expires }));
+      byRef.set(parsed.reference, orderedRow({ ...parsed, status, expires, mark_label: deriveMarkLabel(issue, parsed, status) }));
       added.push({ reference: parsed.reference, status });
     }
   }

@@ -31,6 +31,7 @@ import {
 } from "../FoundationFooter.jsx";
 import ConscienceMark from "../ConscienceMark.jsx";
 import MarkScope from "../MarkScope.jsx";
+import { markLabelFromRow } from "../lib/markLabel.js";
 import { recomputeRowHash } from "../lib/adoptionHash.js";
 import { CONSCIENCE_SHA256 } from "../lib/conscienceVersion.js";
 import { adopterDisplay, COMMITMENT_LABEL } from "../lib/adopterDisplay.js";
@@ -914,7 +915,7 @@ export default function ConsciencePortal() {
                   name, or a commitment record's opted-in displayed name. A
                   commitment record without one draws no name — never its reference. */}
               <ConscienceMark
-                label="ADOPTER"
+                label={markLabelFromRow(record)}
                 mode="display"
                 name={d.kind === "name" ? d.headline : (displayedName || "")}
                 consented={d.kind === "name" || Boolean(displayedName)}

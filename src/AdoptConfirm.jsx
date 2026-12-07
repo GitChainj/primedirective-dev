@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ConscienceMark, { renderMarkPngBlob } from "./ConscienceMark.jsx";
 import MarkScope from "./MarkScope.jsx";
+import { markLabelFor } from "./lib/markLabel.js";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
@@ -106,6 +107,15 @@ export default function AdoptConfirm() {
   // organisation's for an organisation) only when it is displayed, and no name
   // otherwise. A representative's personal name never appears on any Mark.
   const markName = markNameFor(result);
+  // The Mark's label, by the one shared function: OPERATOR only for an
+  // organisation the Steward has verified (polled below) that has declared the
+  // Platform Rule; ADOPTER otherwise. The page's Mark and the email's agree.
+  const markLabel = markLabelFor({
+    path: result?.path,
+    orgVerified: verified,
+    platformRuleDeclared: result?.platform_rule_declared === true,
+    status: "confirmed",
+  });
 
   // ── Confirm exactly once ──
   useEffect(() => {
@@ -146,7 +156,7 @@ export default function AdoptConfirm() {
       // when it is displayed (its consent), otherwise no name line at all. Never
       // a representative's personal name.
       const markBlob = await renderMarkPngBlob({
-        format: "square", label: "ADOPTER", name: markName, consented: Boolean(markName),
+        format: "square", label: markLabel, name: markName, consented: Boolean(markName),
         date: dateLong, reference, uid: "email",
       });
       attachments.push({ filename: `${reference || "UPD"}-mark.png`, content: await blobToBase64(markBlob) });
@@ -246,14 +256,13 @@ export default function AdoptConfirm() {
               </div>
             )}
 
-            {/* The Conscience Mark — one Mark, two labels. ADOPTER on issue; the
-                label is decided by the shared function, never here. */}
+            {/* The Conscience Mark — one Mark, two labels, decided by markLabelFor. */}
             <div className="ac-cert">
               <div className="ac-cert-label">
                 Your Conscience Mark
               </div>
               <ConscienceMark
-                label="ADOPTER"
+                label={markLabel}
                 name={markName}
                 consented={Boolean(markName)}
                 date={dateLong}
