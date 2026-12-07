@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
-import { buildSections } from "../api/_lib/adoptionCore.js";
+import { buildSections, RETIRED_PERSON_FIELDS, withoutRetiredPersonFields } from "../api/_lib/adoptionCore.js";
 import {
   PUBLISHED, FREE_TEXT_PUBLIC, AI_NAME_PUBLISHED, PUBLIC_HINTS, PUBLISHED_FIELD_HINT, FREE_TEXT_HINTS,
 } from "../src/lib/publicFieldHints.js";
@@ -58,6 +58,8 @@ const BOOLEAN_LINES = {
   introducingAI: "### Also Introducing an AI System",
   deploysAI: "### Deploys AI Systems",
 };
+// The person and venture fixtures above still post the retired fields, as a
+// page cached from before the change would: none of them may be published.
 
 function publishedKeys(kind) {
   const data = FIELDS[kind];
@@ -74,7 +76,37 @@ function publishedKeys(kind) {
   return { out, body };
 }
 
-for (const kind of ["person", "venture", "organisation", "ai-system"]) {
+for (const kind of ["person", "venture"]) {
+  test(`[${kind}] the public issue carries no optional detail, even when one is posted`, () => {
+    const { out, body } = publishedKeys(kind);
+    assert.deepStrictEqual(out, []);
+    for (const h of ["### Country / Region", "### Also Introducing an AI System", "### Optional Affirmation", "### Type", "Founding Venture"]) {
+      assert.ok(!body.includes(h), `${kind}: ${h}`);
+    }
+    assert.deepStrictEqual(PUBLISHED_FIELD_HINT[kind], {});
+  });
+}
+
+test("[person, venture] the forms no longer ask for the retired fields", () => {
+  const forms = ADOPT_JSX.slice(ADOPT_JSX.indexOf("function PersonForm"), ADOPT_JSX.indexOf("function OrganisationForm"));
+  assert.ok(forms.includes("function VentureForm"), "both forms are in the slice");
+  for (const k of RETIRED_PERSON_FIELDS) assert.ok(!forms.includes(k), k);
+  for (const t of ["Country or region", "introducing an AI system", "Optional affirmation", "You are a…"]) {
+    assert.ok(!forms.includes(t), t);
+  }
+});
+
+test("[person, venture] the server drops the retired fields before the confirmation link is signed", () => {
+  const kept = withoutRetiredPersonFields(FIELDS.venture);
+  for (const k of RETIRED_PERSON_FIELDS) assert.ok(!(k in kept), k);
+  for (const k of ["fullName", "representativeName", "email", "tier"]) assert.ok(k in kept, k);
+  assert.ok(!("subType" in withoutRetiredPersonFields({ subType: "founder" })));
+  const handler = fs.readFileSync(path.join(REPO, "api", "adopt.js"), "utf8");
+  assert.ok(handler.includes(`const data = path === "person" ? withoutRetiredPersonFields(posted) : posted;`));
+  assert.ok(handler.indexOf("withoutRetiredPersonFields(posted)") < handler.indexOf("signToken({"));
+});
+
+for (const kind of ["organisation", "ai-system"]) {
   test(`[${kind}] every field the public issue carries has a hint with "${PUBLISHED}"`, () => {
     const { out } = publishedKeys(kind);
     assert.ok(out.length > 0);

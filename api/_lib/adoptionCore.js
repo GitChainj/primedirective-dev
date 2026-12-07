@@ -76,15 +76,23 @@ const ADOPTION_PREFIX = "UPD-COVENANT-v1";
 export const ORG_VERIFIED_LABEL = "org-verified";
 const ORG_PENDING_LABEL = "org-pending-verification";
 
-// Founding Venture sub-types (person path + metadata — D1 / Addition 1).
-const SUBTYPE_LABELS = {
-  founder: "Founder",
-  solopreneur: "Solopreneur",
-  "sole-proprietor": "Sole Proprietor",
-};
+// Fields the Individual and Founding Venture forms no longer collect, until
+// optional details can be removed when an adopter withdraws. They were
+// collected only to be published in the ledger issue. The server drops them, so
+// a page cached from before the change cannot put them in the confirmation
+// link, and the issue builder never reads them.
+export const RETIRED_PERSON_FIELDS = Object.freeze([
+  "countryRegion", "introducingAI", "introducedAIName", "introducedAIPlatform",
+  "optionalAffirmation", "subType",
+]);
+export function withoutRetiredPersonFields(d) {
+  const out = { ...d };
+  for (const k of RETIRED_PERSON_FIELDS) delete out[k];
+  return out;
+}
 
-// Organisation types. "registered-*" types can supply a business number and are
-// eligible for the verified Mark; "unregistered" gets the Seal only (D1).
+// Organisation types. "registered-*" types can supply a business number and can
+// come to bear OPERATOR; an unregistered group always bears ADOPTER (D1 / D6).
 const ORG_TYPE_LABELS = {
   "registered-company": "Registered company / corporation",
   "registered-nonprofit": "Registered nonprofit / charity",
@@ -179,42 +187,16 @@ function privateNote(value) {
   return blank(value) ? `_(not provided)_` : `Provided — held privately.`;
 }
 
+// Individuals and Founding Ventures publish nothing optional: the issue carries
+// the commitment note and the private-email note only, the same for both, so
+// it reads nothing from the form beyond whether an email was given.
 function buildPersonBody(d) {
-  const isVenture = !!d.subType || d.tier === "venture";
-  const head = isVenture
-    ? [
-        `### Adopter`,
-        `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
-        ``,
-        `### Type`,
-        `Founding Venture — ${SUBTYPE_LABELS[d.subType] || "Founder"}`,
-        ``,
-        `### Representative`,
-        `**Email:** ${privateNote(d.email)}`,
-      ]
-    : [
-        `### Adopter`,
-        `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
-        ``,
-        `### Email`,
-        privateNote(d.email),
-      ];
   return [
-    ...head,
+    `### Adopter`,
+    `Published as a salted commitment (UPD-ADOPTER-v1) — see Verification → Adopter commitment.`,
     ``,
-    `### Country / Region`,
-    line(d.countryRegion),
-    ``,
-    `### Also Introducing an AI System`,
-    d.introducingAI ? `Yes` : `No`,
-    ...(d.introducingAI ? [
-      ``,
-      `**Introduced AI — Name:** ${line(d.introducedAIName)}`,
-      `**Introduced AI — Platform / Origin:** ${line(d.introducedAIPlatform)}`,
-    ] : []),
-    ``,
-    `### Optional Affirmation`,
-    line(d.optionalAffirmation),
+    `### Email`,
+    privateNote(d.email),
   ];
 }
 
@@ -326,11 +308,6 @@ export function validate(path, d) {
   if (path === "person") {
     if (blank(d.fullName)) return "Name is required";
     if (blank(d.email)) return "Email is required";
-    if (d.subType && !SUBTYPE_LABELS[d.subType]) return "Invalid venture sub-type";
-    if (d.introducingAI) {
-      if (blank(d.introducedAIName)) return "AI system name is required";
-      if (blank(d.introducedAIPlatform)) return "AI system platform is required";
-    }
     return null;
   }
   if (path === "organisation") {
@@ -425,8 +402,8 @@ export function adoptionContactFor(path, d) {
 // can check the organisation in one click. Only for an organisation of a
 // registered type (company, nonprofit, public body): a legal entity, never a
 // natural person. Every other adopter — an unregistered group, and every
-// Founding Venture sub-type, sole proprietors and solopreneurs included, which
-// adopt on the person path — gets null and keeps the adoption-contact route.
+// Founding Venture (sole proprietors and solopreneurs included), which adopts
+// on the person path — gets null and keeps the adoption-contact route.
 // The same values, by the same rule, already reach the private record through
 // adoptionContactFor. Never logged.
 export function stewardRegistryDetails(path, d) {

@@ -92,12 +92,6 @@ const TIER_LABELS = {
   ai: "AI System",
 };
 
-const VENTURE_SUBTYPES = [
-  { value: "founder", label: "Founder" },
-  { value: "solopreneur", label: "Solopreneur" },
-  { value: "sole-proprietor", label: "Sole Proprietor" },
-];
-
 // Organisation types. "registered" types can supply a business/registration
 // number and a country of registration, and can come to bear OPERATOR; an
 // unregistered group always bears ADOPTER (D1 / D6).
@@ -135,31 +129,23 @@ const ORG_SIZE_OPTIONS = [
   { value: "10000+",     label: "10,000+ people" },
 ];
 
+// Individuals and Founding Ventures are asked only what the adoption needs: no
+// optional details are collected or published until they can be removed when
+// an adopter withdraws.
 const INITIAL_PERSON = {
   fullName: "",
   email: "",
-  countryRegion: "",
-  introducingAI: false,
-  introducedAIName: "",
-  introducedAIPlatform: "",
-  optionalAffirmation: "",
   remind: false,
   updates: false,
   display: false,
 };
 
 // Founding Venture — path "person", venture name carried in fullName (D1 /
-// Addition 1). subType + representativeName are metadata alongside the hash.
+// Addition 1). representativeName is never published.
 const INITIAL_VENTURE = {
   fullName: "",          // the venture name — the hashed & sealed identity
-  subType: "founder",
   representativeName: "",
   email: "",
-  countryRegion: "",
-  introducingAI: false,
-  introducedAIName: "",
-  introducedAIPlatform: "",
-  optionalAffirmation: "",
   remind: false,
   updates: false,
   display: false,
@@ -1457,12 +1443,7 @@ function MarkConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
     "";
 
   let bridgeConfirmation = null;
-  if (selectedPath === "person" &&
-      personData.introducingAI &&
-      personData.introducedAIName.trim()) {
-    bridgeConfirmation =
-      `You have also introduced ${personData.introducedAIName.trim()} to the Directive.`;
-  } else if (selectedPath === "organisation" &&
+  if (selectedPath === "organisation" &&
              orgData.deploysAI &&
              orgData.aiCount.trim()) {
     const systems = orgData.aiSystems.trim();
@@ -1667,9 +1648,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
   const update = (key, value) => setData((prev) => ({ ...prev, [key]: value }));
   const valid =
     data.fullName.trim() &&
-    data.email.trim() &&
-    (!data.introducingAI ||
-      (data.introducedAIName.trim() && data.introducedAIPlatform.trim()));
+    data.email.trim();
 
   return (
     <form
@@ -1703,68 +1682,6 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
         />
       </div>
 
-      <div className="adopt-form-field">
-        <FieldLabel>Country or region</FieldLabel>
-        <span className="adopt-form-hint">{PUBLIC_HINTS.countryRegion}</span>
-        <input
-          className="adopt-form-input"
-          type="text"
-          value={data.countryRegion}
-          onChange={(e) => update("countryRegion", e.target.value)}
-          autoComplete="country-name"
-        />
-      </div>
-
-      <label className="adopt-form-toggle">
-        <input
-          type="checkbox"
-          checked={data.introducingAI}
-          onChange={(e) => update("introducingAI", e.target.checked)}
-        />
-        <span className="adopt-form-toggle-text">
-          I am also introducing an AI system to the Covenant.
-          <em>If you steward or facilitate an AI's adoption, you may include it here. {PUBLIC_HINTS.introducingAIToggle}</em>
-        </span>
-      </label>
-
-      {data.introducingAI && (
-        <div className="adopt-form-inline">
-          <div className="adopt-form-field">
-            <FieldLabel required>AI system — name</FieldLabel>
-            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIName}</span>
-            <input
-              className="adopt-form-input"
-              type="text"
-              value={data.introducedAIName}
-              onChange={(e) => update("introducedAIName", e.target.value)}
-              required
-            />
-          </div>
-          <div className="adopt-form-field">
-            <FieldLabel required>AI system — platform / origin</FieldLabel>
-            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIPlatform}</span>
-            <input
-              className="adopt-form-input"
-              type="text"
-              value={data.introducedAIPlatform}
-              onChange={(e) => update("introducedAIPlatform", e.target.value)}
-              required
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="adopt-form-field">
-        <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">{PUBLIC_HINTS.personAffirmation}</span>
-        <textarea
-          className="adopt-form-textarea"
-          rows={4}
-          value={data.optionalAffirmation}
-          onChange={(e) => update("optionalAffirmation", e.target.value)}
-        />
-      </div>
-
       <OptInBoxes data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
@@ -1785,9 +1702,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
   const valid =
     data.fullName.trim() &&
     data.representativeName.trim() &&
-    data.email.trim() &&
-    (!data.introducingAI ||
-      (data.introducedAIName.trim() && data.introducedAIPlatform.trim()));
+    data.email.trim();
 
   return (
     <form
@@ -1809,28 +1724,6 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
           autoComplete="organization"
           required
         />
-      </div>
-
-      <div className="adopt-form-field">
-        <FieldLabel required>You are a…</FieldLabel>
-        <span className="adopt-form-hint">{PUBLIC_HINTS.ventureType}</span>
-        <div className="adopt-form-radio-group">
-          {VENTURE_SUBTYPES.map((s) => (
-            <label
-              key={s.value}
-              className={`adopt-form-radio-label${data.subType === s.value ? " is-checked" : ""}`}
-            >
-              <input
-                type="radio"
-                name="venture-subtype"
-                value={s.value}
-                checked={data.subType === s.value}
-                onChange={() => update("subType", s.value)}
-              />
-              <span className="adopt-form-radio-text">{s.label}</span>
-            </label>
-          ))}
-        </div>
       </div>
 
       <div className="adopt-form-field">
@@ -1858,68 +1751,6 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
           onChange={(e) => update("email", e.target.value)}
           autoComplete="email"
           required
-        />
-      </div>
-
-      <div className="adopt-form-field">
-        <FieldLabel>Country or region</FieldLabel>
-        <span className="adopt-form-hint">{PUBLIC_HINTS.countryRegion}</span>
-        <input
-          className="adopt-form-input"
-          type="text"
-          value={data.countryRegion}
-          onChange={(e) => update("countryRegion", e.target.value)}
-          autoComplete="country-name"
-        />
-      </div>
-
-      <label className="adopt-form-toggle">
-        <input
-          type="checkbox"
-          checked={data.introducingAI}
-          onChange={(e) => update("introducingAI", e.target.checked)}
-        />
-        <span className="adopt-form-toggle-text">
-          I am also introducing an AI system to the Covenant.
-          <em>If you steward or facilitate an AI's adoption, you may include it here. {PUBLIC_HINTS.introducingAIToggle}</em>
-        </span>
-      </label>
-
-      {data.introducingAI && (
-        <div className="adopt-form-inline">
-          <div className="adopt-form-field">
-            <FieldLabel required>AI system — name</FieldLabel>
-            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIName}</span>
-            <input
-              className="adopt-form-input"
-              type="text"
-              value={data.introducedAIName}
-              onChange={(e) => update("introducedAIName", e.target.value)}
-              required
-            />
-          </div>
-          <div className="adopt-form-field">
-            <FieldLabel required>AI system — platform / origin</FieldLabel>
-            <span className="adopt-form-hint">{PUBLIC_HINTS.introducedAIPlatform}</span>
-            <input
-              className="adopt-form-input"
-              type="text"
-              value={data.introducedAIPlatform}
-              onChange={(e) => update("introducedAIPlatform", e.target.value)}
-              required
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="adopt-form-field">
-        <FieldLabel>Optional affirmation</FieldLabel>
-        <span className="adopt-form-hint">{PUBLIC_HINTS.personAffirmation}</span>
-        <textarea
-          className="adopt-form-textarea"
-          rows={4}
-          value={data.optionalAffirmation}
-          onChange={(e) => update("optionalAffirmation", e.target.value)}
         />
       </div>
 

@@ -8,10 +8,6 @@
 import { isRegisteredOrgType } from "./adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../../src/lib/conscienceVersion.js";
 
-export const SUBTYPE_LABELS = {
-  founder: "Founder", solopreneur: "Solopreneur", "sole-proprietor": "Sole Proprietor",
-};
-
 export function confirmResponseBody({
   issue, reference, hash, adoptionDate, adopterCommitment, saltHex, prefsKey,
   path, tier, displayBlocked, nameDisplayed, adopterName, data,
@@ -51,7 +47,6 @@ export function confirmResponseBody({
     adopterName,                       // hashed identity (person/venture/org name)
     email: data.email || null,
     representativeName: data.representativeName || null,
-    subTypeLabel: data.subType ? (SUBTYPE_LABELS[data.subType] || null) : null,
     orgType: path === "organisation" ? data.orgType : null,
     // Registered orgs are eligible for the Mark once a steward verifies them.
     markEligible: path === "organisation" && isRegisteredOrgType(data.orgType),

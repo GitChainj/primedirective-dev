@@ -82,16 +82,10 @@ export const ORG_UNREGISTERED_TEXT =
   "later and want it verified, write to";
 
 // The confirmation page's visible text follows the same rule: the organisation
-// label and the venture caption name the adopter only when the name is shown.
+// label names the adopter only when the name is shown.
 export function orgLabelFor(result) {
   const name = markNameFor(result);
   return name ? `Your Conscience Mark — ${name}` : "Your Conscience Mark";
-}
-export function ventureCaptionFor(result) {
-  const name = markNameFor(result);
-  const sub = result && result.subTypeLabel ? result.subTypeLabel : "";
-  if (name && sub) return `${name} — ${sub}`;
-  return name || sub;
 }
 
 // The form's live preview: the typed name only while the display box is

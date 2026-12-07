@@ -12,7 +12,7 @@
 import { Octokit } from "@octokit/rest";
 import {
   VALID_PATHS, validate, createAdoptionIssue, aiConsentRecordName, IssueNotCreatedError,
-  ReferenceUnavailableError, nameIsDisplayed, displayName,
+  ReferenceUnavailableError, nameIsDisplayed, displayName, withoutRetiredPersonFields,
 } from "./_lib/adoptionCore.js";
 import { CONSCIENCE_SHA256 } from "../src/lib/conscienceVersion.js";
 import { isBlockedName } from "../src/lib/displayNameFilter.js";
@@ -90,7 +90,10 @@ export function makeAdoptHandler(deps = {}) {
   }
 
   const body = req.body || {};
-  const { path, affirmation, tier, consent, ...data } = body;
+  const { path, affirmation, tier, consent, ...posted } = body;
+  // Individuals and Founding Ventures: the optional fields the forms no longer
+  // collect are dropped here, so they never enter the confirmation link.
+  const data = path === "person" ? withoutRetiredPersonFields(posted) : posted;
 
   if (!VALID_PATHS.has(path)) {
     return res.status(400).json({ error: "Invalid adoption path" });

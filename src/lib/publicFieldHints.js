@@ -16,18 +16,9 @@ export const FREE_TEXT_PUBLIC = "Anything you write here, including a name, will
 // The AI name's own sentence (approved wording), like the two toggles'.
 export const AI_NAME_PUBLISHED = "The name is published on the public ledger, unless this AI serves a single individual.";
 
+// Individuals and Founding Ventures have no published optional fields, so no
+// hints here.
 export const PUBLIC_HINTS = Object.freeze({
-  // ── Person and Founding Venture ──
-  countryRegion: `Optional. A geographic context, nothing more. ${PUBLISHED}`,
-  // The toggle's own sentence (approved wording); the fields it reveals carry PUBLISHED.
-  introducingAIToggle: "Whether you are, and the AI's name and platform, are published on the public ledger.",
-  introducedAIName: `${PUBLISHED} Use the AI's own name. ${FREE_TEXT_PUBLIC}`,
-  introducedAIPlatform: PUBLISHED,
-  personAffirmation:
-    "Space for your own voice — why you are entering the Covenant, what it means to you, or how " +
-    `you understand your role within it. Welcomed but not required. ${PUBLISHED} ${FREE_TEXT_PUBLIC}`,
-  ventureType: PUBLISHED,
-
   // ── Organisation ──
   orgType:
     "Registered entities can provide a business number and become eligible for the verified Mark. " +
@@ -64,21 +55,8 @@ export const PUBLIC_HINTS = Object.freeze({
 // Which hint covers each submitted field that the public issue carries, by path.
 // The two toggles are listed against the boolean they publish (Yes/No).
 export const PUBLISHED_FIELD_HINT = Object.freeze({
-  person: {
-    countryRegion: "countryRegion",
-    introducingAI: "introducingAIToggle",
-    introducedAIName: "introducedAIName",
-    introducedAIPlatform: "introducedAIPlatform",
-    optionalAffirmation: "personAffirmation",
-  },
-  venture: {
-    subType: "ventureType",
-    countryRegion: "countryRegion",
-    introducingAI: "introducingAIToggle",
-    introducedAIName: "introducedAIName",
-    introducedAIPlatform: "introducedAIPlatform",
-    optionalAffirmation: "personAffirmation",
-  },
+  person: {},
+  venture: {},
   organisation: {
     orgType: "orgType",
     country: "orgCountry",
@@ -100,6 +78,6 @@ export const PUBLISHED_FIELD_HINT = Object.freeze({
 
 // Free-text fields: their hints must also carry FREE_TEXT_PUBLIC.
 export const FREE_TEXT_HINTS = Object.freeze([
-  "introducedAIName", "personAffirmation", "orgRole", "orgAiSystems", "orgAffirmation",
+  "orgRole", "orgAiSystems", "orgAffirmation",
   "aiBriefIndependent", "aiBriefSteward", "aiAffirmation",
 ]);

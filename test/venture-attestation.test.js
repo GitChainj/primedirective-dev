@@ -42,7 +42,6 @@ const YEAR = Number(TODAY.slice(0, 4));
 
 const VENTURE = {
   fullName: "Qzv Founding Venture",
-  subType: "founder",
   representativeName: "Qzv Founder",
   email: "founder@example.org",
 };
@@ -110,7 +109,8 @@ test("[real service] a Founding Venture is attested on the person path as self-d
   assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
   const reference = r.body.reference;
   assert.strictEqual(reference, `UPD-${YEAR}-0001`);
-  assert.match(gh.created[0].body, /Founding Venture — Founder/, "the ledger issue records it as a venture");
+  // A venture's issue publishes no venture type: it reads like an individual's.
+  assert.ok(!/### Type|Founding Venture —/.test(gh.created[0].body), "the ledger issue publishes no venture type");
 
   // The signed document, as the service stored it.
   const got = await fetch(`${service.origin}/attestation/${reference}`, { headers: { Authorization: `Bearer ${SERVICE_TOKEN}` } });

@@ -14,7 +14,7 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 import {
   SALT_PANEL, saltPanelParagraph, showSaltPanel, welcomeRequestBody,
   confirmWithRetry, SECOND_OPENING_TEXT, STUCK_MESSAGE, ERASED_TEXT, SEND_LIMIT_TEXT,
-  markNameFor, ventureCaptionFor, nameSaltCheckUrl, tokenFromHash,
+  markNameFor, nameSaltCheckUrl, tokenFromHash,
   MARK_DOWNLOAD_NOTE, ORG_PENDING_TEXT, ORG_UNREGISTERED_TEXT,
 } from "./lib/confirmPage.js";
 
@@ -101,7 +101,6 @@ export default function AdoptConfirm() {
   const reference = result?.reference || "";
   const dateLong = longDate(result?.date);
   const isOrg = result?.path === "organisation";
-  const isVenture = result?.tier === "venture";
   // The ONE name every Mark on this page carries — on screen, in its downloads
   // and in the welcome email's attachments: the adopter's name (the
   // organisation's for an organisation) only when it is displayed, and no name
@@ -269,9 +268,6 @@ export default function AdoptConfirm() {
                 reference={reference}
                 downloadNote={MARK_DOWNLOAD_NOTE}
               />
-              {isVenture && ventureCaptionFor(result) && (
-                <p className="ac-cert-caption">{ventureCaptionFor(result)}</p>
-              )}
             </div>
 
             {/* Organisations: where the OPERATOR label stands (D6). No second Mark. */}
@@ -405,7 +401,6 @@ const css = `
 .ac-welcome { font-family:var(--serif); font-size:clamp(1.8rem,5vw,2.6rem); font-weight:300; color:var(--mid); text-align:center; margin-bottom:2rem; }
 .ac-cert { margin:0 auto 2.5rem; display:flex; flex-direction:column; align-items:center; }
 .ac-cert-label { font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:600; margin-bottom:1rem; text-align:center; }
-.ac-cert-caption { margin-top:1rem; font-family:var(--serif); font-style:italic; color:var(--text-light); text-align:center; }
 .ac-verified-badge { color:#1b7a4b; font-weight:700; font-size:.95rem; margin-bottom:1rem; }
 .ac-display-blocked { background:rgba(212,168,83,.07); border:1px solid rgba(212,168,83,.4); border-radius:10px; padding:1.1rem 1.35rem; max-width:480px; margin:0 auto 2rem; }
 .ac-display-blocked p { color:var(--text); line-height:1.65; font-size:.95rem; margin:0; }

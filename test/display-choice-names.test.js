@@ -21,7 +21,7 @@ nodemailer.createTransport = () => ({
   verify: async () => true,
 });
 
-import { markNameFor, orgLabelFor, ventureCaptionFor, previewMarkName, aiMarkName } from "../src/lib/confirmPage.js";
+import { markNameFor, orgLabelFor, previewMarkName, aiMarkName } from "../src/lib/confirmPage.js";
 import { confirmResponseBody } from "../api/_lib/confirmResponse.js";
 import { welcomeSubject, confirmationEmailHtml } from "../api/_lib/email.js";
 import { makeAdoptHandler } from "../api/adopt.js";
@@ -65,14 +65,14 @@ test("[mark, organisation, not displayed] no name — and the representative's n
   assert.ok(!markNameFor(r).includes("Rep"));
 });
 
-test("[venture caption] the venture name only when displayed; never 'adopted by' the representative", () => {
-  const shown = response("person", { fullName: "Qzy Venture", subType: "founder", representativeName: REP }, true, { tier: "venture" });
-  assert.strictEqual(ventureCaptionFor(shown), "Qzy Venture — Founder");
-  const hidden = response("person", { fullName: "Qzy Venture", subType: "founder", representativeName: REP }, false, { tier: "venture" });
-  assert.strictEqual(ventureCaptionFor(hidden), "Founder");
+test("[venture] the Mark carries the venture name only when displayed, never the representative's; no venture type", () => {
+  const shown = response("person", { fullName: "Qzy Venture", representativeName: REP }, true, { tier: "venture" });
+  assert.strictEqual(markNameFor(shown), "Qzy Venture");
+  const hidden = response("person", { fullName: "Qzy Venture", representativeName: REP }, false, { tier: "venture" });
+  assert.strictEqual(markNameFor(hidden), "");
   for (const r of [shown, hidden]) {
-    assert.ok(!ventureCaptionFor(r).includes(REP));
-    assert.ok(!/adopted by/i.test(ventureCaptionFor(r)));
+    assert.ok(!markNameFor(r).includes(REP));
+    assert.ok(!("subTypeLabel" in r), "the venture type is no longer collected or returned");
   }
 });
 
