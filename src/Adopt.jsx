@@ -99,8 +99,8 @@ const VENTURE_SUBTYPES = [
 ];
 
 // Organisation types. "registered" types can supply a business/registration
-// number and a country of registration, and are eligible for the verified Mark;
-// an unregistered group receives the Seal only (D1 / D6).
+// number and a country of registration, and can come to bear OPERATOR; an
+// unregistered group always bears ADOPTER (D1 / D6).
 const ORG_TYPE_OPTIONS = [
   { value: "registered-company",  label: "Registered company / corporation", registered: true },
   { value: "registered-nonprofit", label: "Registered nonprofit / charity",  registered: true },
@@ -643,8 +643,8 @@ html { scroll-behavior: smooth; }
 }
 .adopt-tier-card-blurb { font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--text); }
 
-/* Live Seal preview above the form */
-.adopt-seal-preview { margin: 0 0 2.25rem; }
+/* Live Conscience Mark preview above the form */
+.adopt-mark-preview { margin: 0 0 2.25rem; }
 
 /* Check-your-email panel (two-step confirmation) */
 .adopt-check-email {
@@ -960,18 +960,12 @@ html { scroll-behavior: smooth; }
   margin: 0;
 }
 
-/* ===== Step 3 — Seal placeholder ===== */
-.adopt-seal {
+/* ===== Step 3 — the adopter's Conscience Mark ===== */
+.adopt-mark {
   text-align: center;
   padding: 3rem 1rem 2rem;
 }
-.adopt-seal-diamond {
-  font-size: 2.5rem;
-  color: var(--gold);
-  margin-bottom: 1rem;
-  animation: softpulse 4s ease-in-out infinite;
-}
-.adopt-seal-link {
+.adopt-mark-link {
   display: inline-block;
   color: var(--sky);
   font-family: var(--sans);
@@ -981,7 +975,7 @@ html { scroll-behavior: smooth; }
   border-bottom: 1px solid rgba(46, 107, 158, 0.3);
   padding-bottom: 2px;
 }
-.adopt-seal-link:hover {
+.adopt-mark-link:hover {
   color: var(--gold);
   border-bottom-color: rgba(212, 168, 83, 0.5);
 }
@@ -992,14 +986,7 @@ html { scroll-behavior: smooth; }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.adopt-seal-diamond-arrival {
-  opacity: 0;
-  animation:
-    arrival-fade 1.2s ease-out 0.1s forwards,
-    softpulse 4s ease-in-out 1.4s infinite;
-}
-
-.adopt-seal-welcome {
+.adopt-mark-welcome {
   font-family: var(--serif);
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   font-weight: 300;
@@ -1010,40 +997,7 @@ html { scroll-behavior: smooth; }
   animation: arrival-fade 1s ease-out 0.4s forwards;
 }
 
-.adopt-seal-identity {
-  margin-bottom: 2rem;
-  opacity: 0;
-  animation: arrival-fade 1s ease-out 0.7s forwards;
-}
-.adopt-seal-name {
-  font-family: var(--serif);
-  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
-  font-weight: 600;
-  color: var(--mid);
-  margin-bottom: 0.3rem;
-  letter-spacing: 0.015em;
-}
-.adopt-seal-date {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1rem;
-  color: var(--text-light);
-  letter-spacing: 0.04em;
-}
-.adopt-seal-ref {
-  display: inline-block;
-  margin-top: 0.6rem;
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--gold);
-  background: rgba(212, 168, 83, 0.12);
-  padding: 0.25rem 0.7rem;
-  border-radius: 4px;
-}
-
-.adopt-seal-intro {
+.adopt-mark-intro {
   font-family: var(--serif);
   font-style: italic;
   font-size: 1.05rem;
@@ -1066,7 +1020,7 @@ html { scroll-behavior: smooth; }
 .adopt-artifact-btn:hover { background: var(--gold-light); transform: translateY(-1px); }
 .adopt-artifact-help { margin: 0.85rem auto 0; max-width: 44ch; font-size: 0.9rem; line-height: 1.6; color: var(--text-light); }
 
-.adopt-seal-downloads-grid {
+.adopt-mark-downloads-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.6rem;
@@ -1076,61 +1030,27 @@ html { scroll-behavior: smooth; }
   animation: arrival-fade 1s ease-out 1.4s forwards;
 }
 @media (max-width: 768px) {
-  .adopt-seal-downloads-grid { grid-template-columns: repeat(2, 1fr); }
+  .adopt-mark-downloads-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* AI Conscience card sized for the unified 6-card grid */
-.adopt-seal-downloads-grid .adopt-conscience-card {
+.adopt-mark-downloads-grid .adopt-conscience-card {
   max-width: none;
   margin: 0;
   aspect-ratio: auto;
   padding: 1rem 0.75rem;
   gap: 0.6rem;
 }
-.adopt-seal-downloads-grid .adopt-conscience-card-mark {
+.adopt-mark-downloads-grid .adopt-conscience-card-mark {
   font-size: 1.5rem;
 }
-.adopt-seal-downloads-grid .adopt-conscience-card-title {
+.adopt-mark-downloads-grid .adopt-conscience-card-title {
   font-size: 0.85rem;
   letter-spacing: 0.15em;
 }
-.adopt-seal-downloads-grid .adopt-conscience-card-cta {
+.adopt-mark-downloads-grid .adopt-conscience-card-cta {
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-}
-.adopt-seal-download-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1rem 0.75rem 0.85rem;
-  background: white;
-  border: 1px solid rgba(0,0,0,0.1);
-  border-radius: 6px;
-  text-decoration: none;
-  color: var(--mid);
-  transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
-}
-.adopt-seal-download-card:hover {
-  border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.04);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(212, 168, 83, 0.15);
-}
-.adopt-seal-download-img {
-  display: block;
-  width: 100%;
-  max-width: 150px;
-  height: 110px;
-  object-fit: contain;
-}
-.adopt-seal-download-label {
-  font-family: var(--sans);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-align: center;
-  color: var(--mid);
 }
 
 .adopt-conscience-card {
@@ -1250,14 +1170,6 @@ html { scroll-behavior: smooth; }
   line-height: 1.5;
 }
 
-.adopt-already-seal-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  margin: 1.25rem auto 0;
-  max-width: 32em;
-}
-
 .adopt-already-note {
   font-family: var(--serif);
   font-style: italic;
@@ -1287,8 +1199,8 @@ html { scroll-behavior: smooth; }
   letter-spacing: 0.08em;
 }
 
-/* Sharing invitation — last element of SealConfirmation cascade */
-.adopt-seal-share-note {
+/* Sharing invitation — last element of MarkConfirmation cascade */
+.adopt-mark-share-note {
   font-family: var(--serif);
   font-style: italic;
   font-size: 1rem;
@@ -1302,7 +1214,7 @@ html { scroll-behavior: smooth; }
   animation: arrival-fade 1s ease-out 2.3s forwards;
 }
 
-.adopt-seal-ledger-note {
+.adopt-mark-ledger-note {
   font-family: var(--serif);
   font-style: italic;
   font-size: 0.95rem;
@@ -1313,18 +1225,18 @@ html { scroll-behavior: smooth; }
   opacity: 0;
   animation: arrival-fade 1s ease-out 1.7s forwards;
 }
-.adopt-seal-inline-link {
+.adopt-mark-inline-link {
   color: var(--sky);
   text-decoration: none;
   border-bottom: 1px solid rgba(46, 107, 158, 0.3);
   font-style: normal;
 }
-.adopt-seal-inline-link:hover {
+.adopt-mark-inline-link:hover {
   color: var(--gold);
   border-bottom-color: rgba(212, 168, 83, 0.5);
 }
 
-.adopt-seal-bridge {
+.adopt-mark-bridge {
   font-family: var(--serif);
   font-style: italic;
   font-size: 1.05rem;
@@ -1368,10 +1280,9 @@ html { scroll-behavior: smooth; }
   .adopt-path-card { padding: 1.25rem 1.25rem 1rem; }
   .adopt-path-card-actions { flex-direction: column-reverse; align-items: stretch; }
   .adopt-path-card-choose { width: 100%; }
-  .adopt-seal-downloads-grid { grid-template-columns: 1fr; }
+  .adopt-mark-downloads-grid { grid-template-columns: 1fr; }
   .adopt-already-trigger { padding: 0.75rem 1rem; font-size: 0.8rem; }
   .adopt-already-body { padding: 0 1rem 1.25rem; }
-  .adopt-already-seal-grid { grid-template-columns: 1fr; }
 }
 `;
 
@@ -1524,7 +1435,7 @@ function ErrorPanel({ message, onRetry }) {
   );
 }
 
-function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl, reference, serverDate }) {
+function MarkConfirmation({ selectedPath, personData, orgData, aiData, issueUrl, reference, serverDate }) {
   // Only the server's authoritative adoption date (the UTC date the hash was
   // computed from) is ever shown. There is NO fallback to the browser's local
   // date: near midnight that can differ from the ledger by a day, and the Mark is
@@ -1538,7 +1449,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
 
   // The AI path's Mark: an ordinary AI keeps its public name; an AI serving a
   // single individual carries no name, on screen and in its downloads
-  // (aiMarkName). SealConfirmation is reached only by the AI path today.
+  // (aiMarkName). MarkConfirmation is reached only by the AI path today.
   const displayName =
     selectedPath === "person"        ? personData.fullName.trim() :
     selectedPath === "organisation"  ? orgData.organisationName.trim() :
@@ -1568,8 +1479,8 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
   }
 
   return (
-    <div className="adopt-seal">
-      <h2 className="adopt-seal-welcome">Welcome to the Covenant.</h2>
+    <div className="adopt-mark">
+      <h2 className="adopt-mark-welcome">Welcome to the Covenant.</h2>
 
       <ConscienceMark
         label="ADOPTER"
@@ -1582,7 +1493,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
       {/* Governing Regulations §4.7: the short form wherever the Mark appears. */}
       <MarkScope variant="short" />
 
-      <p className="adopt-seal-intro">
+      <p className="adopt-mark-intro">
         You now carry the Directive. The AI Conscience is yours —
         paste it into any AI's system prompt. The Conscience Mark is your
         identity — display it wherever you stand behind the Five Truths.
@@ -1604,7 +1515,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         </div>
       )}
 
-      <div className="adopt-seal-downloads-grid">
+      <div className="adopt-mark-downloads-grid">
         <a
           href="/api/fragment.txt"
           download="upd-ai-conscience.txt"
@@ -1617,23 +1528,23 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         </a>
       </div>
 
-      <p className="adopt-seal-ledger-note">
+      <p className="adopt-mark-ledger-note">
         You have the Conscience.{' '}
-        <a href="/deploy" className="adopt-seal-inline-link">Here's how to deploy it →</a>
+        <a href="/deploy" className="adopt-mark-inline-link">Here's how to deploy it →</a>
       </p>
 
-      <p className="adopt-seal-ledger-note">
+      <p className="adopt-mark-ledger-note">
         Your adoption is now part of the public ledger. Anyone can look up an
         adoption by its adoption number at{' '}
-        <a href="https://conscience.wiki/verify" className="adopt-seal-inline-link">conscience.wiki/verify</a>.
+        <a href="https://conscience.wiki/verify" className="adopt-mark-inline-link">conscience.wiki/verify</a>.
       </p>
 
       {reference && (
-        <p className="adopt-seal-ledger-note">
+        <p className="adopt-mark-ledger-note">
           Your adoption is recorded. Anyone can verify it at{' '}
           <a
             href={`https://conscience.wiki/verify/${reference}`}
-            className="adopt-seal-inline-link"
+            className="adopt-mark-inline-link"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -1644,7 +1555,7 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
 
       {issueUrl && (
         <a
-          className="adopt-seal-link"
+          className="adopt-mark-link"
           href={issueUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -1654,15 +1565,15 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
       )}
 
       {bridgeConfirmation && (
-        <p className="adopt-seal-bridge">{bridgeConfirmation}</p>
+        <p className="adopt-mark-bridge">{bridgeConfirmation}</p>
       )}
 
-      <p className="adopt-seal-share-note">
+      <p className="adopt-mark-share-note">
         The Conscience is yours to share — CC BY 4.0, free to use and adapt with
         domain, forever. If someone in your life uses AI — a colleague, a
         family member, a friend — share it with them. Encourage them to
         adopt in their own name at{" "}
-        <a href="/adopt" className="adopt-seal-inline-link">primedirective.dev/adopt</a>.
+        <a href="/adopt" className="adopt-mark-inline-link">primedirective.dev/adopt</a>.
         Every name on the public ledger adds weight. A conscience that holds
         is stronger when the world can see who carries it.
       </p>
@@ -1670,14 +1581,14 @@ function SealConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
   );
 }
 
-// Live Seal preview — updates as the adopter types. Shows a placeholder
+// Live Conscience Mark preview — redrawn by the same injector as the adopter types. Shows a placeholder
 // reference (UPD-YYYY-XXXX); the real one is assigned when the ledger issue is
 // created after email confirmation.
 // The typed name is drawn only while the display box is ticked; no name
 // otherwise (previewMarkName), matching what the issued Mark will carry.
-function SealPreview({ name, display }) {
+function MarkPreview({ name, display }) {
   return (
-    <div className="adopt-seal-preview">
+    <div className="adopt-mark-preview">
       <ConscienceMark
         mode="preview"
         label="ADOPTER"
@@ -1765,7 +1676,7 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.fullName} display={data.display === true} />
+      <MarkPreview name={data.fullName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Full name</FieldLabel>
@@ -1883,7 +1794,7 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.fullName} display={data.display === true} />
+      <MarkPreview name={data.fullName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Venture name</FieldLabel>
@@ -2048,7 +1959,7 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
       className="adopt-form"
       onSubmit={(e) => { e.preventDefault(); if (valid && !submitting) onSubmit(); }}
     >
-      <SealPreview name={data.organisationName} display={data.display === true} />
+      <MarkPreview name={data.organisationName} display={data.display === true} />
 
       <div className="adopt-form-field">
         <FieldLabel required>Organisation name</FieldLabel>
@@ -2759,7 +2670,7 @@ export default function Adopt() {
       const res = await postAdoption();
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.success && json.issueUrl) {
-        // AI self-adoption — created immediately, straight to the Seal.
+        // AI self-adoption — created immediately, straight to the Mark.
         setResultIssueUrl(json.issueUrl);
         setResultReference(json.reference || null);
         setResultDate(json.date || null);
@@ -2975,14 +2886,14 @@ export default function Adopt() {
     );
   }
 
-  /* ===== Step 3 — Seal confirmation ===== */
+  /* ===== Step 3 — Mark confirmation ===== */
   return (
     <div className="register-page">
       <style>{css}</style>
       <PageHeader />
       <StepsNav step={3} />
       <div className="adopt-body">
-        <SealConfirmation
+        <MarkConfirmation
           selectedPath="ai-system"
           personData={personData}
           orgData={orgData}

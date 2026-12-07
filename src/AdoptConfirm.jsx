@@ -2,7 +2,7 @@
 //
 // Second step of the human adoption flow (D4/D5). Reads the HMAC token from the
 // email link, POSTs it to /api/adopt-confirm (which creates the ledger issue),
-// then renders the certificate(s), generates the Seal/Mark PNG in-browser and
+// then renders the Conscience Mark, generates its PNG in-browser and
 // POSTs it to /api/send-welcome, and — for a registered organisation — polls
 // /api/adopt-status until a steward verifies it, revealing the Mark (D6).
 
@@ -146,7 +146,7 @@ export default function AdoptConfirm() {
     })();
   }, [token]);
 
-  // ── Send the welcome email (with the Seal PNG) ──
+  // ── Send the welcome email (with the Mark's PNG) ──
   const sendWelcome = async () => {
     if (!result) return;
     setEmailState("sending");

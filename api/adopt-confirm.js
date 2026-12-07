@@ -3,10 +3,11 @@
 // Verifies the HMAC confirmation token, creates the public ledger issue (using
 // the date/name pinned in the token, so the hash matches what it would have
 // been at submit time), and — for a registered organisation — sends the Steward
-// a reference-only notice that a verification awaits (the business number,
-// registry link and representative are in the sealed adoption contact, read with
-// the adoption-contact CLI). Returns the display facts so the confirmation page
-// can render the Seal/Mark and trigger the welcome email, on any device.
+// a notice that a verification awaits, with the registry link, the business
+// number and the Platform Rule declaration (the representative stays in the
+// sealed adoption contact, read with the adoption-contact CLI). Returns the
+// display facts so the confirmation page
+// can render the Conscience Mark and trigger the welcome email, on any device.
 //
 // SINGLE-USE. A token creates at most one adoption, however many times (or
 // however concurrently) its link is opened. Before anything public, the token's

@@ -135,8 +135,8 @@ test("/adopt: the short form under the success Mark (both modes) and the live pr
   // Success: directly after the ConscienceMark whose mode is interactive OR display.
   const mode = src.indexOf('mode={serverDate ? "interactive" : "display"}');
   assert.match(src.slice(mode), /^mode=\{serverDate \? "interactive" : "display"\}\s*\/>\s*\{\/\*[^]*?\*\/\}\s*<MarkScope variant="short" \/>/);
-  // Preview: inside SealPreview, after its Mark.
-  const preview = src.slice(src.indexOf("function SealPreview"), src.indexOf("function CheckEmailPanel"));
+  // Preview: inside MarkPreview, after its Mark.
+  const preview = src.slice(src.indexOf("function MarkPreview"), src.indexOf("function CheckEmailPanel"));
   assert.match(preview, /reference=\{placeholderReference\(\)\}\s*\/>\s*<MarkScope variant="short" \/>/);
   // Re-download: no Mark is shown there any more, so no short form.
   const already = src.slice(src.indexOf("function AlreadyAdoptedBlock"), src.indexOf("/* ===== Main component ===== */"));

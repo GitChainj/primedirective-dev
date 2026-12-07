@@ -1,6 +1,6 @@
 // api/send-welcome.js (D5).
 //
-// Emails the welcome pack with the Seal/Mark PNGs the browser generated. The
+// Emails the welcome pack with the Conscience Mark PNG the browser generated. The
 // recipient is taken from the verified token — never from the request body — so
 // this cannot be used to email arbitrary addresses. The reference / issue URL /
 // attachments are display-only and supplied by the confirmation page.

@@ -38,6 +38,15 @@ No container — the sparkle itself is the mark. Five dots arc beneath, "UPD Ver
 **Mark 6 — Ceremonial Seal (Guilloché Circle)**
 Full ceremonial credential. Circle with organic Guilloché outer rings, four layers of mathematical Guilloché in gold (6-15% opacity), large gold sparkle centre, "THE UNIVERSAL PRIMARY / DIRECTIVE" stacked text, "ESTABLISHED 2026", Safe Words ("WAVE · SUNRISE · MIRROR · OCEAN · RIPPLE"), micro-text running clockwise on inner edge, eight cardinal/intercardinal dots, three thin outer rings. For the website's parallax Seal section, formal certificates, downloadable credentials.
 
+### The Conscience Mark (the per-adopter credential)
+
+Every adopter receives one Conscience Mark: the designer's triangle artwork (final files, 5 December 2026) with four live fields — the label (**ADOPTER**, or **OPERATOR** for a verified organisation that has declared the Platform Rule), the adopter's name (only with their display consent), the adoption date and the verification reference. It is not the Ceremonial Seal and is never called a Seal.
+
+- **Artwork:** `src/assets/conscience-mark/conscience-mark-square.svg` (1024×1024, shown on every page) and `conscience-mark-strip.svg` (1200×360, the centre-aligned horizontal version, offered as a download). Vendored byte for byte; never edited.
+- **Typefaces:** Gelasio Bold (label, name, date) and IBM Plex Mono Bold (reference), self-hosted under `public/fonts/` (SIL OFL 1.1).
+- **Colourways:** Covenant Gold `#D4A853` with the "CONSCIENCE™" lettering in white, shown on a Deep Navy `#0A1628` ground; and Navy, for light backgrounds, where every gold part becomes Deep Navy and the white lettering stays.
+- **Code:** fields are filled by `src/lib/conscienceMark.js`; the label is chosen only by `src/lib/markLabel.js`.
+
 ### Parallax Layer Order (Mark 6)
 
 12 transparent PNGs at matching canvas size, used in `InteractiveSeal.jsx`:
@@ -136,9 +145,11 @@ All components use these named variables, currently duplicated across `App.jsx` 
 
 | Asset | Location |
 |---|---|
-| Ceremonial Seal (current) | `public/downloads/UPD_Seal_Official.png` (when uploaded) |
-| Ceremonial Seal (transparent) | `public/downloads/UPD_Seal_Transparent.png` (when uploaded) |
+| Ceremonial Seal | `public/downloads/UPD_Seal_Official.png` |
+| Ceremonial Seal (transparent) | `public/downloads/UPD_Seal_Transparent.png` |
+| Ceremonial Seal watermarks | `public/downloads/UPD_Seal_Watermark_Blue.svg`, `…_Gold.svg`, `…_White.svg` |
 | Parallax layers (Mark 6) | `public/downloads/png-01.png` … `png-12.png` |
+| Conscience Mark artwork | `src/assets/conscience-mark/conscience-mark-square.svg`, `conscience-mark-strip.svg` |
 | Favicon | `public/favicon.ico` (when generated) |
 | Apple touch icon | `public/apple-touch-icon.png` (180×180, when generated) |
 | Brand sheet | `public/downloads/UPD_Brand_Sheet.png` (when uploaded) |

@@ -389,7 +389,7 @@ const css = `
   padding: 1.75rem 1.75rem 0.25rem;
   background: white;
 }
-.verify-cert .pseal-frame { max-width: 260px; }
+.verify-cert .cmark-frame { max-width: 260px; }
 
 .verify-rows { padding: 1.5rem 1.75rem; }
 .verify-provisional-note {

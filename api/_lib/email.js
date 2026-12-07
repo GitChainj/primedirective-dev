@@ -2,8 +2,8 @@
 //
 // Transactional email for the adoption flow, sent over Proton SMTP submission
 // (nodemailer, STARTTLS on port 587): the confirmation email (step 1, D4), the
-// reference-only steward verification notice, and the welcome pack
-// with the Seal/Mark PNGs (D5). Templates are plain, self-contained inline-HTML
+// steward verification notice, and the welcome pack
+// with the Conscience Mark PNG (D5). Templates are plain, self-contained inline-HTML
 // in the project's reverent voice — deep navy and gold, no marketing. Every
 // send is wrapped so a mail failure never blocks an adoption from being recorded.
 
@@ -165,7 +165,7 @@ export async function sendStewardEmail({ reference, issueUrl, registry = null })
   });
 }
 
-// ── Welcome pack with Seal/Mark PNGs (D5) ──
+// ── Welcome pack with the Conscience Mark PNG (D5) ──
 // Body builder — pure (no send), exported so the HTML can be unit-verified.
 //
 // The greeting follows the adopter's display choice. greetingName is passed ONLY

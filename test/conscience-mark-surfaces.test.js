@@ -28,7 +28,7 @@ test("/adopt preview: live through the one injector, its line following the disp
   assert.match(mark, /\{fields\.consented \? PREVIEW_HELPER : PREVIEW_NO_NAME\}/);
   assert.ok(!/Show my name publicly/.test(mark), "the checkbox label is not quoted");
   const adopt = read("src", "Adopt.jsx");
-  const preview = adopt.slice(adopt.indexOf("function SealPreview"), adopt.indexOf("function CheckEmailPanel"));
+  const preview = adopt.slice(adopt.indexOf("function MarkPreview"), adopt.indexOf("function CheckEmailPanel"));
   assert.match(preview, /name=\{previewMarkName\(name, display\)\}\s*consented=\{display === true\}/,
     "the typed name with the box ticked; no name without");
 });
