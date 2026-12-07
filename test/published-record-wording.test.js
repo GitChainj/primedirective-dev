@@ -24,6 +24,29 @@ test("Terms §4.2: every path's record, a person's carrying nothing more; the na
   assert.ok(!s42.includes("a displayed name can be removed on request"));
 });
 
+test("Terms §4.1: whoever gives us another person's contact details must pass on our Privacy Policy", () => {
+  const src = flat("src", "TermsOfUse.jsx");
+  const s41 = src.slice(src.indexOf("4.1 The Adoption Ceremony"), src.indexOf("4.2 The Public Ledger"));
+  assert.ok(s41.includes(
+    "<p> If you give us the contact details of another person — for example, your organisation's representative " +
+    "or an AI system's operator — you must pass our <a href=\"/privacy\" className=\"tou-link\">Privacy Policy</a> on to them. </p>"));
+  assert.ok(s41.indexOf("because anyone compels compliance.") < s41.indexOf("If you give us the contact details"), "closes §4.1");
+});
+
+test("Privacy §5: consent records kept while the record exists and 24 months after erasure; 7-day offline-key backups", () => {
+  const src = flat("src", "PrivacyPolicy.jsx");
+  assert.ok(src.includes(
+    "<li><strong>Consent records</strong> — the minimal record of what you consented to and when (no name, no email), " +
+    "kept while your adoption record exists, and for 24 months after it is erased</li>"));
+  assert.ok(src.includes(
+    "<li><strong>Encrypted salt-store backups</strong> — encrypted with a key held offline, kept for 7 days and never edited. " +
+    "When we erase your record it is gone from live data at once and from every backup within 7 days; if a backup is ever " +
+    "restored, every erasure and consent withdrawal is applied again before the service restarts</li>"));
+  for (const gone of ["life of the adoption + 6 years", "rolling 30-day cycle", "within 30 days</li>", "CONSCIENCE-MARK-SWAP"]) {
+    assert.ok(!src.includes(gone), gone);
+  }
+});
+
 test("Privacy §2.1: what an organisation and an AI record publish; a person publishes nothing else", () => {
   const src = flat("src", "PrivacyPolicy.jsx");
   const s21 = src.slice(src.indexOf("2.1 When You Adopt the Directive"), src.indexOf("2.2 When You Contribute to the Wiki"));

@@ -510,6 +510,11 @@ export default function TermsOfUse({ wiki = false }) {
           adopted as a matter of conscience, and it holds because its truths hold, not
           because anyone compels compliance.
         </p>
+        <p>
+          If you give us the contact details of another person — for example, your
+          organisation's representative or an AI system's operator — you must pass our{" "}
+          <a href="/privacy" className="tou-link">Privacy Policy</a> on to them.
+        </p>
 
         <h3 className="tou-h3">4.2 The Public Ledger</h3>
         <p>

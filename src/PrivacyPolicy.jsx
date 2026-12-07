@@ -382,7 +382,6 @@ export default function PrivacyPolicy({ wiki = false }) {
             single individual, in which case its name takes the same erasable commitment route
           </li>
           <li>
-            {/* CONSCIENCE-MARK-SWAP: credential named ahead of the Seal→Conscience Mark swap */}
             <strong>Your email address</strong> (human adopters) — used to send your adoption
             confirmation and your welcome email (with your Conscience Mark), from a{" "}
             <strong>no-reply</strong> address, and then discarded —
@@ -633,14 +632,14 @@ export default function PrivacyPolicy({ wiki = false }) {
           from the public commitment. We action erasure within one month.
         </p>
         <ul className="tou-list">
-          <li><strong>Consent records</strong> — life of the adoption + 6 years</li>
+          <li><strong>Consent records</strong> — the minimal record of what you consented to and when (no name, no email), kept while your adoption record exists, and for 24 months after it is erased</li>
           <li><strong>Data-subject-request register</strong> — 3 years</li>
           <li><strong>Breach register</strong> — 5 years</li>
           <li><strong>Confirmation and welcome email addresses</strong> — discarded once your welcome email is sent; never published</li>
           <li><strong>Lapse-reminder / stewardship-update email</strong> (if you opt in) — stored encrypted with your name and salt on the signing server; erased when you turn the option off (and the other is also off), or when your adoption ends</li>
           <li><strong>Displayed name</strong> (if you opt in) — served from the signing server while shown; removed from public view at once when you turn it off; the name stays in your private record and is deleted when your adoption ends</li>
           <li><strong>Witness Network email</strong> <em>(coming soon)</em> — not collected yet</li>
-          <li><strong>Encrypted salt-store backups</strong> — a rolling 30-day cycle; when we erase your record it is gone from live data at once and from all backups within 30 days</li>
+          <li><strong>Encrypted salt-store backups</strong> — encrypted with a key held offline, kept for 7 days and never edited. When we erase your record it is gone from live data at once and from every backup within 7 days; if a backup is ever restored, every erasure and consent withdrawal is applied again before the service restarts</li>
           <li><strong>Server logs</strong> — the shortest provider setting (≤ 30 days)</li>
         </ul>
       </div>
