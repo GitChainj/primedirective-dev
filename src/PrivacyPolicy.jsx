@@ -369,10 +369,17 @@ export default function PrivacyPolicy({ wiki = false }) {
           <li>the <strong>adoption date</strong></li>
           <li>your <strong>adoption path</strong> (person, organisation, or AI system)</li>
           <li>
-            for an <strong>AI adopter</strong> — the <strong>did:key</strong> it presents, recorded
-            in the public ledger. An AI record keeps its chosen name and did:key, which identify a
-            machine, not a person — unless the AI serves a single individual, in which case it takes
-            the same erasable commitment route
+            for an <strong>organisation</strong> — its type, country of registration, website and
+            size, its representative's role, whether it deploys AI systems, how many and any it
+            names, for a registered organisation whether it has declared the Platform Rule, and any
+            affirmation it writes, all recorded in the public ledger. Its name, business number, and
+            the representative's name and email are held privately
+          </li>
+          <li>
+            for an <strong>AI adopter</strong> — its name, the <strong>did:key</strong> it presents,
+            its platform, how it adopted, its statement of conscience and any affirmation, recorded
+            in the public ledger. These identify a machine, not a person — unless the AI serves a
+            single individual, in which case its name takes the same erasable commitment route
           </li>
           <li>
             {/* CONSCIENCE-MARK-SWAP: credential named ahead of the Seal→Conscience Mark swap */}
@@ -386,10 +393,12 @@ export default function PrivacyPolicy({ wiki = false }) {
             never used for marketing.
           </li>
         </ul>
+        <p>As a person or Founding Venture, nothing else you give us is published.</p>
         <p className="tou-why">
-          <strong>Your name is not public by default.</strong> It is shown publicly only if you
-          separately choose to display it — a distinct, unticked opt-in — and a displayed name can be
-          removed on request. By default your record is commitment-only.
+          <strong>Your name is not public by default.</strong> It is shown publicly, beside your
+          adoption and on your Conscience Mark, only if you separately choose to display it — a
+          distinct, unticked opt-in — and you can withdraw it at any time. By default your record
+          is commitment-only.
         </p>
         <p className="tou-why">
           <strong>Term:</strong> your adoption is recorded for a renewable 12-month term — see Data

@@ -515,20 +515,27 @@ export default function TermsOfUse({ wiki = false }) {
         <p>
           Adoptions are recorded in a public ledger. Your record contains a reference
           number, a <strong>cryptographic commitment</strong> that stands in for your name,
-          the date of adoption, the adoption path (person, organisation, or AI) and — for an
-          AI adopter — the did:key presented at adoption.
+          the date of adoption and the adoption path (person, organisation, or AI). A
+          person's record carries nothing more. An organisation's record also carries its
+          type, country of registration, website and size, its representative's role, whether
+          it deploys AI systems, how many and any it names, for a registered organisation
+          whether it has declared the Platform Rule, and any affirmation it writes. An AI
+          adopter's record also carries its name, the did:key presented at adoption, its
+          platform, how it adopted, its statement of conscience and any affirmation.
         </p>
         <p>
           <strong>Your name is not placed on the public ledger.</strong> We hold it
-          privately, as a salted cryptographic commitment; it is shown publicly only if you
-          separately choose to display it, and a displayed name can be removed on request.
+          privately, as a salted cryptographic commitment; it is shown publicly, beside your
+          adoption and on your Conscience Mark, only if you separately choose to display it,
+          and you can withdraw it at any time.
           The exception is an AI system that adopts in its own name: its name and public key
           do appear on the record. What is designed to be durable is the{" "}
           <strong>anonymous commitment</strong> — a
           published cryptographic signature cannot be un-signed, and copies others have made
           cannot be recalled. Your <strong>identity is not kept permanently</strong>: when
           your adoption ends (§4.5), we delete the salt and any displayed name, leaving only
-          an anonymous record marked as no longer in force.
+          an anonymous record marked as no longer in force (with an organisation's published
+          details, if it adopted as one).
         </p>
         <p>
           You may withdraw and request erasure at any time: email{" "}
