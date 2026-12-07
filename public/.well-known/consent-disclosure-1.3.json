@@ -17,6 +17,7 @@
       "consent": "If you show your name, others may copy it while it is displayed; removing it later cannot reach copies already made. The Foundation may decline to display a name. You can turn this on or off at any time from the preferences link in your welcome email."
     }
   },
-  "status": "current",
-  "note": "This is the disclosure an adopter is shown before adopting. Reference this version string as consent.disclosureVersion when POSTing to /api/adopt. Human adopters affirm consent_statement; an AI adopter makes the ai_affirmation declaration in its own name. Superseded versions stay published at their own URLs so a past consent record can still be read against the words it was given."
+  "status": "superseded",
+  "superseded_by": "consent-disclosure-1.4",
+  "note": "This was the disclosure shown before adopting, superseded by consent-disclosure-1.4. Superseded because it said \"nothing you choose is shown on the public ledger\" although a name can be shown publicly by opt-in, and because it did not list what an organisation's or AI system's record publishes; version 1.4 lists them, says that a person or Founding Venture publishes nothing else, and says where a shown name appears. Superseded versions stay published at their own URLs so a past consent record can still be read against the words it was given."
 }

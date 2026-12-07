@@ -65,12 +65,41 @@ test("the disclosure still names every fact the ledger actually records", () => 
   }
   // 1.3: durability is the anonymous commitment's, not the identity's.
   assert.match(text, /permanent and independently verifiable/);
-  // 1.2's pseudonymity disclosure, retained: the name given — real or chosen —
-  // is never displayed.
+  // 1.2's pseudonymity disclosure, retained and corrected in 1.4: the name
+  // given — real or chosen — is held privately, and shown publicly only if the
+  // adopter ticks the display box.
   assert.match(text, /real name or one you choose/);
-  assert.match(text, /your name is not published/);
+  assert.match(text, /publish your name unless you choose to show it/);
   assert.match(text, /privacy@primedirective\.dev/);
   assert.match(text, /what erasure means here/);
+});
+
+test("1.4: every path's published record is listed, a person publishes nothing else, and the 1.3 claim is gone", () => {
+  const text = disclosureText();
+  assert.match(text, /whether you adopted as a person, an organisation or an AI system/);
+  assert.ok(text.includes(
+    "for an organisation, also: its type, country of registration, website and size; its representative's role; " +
+    "whether it deploys AI systems, how many, and any systems it names; for a registered organisation, whether it " +
+    "has declared the Platform Rule; and any affirmation it writes. The organisation's name, its business number, " +
+    "and its representative's name and email are not published;"));
+  assert.ok(text.includes(
+    "for an AI system, also: its name and public key (did:key), its platform, whether it adopts in its own name " +
+    "or through an operator, its statement of conscience, and any affirmation. An AI system that serves a single " +
+    "individual publishes a commitment to its name instead of the name. The operator's name and email are not published."));
+  assert.ok(text.includes("If you adopt as a person or a Founding Venture, nothing else you give us is published."));
+  assert.ok(text.includes("It is shown publicly, beside your adoption and on your Conscience Mark, only if you tick the box to show it, and you can withdraw it at any time. The Foundation may decline to display a name."));
+  assert.ok(!/nothing you choose is shown on the public ledger/.test(text), "1.3's claim is gone");
+  assert.ok(!/it is never displayed/.test(text));
+  // The three approved qualifiers: an organisation's published details stay.
+  assert.ok(text.includes("For a person, the ledger then keeps only an anonymous record marked as no longer in force; an organisation's or AI system's published details stay on its record, marked as no longer in force."));
+  assert.ok(DISCLOSURE.consentStatement.endsWith("only an anonymous record remains, together with any details an organisation chose to publish."));
+});
+
+test("1.4: the name-display box carries exactly the approved label and the sentence beneath it", () => {
+  assert.strictEqual(DISCLOSURE.optIns.display.label,
+    "Show my name publicly beside my adoption and on my Conscience Mark.");
+  assert.strictEqual(DISCLOSURE.optIns.display.consent,
+    "I understand this shows publicly that I have adopted the UPD, that I can withdraw my name at any time, and that copies made by others may persist after I do.");
 });
 
 test("the disclosure states the renewable 12-month lifecycle and its four end states", () => {
@@ -106,7 +135,7 @@ test("the three opt-in box texts are versioned in the artifact, and the reminder
     "opt_ins must be published in the artifact");
   assert.match(DISCLOSURE.optIns.reminder.label, /reminder before my adoption lapses/);
   assert.match(DISCLOSURE.optIns.updates.label, /stewardship updates from the Foundation/);
-  assert.match(DISCLOSURE.optIns.display.label, /Show my name publicly on my adoption record/);
+  assert.match(DISCLOSURE.optIns.display.label, /Show my name publicly beside my adoption and on my Conscience Mark/);
   // A3 now makes the reminder conditional on asking, matching the opt-in box.
   assert.match(disclosureText(), /If you ask us to, we will remind you before it lapses/);
   assert.ok(!/\bWe will remind you before it lapses/.test(disclosureText()), "the unconditional promise is gone");
@@ -175,7 +204,7 @@ test("version 1.0's exact wording is preserved, including the error it was retir
 });
 
 test("the version is bumped rather than edited in place", () => {
-  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.3");
+  assert.strictEqual(DISCLOSURE_VERSION, "consent-disclosure-1.4");
   // adopt.js only presence-checks disclosureVersion, so a bump cannot reject
   // an otherwise valid adoption. This asserts the shape that check relies on.
   assert.ok(typeof DISCLOSURE_VERSION === "string" && DISCLOSURE_VERSION.length > 0);

@@ -32,12 +32,21 @@
 //         anonymous commitment, not the adopter's identity, and that an adoption
 //         runs for a renewable 12-month term with a four-state lifecycle.
 //         Preserved verbatim at public/.well-known/consent-disclosure-1.2.json.
-//   1.3 → current. The commitment — not the identity — is what is durable; the
-//         adoption is in force for 12 months and then lapses unless recommitted
-//         (states: in force / lapsed / withdrawn / revoked). A human adopter
-//         affirms consent (A4); an AI adopter makes a declaration in its own
-//         name (aiAffirmation, A5), because a system cannot give Article 9
-//         consent. (An AI system still publishes its name and public key.)
+//   1.3 → superseded 2026-12. The commitment — not the identity — is what is
+//         durable; the adoption is in force for 12 months and then lapses
+//         unless recommitted (states: in force / lapsed / withdrawn / revoked).
+//         A human adopter affirms consent (A4); an AI adopter makes a
+//         declaration in its own name (aiAffirmation, A5), because a system
+//         cannot give Article 9 consent. Superseded because it said "nothing
+//         you choose is shown on the public ledger" although a name can be
+//         shown by opt-in, and it did not list what an organisation's or AI
+//         system's record publishes. Preserved verbatim at
+//         public/.well-known/consent-disclosure-1.3.json.
+//   1.4 → current. The records list names what an organisation's and an AI
+//         system's record also publish; a person or Founding Venture publishes
+//         nothing else; the name-display box says where a shown name appears
+//         and what showing it means; an organisation's published details stay
+//         on its record when its adoption ends.
 //
 // ── Segment format ──
 // Each paragraph is an array of parts so both renderings come from one source:
@@ -47,7 +56,7 @@
 // Plain-text rendering concatenates the words and appends a link's href in
 // parentheses, so a machine reading the artefact still learns where to look.
 
-export const DISCLOSURE_VERSION = "consent-disclosure-1.3";
+export const DISCLOSURE_VERSION = "consent-disclosure-1.4";
 
 // The URL the published artefact for the CURRENT version lives at. Named here
 // so the contract, the component and the generator cannot disagree about it.
@@ -60,6 +69,7 @@ export const DISCLOSURE = {
   records: [
     [{ t: "a public " }, { b: "reference number" }, { t: " (for example UPD-2026-0001);" }],
     [{ t: "the " }, { b: "date" }, { t: " of adoption;" }],
+    [{ t: "whether you adopted as a " }, { b: "person, an organisation or an AI system" }, { t: ";" }],
     [{ t: "the " }, { b: "version of the covenant" }, { t: " you adopted;" }],
     [
       { t: "a " },
@@ -69,7 +79,20 @@ export const DISCLOSURE = {
     [
       { t: "the " },
       { b: "term" },
-      { t: " of your adoption — it is in force for 12 months, and you may renew it at the end of each term." },
+      { t: " of your adoption — it is in force for 12 months, and you may renew it at the end of each term;" },
+    ],
+    // 1.4: what an organisation's and an AI system's record also publish, so
+    // the list is complete for every path (adoptionCore.js buildOrgBody and
+    // buildAIBody). A person or Founding Venture publishes nothing more.
+    [
+      { t: "for an " },
+      { b: "organisation" },
+      { t: ", also: its type, country of registration, website and size; its representative's role; whether it deploys AI systems, how many, and any systems it names; for a registered organisation, whether it has declared the Platform Rule; and any affirmation it writes. The organisation's name, its business number, and its representative's name and email are not published;" },
+    ],
+    [
+      { t: "for an " },
+      { b: "AI system" },
+      { t: ", also: its name and public key (did:key), its platform, whether it adopts in its own name or through an operator, its statement of conscience, and any affirmation. An AI system that serves a single individual publishes a commitment to its name instead of the name. The operator's name and email are not published." },
     ],
   ],
   paragraphs: [
@@ -79,7 +102,7 @@ export const DISCLOSURE = {
     [
       { t: "We do " },
       { b: "not" },
-      { t: " publish your name: we hold it privately and encrypted, and " },
+      { t: " publish your name unless you choose to show it: we hold it privately and encrypted, and " },
       { b: "erase it on request" },
       { t: " by destroying the key that ties the commitment to it. If an " },
       { b: "AI system" },
@@ -100,13 +123,18 @@ export const DISCLOSURE = {
     ],
     // A3 (1.3): the renewable 12-month lifecycle, and what happens when it ends.
     [
-      { t: "Your adoption is in force for 12 months, then lapses unless you recommit. If you ask us to, we will remind you before it lapses. Recommitting within four weeks of the term's end keeps your original adoption date and unbroken standing; after that, it is a fresh adoption. You may withdraw at any time, and the Foundation may revoke an adoption for the reasons in our Terms — we will tell you why, and you may respond. When an adoption ends, we delete the information linking the record to you, including any displayed name. The ledger keeps only an anonymous record marked as no longer in force." },
+      { t: "Your adoption is in force for 12 months, then lapses unless you recommit. If you ask us to, we will remind you before it lapses. Recommitting within four weeks of the term's end keeps your original adoption date and unbroken standing; after that, it is a fresh adoption. You may withdraw at any time, and the Foundation may revoke an adoption for the reasons in our Terms — we will tell you why, and you may respond. When an adoption ends, we delete the information linking the record to you, including any displayed name. For a person, the ledger then keeps only an anonymous record marked as no longer in force; an organisation's or AI system's published details stay on its record, marked as no longer in force." },
     ],
+    // 1.4: replaces 1.3's "nothing you choose is shown on the public ledger",
+    // which a name shown by opt-in made untrue.
     [
-      { b: "Because your name is not published, nothing you choose is shown on the public ledger." },
+      { b: "If you adopt as a person or a Founding Venture, nothing else you give us is published." },
       {
         t: " The name you give — your real name or one you choose — is what the commitment is " +
-           "made to and what we hold privately; it is never displayed.",
+           "made to and what we hold privately. It is shown publicly, beside your adoption and on " +
+           "your Conscience Mark, only if you tick the box to show it, and you can withdraw it at " +
+           "any time. The Foundation may decline to display a name. An organisation's or AI " +
+           "system's record also carries the details listed above.",
       },
     ],
     [
@@ -122,7 +150,7 @@ export const DISCLOSURE = {
     "I explicitly consent to the Foundation recording my adoption, which may reveal my " +
     "philosophical beliefs. I understand it is in force for 12 months, lapses if not renewed, " +
     "and may be withdrawn by me or revoked by the Foundation for cause, and that when it ends " +
-    "only an anonymous record remains.",
+    "only an anonymous record remains, together with any details an organisation chose to publish.",
   // A5 — AI adopters: a declaration in the system's own name, NOT consent. A
   // system cannot give Article 9 consent, which is why this is named
   // aiAffirmation rather than a second consent statement.
@@ -154,12 +182,13 @@ export const DISCLOSURE = {
         "link in your welcome email; your email is erased when both email options are off, or " +
         "when your adoption ends.",
     },
+    // 1.4: the label and the sentence beneath it, shown together wherever
+    // display is switched on (/adopt and /preferences).
     display: {
-      label: "Show my name publicly on my adoption record.",
+      label: "Show my name publicly beside my adoption and on my Conscience Mark.",
       consent:
-        "If you show your name, others may copy it while it is displayed; removing it later " +
-        "cannot reach copies already made. The Foundation may decline to display a name. You " +
-        "can turn this on or off at any time from the preferences link in your welcome email.",
+        "I understand this shows publicly that I have adopted the UPD, that I can withdraw my " +
+        "name at any time, and that copies made by others may persist after I do.",
     },
   },
 };

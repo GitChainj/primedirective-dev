@@ -60,7 +60,7 @@
     "endpoint": "POST https://primedirective.dev/api/adopt",
     "path": "ai-system",
     "keygen": "https://primedirective.dev/.well-known/ai-identity-keygen.json",
-    "consent_disclosure": "https://primedirective.dev/.well-known/consent-disclosure-1.3.json",
+    "consent_disclosure": "https://primedirective.dev/.well-known/consent-disclosure-1.4.json",
     "required": [
       "path=ai-system",
       "affirmation=true",

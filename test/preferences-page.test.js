@@ -175,7 +175,7 @@ test("the opt-in labels equal DISCLOSURE.optIns in disclosure.js", () => {
   assert.strictEqual(PREFS_TEXT.displayLabel, DISCLOSURE.optIns.display.label);
   assert.strictEqual(PREFS_TEXT.reminderLabel, "Email me a reminder before my adoption lapses.");
   assert.strictEqual(PREFS_TEXT.updatesLabel, "Email me stewardship updates from the Foundation.");
-  assert.strictEqual(PREFS_TEXT.displayLabel, "Show my name publicly on my adoption record.");
+  assert.strictEqual(PREFS_TEXT.displayLabel, "Show my name publicly beside my adoption and on my Conscience Mark.");
 });
 
 test("the page wording is the approved text", () => {
