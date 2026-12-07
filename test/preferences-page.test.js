@@ -3,6 +3,8 @@
 
 import test from "node:test";
 import assert from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
 
 import {
   PREFS_TEXT, PREFS_ERRORS, readLinkFromHash, stripLinkFromUrl, keylessMessage,
@@ -12,6 +14,7 @@ import {
 } from "../src/lib/preferencesPage.js";
 import { DISCLOSURE } from "../src/consent/disclosure.js";
 
+const REPO = path.resolve(import.meta.dirname, "..");
 const REF = "UPD-2026-0042";
 const KEY = "k".repeat(43);
 const LIVE = { live: true, reason: null };
@@ -176,18 +179,29 @@ test("the opt-in labels equal DISCLOSURE.optIns in disclosure.js", () => {
   assert.strictEqual(PREFS_TEXT.reminderLabel, "Email me a reminder before my adoption lapses.");
   assert.strictEqual(PREFS_TEXT.updatesLabel, "Email me stewardship updates from the Foundation.");
   assert.strictEqual(PREFS_TEXT.displayLabel, "Show my name publicly beside my adoption and on my Conscience Mark.");
+  assert.strictEqual(PREFS_TEXT.displayConsent, DISCLOSURE.optIns.display.consent);
+});
+
+test("the display switch carries the label and the 'I understand' sentence inside the same label — not a link or tooltip", () => {
+  const src = fs.readFileSync(path.join(REPO, "src", "Preferences.jsx"), "utf8");
+  const sw = src.slice(src.indexOf('checked={draft.display}'), src.indexOf("</label>", src.indexOf('checked={draft.display}')));
+  assert.match(sw, /\{PREFS_TEXT\.displayLabel\}\s*<span className="pf-switch-consent">\{PREFS_TEXT\.displayConsent\}<\/span>/);
+  assert.ok(!/title=|<a |onMouseEnter|<details/.test(sw), "not a link, tooltip or collapsed panel");
+  assert.match(src, /\.pf-switch-consent \{ display:block;[^}]*font-size:\.85rem;/, "beneath the label, in smaller text");
 });
 
 test("the page wording is the approved text", () => {
   assert.strictEqual(PREFS_TEXT.title, "Your adoption preferences");
   assert.strictEqual(PREFS_TEXT.referenceLine(REF), `Adoption ${REF}`);
-  assert.strictEqual(PREFS_TEXT.intro, "Choose what you receive from us and whether your name appears on the public ledger. Changes take effect when you save.");
+  assert.strictEqual(PREFS_TEXT.intro, "Choose what you receive from us and whether your name is shown publicly beside your adoption and on your Conscience Mark. Changes take effect when you save.");
   assert.strictEqual(PREFS_TEXT.addressOnFile, "An email address is on file. For your privacy, it isn't shown here.");
   assert.strictEqual(PREFS_TEXT.noAddressOnFile, "No email address is on file.");
   assert.strictEqual(PREFS_TEXT.addressFieldHint, "We use this only for the options you turn on above.");
   assert.strictEqual(PREFS_TEXT.changeAddressLink, "Use a different address");
   assert.strictEqual(PREFS_TEXT.erasureNote, "When reminders and updates are both off, your email address is erased.");
-  assert.strictEqual(PREFS_TEXT.displayNote, "Others may copy your name while it is displayed. Removing it later cannot reach copies already made. The Foundation may decline to display a name.");
+  assert.strictEqual(PREFS_TEXT.displayNote, "The Foundation may decline to display a name.");
+  assert.strictEqual(PREFS_TEXT.displayHeading, "Showing your name");
+  assert.ok(!("ledgerHeading" in PREFS_TEXT), "the switch is no longer headed 'Public ledger'");
   assert.strictEqual(PREFS_TEXT.saved, "Your preferences are saved.");
   assert.strictEqual(PREFS_TEXT.footer, "This page opens from the link in your welcome email. Keep that email, and please don't forward it.");
   assert.strictEqual(PREFS_ERRORS.missingLink, "This page needs the link from your welcome email. Please open that link again.");

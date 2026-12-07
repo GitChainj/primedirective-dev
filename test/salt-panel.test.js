@@ -55,7 +55,7 @@ test("[salt panel, name not displayed] the email block's wording, unchanged", ()
 test("[salt panel, name displayed] the false sentence is replaced by the display wording", () => {
   const text = saltPanelParagraph({ nameDisplayed: true, recipe: "UPD-ADOPTER-v1" });
   assert.ok(!text.includes("without it, nothing public links"), "the claim false for a displayed name is gone");
-  assert.ok(text.includes("Your name is shown on the ledger because you chose to display it. If you later hide it, nothing public links the record to your name without this salt."));
+  assert.ok(text.includes("Your name is shown publicly beside your adoption because you chose to display it. If you later hide it, nothing public links the record to your name without this salt."));
   assert.ok(text.startsWith("Keep this salt. It is your copy. With it you can prove this record is yours (recipe UPD-ADOPTER-v1)."));
   assert.ok(text.endsWith("We hold an encrypted copy so we can honour an erasure request — deleting it is how your name is erased."));
 });

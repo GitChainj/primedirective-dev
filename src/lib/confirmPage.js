@@ -35,7 +35,7 @@ export function nameSaltCheckUrl(reference) {
 export function saltPanelParagraph({ nameDisplayed, recipe }) {
   const r = recipe || "UPD-ADOPTER-v1";
   const linkSentence = nameDisplayed
-    ? `Your name is shown on the ledger because you chose to display it. If you later hide it, nothing public links the record to your name without this salt.`
+    ? `Your name is shown publicly beside your adoption because you chose to display it. If you later hide it, nothing public links the record to your name without this salt.`
     : null;
   return [
     `Keep this salt. It is your copy.`,

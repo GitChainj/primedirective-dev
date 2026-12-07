@@ -25,7 +25,7 @@ export const PREFS_TEXT = Object.freeze({
   referenceLine: (reference) => `Adoption ${reference}`,
   termInForce: (date) => `In force until ${date}.`,
   termLapsed: "This adoption's 12-month term has ended. You can still turn options off.",
-  intro: "Choose what you receive from us and whether your name appears on the public ledger. Changes take effect when you save.",
+  intro: "Choose what you receive from us and whether your name is shown publicly beside your adoption and on your Conscience Mark. Changes take effect when you save.",
   emailHeading: "Email",
   reminderLabel: DISCLOSURE.optIns.reminder.label,
   updatesLabel: DISCLOSURE.optIns.updates.label,
@@ -36,9 +36,13 @@ export const PREFS_TEXT = Object.freeze({
   addressInvalid: "That email address doesn't look right. Please check it.",
   changeAddressLink: "Use a different address",
   erasureNote: "When reminders and updates are both off, your email address is erased.",
-  ledgerHeading: "Public ledger",
+  // Heads the name-display switch. Not "Public ledger": a shown name appears
+  // beside the adoption and on the Mark, never in the ledger record.
+  displayHeading: "Showing your name",
   displayLabel: DISCLOSURE.optIns.display.label,
-  displayNote: "Others may copy your name while it is displayed. Removing it later cannot reach copies already made. The Foundation may decline to display a name.",
+  // The sentence beneath the label, read from the disclosure like the label.
+  displayConsent: DISCLOSURE.optIns.display.consent,
+  displayNote: "The Foundation may decline to display a name.",
   saveButton: "Save changes",
   saving: "Saving…",
   loading: "Loading your preferences…",

@@ -93,7 +93,7 @@ export function confirmationEmailHtml({ confirmUrl, greetingName }) {
     <p style="margin:0 0 22px;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(confirmUrl)}</p>
     <p style="margin:0 0 8px">When you confirm:</p>
     <ul style="margin:0 0 20px;padding-left:20px;line-height:1.65">
-      <li>Your adoption is recorded on the public ledger under a reference number. Your name appears there only if you chose to show it.</li>
+      <li>Your adoption is recorded on the public ledger under a reference number. Your name is shown publicly beside your adoption, and on your Conscience Mark, only if you chose to show it.</li>
       <li>The page that opens shows your Conscience Mark and your salt. The salt is shown once, so keep a copy. It lets you prove the record is yours.</li>
       <li>A welcome email follows with your Conscience Mark and a link to manage your preferences.</li>
     </ul>
@@ -190,15 +190,15 @@ export function welcomeEmailHtml({ greetingName, reference, issueUrl, prefsKey }
   // fetch, and the proxy never puts it in a query string. Rendered only when a
   // prefs_key is present (the salted-commitment paths that have a mutable record).
   // PHASE-D-GATED: when 3d-d (the Recommit button) ships, extend the intro line to
-  // "...change whether your name appears on the public ledger, or recommit when the
-  // time comes:" — this is the one place to update.
+  // "...change whether your name is shown publicly beside your adoption and on your
+  // Conscience Mark, or recommit when the time comes:" — this is the one place to update.
   const prefsUrl = (reference && prefsKey)
     ? `${SITE_URL}/preferences#ref=${encodeURIComponent(reference)}&key=${encodeURIComponent(prefsKey)}`
     : null;
   const prefsBlock = prefsUrl ? `
     <div style="margin:0 0 20px;padding:16px 18px;background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px">
       <p style="margin:0 0 10px;font-weight:700;color:${DEEP}">Manage your adoption</p>
-      <p style="margin:0 0 12px;font-size:14px;line-height:1.65">Turn reminders and updates on or off, or change whether your name appears on the public ledger:</p>
+      <p style="margin:0 0 12px;font-size:14px;line-height:1.65">Turn reminders and updates on or off, or change whether your name is shown publicly beside your adoption and on your Conscience Mark:</p>
       <p style="margin:0 0 12px">${button(prefsUrl, "Your preferences page →")}</p>
       <p style="margin:0 0 12px;font-size:12px;word-break:break-all;color:#2e6b9e">${esc(prefsUrl)}</p>
       <p style="margin:0;font-size:14px;line-height:1.65"><strong>Keep this email. It is your key to managing your adoption.</strong> Anyone who has this link can change these settings, so please don't forward it.</p>

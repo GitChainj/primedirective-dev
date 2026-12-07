@@ -453,10 +453,12 @@ export default function PrivacyPolicy({ wiki = false }) {
         <p>You choose how you appear on the public record:</p>
         <ul className="tou-list">
           <li>
-            <strong>Public name</strong> — your real name appears on the ledger.
+            <strong>Public name</strong> — your real name appears publicly beside your adoption, if
+            you choose to show it.
           </li>
           <li>
-            <strong>Pseudonymous</strong> — a name of your choosing appears on the ledger. If
+            <strong>Pseudonymous</strong> — a name of your choosing appears publicly beside your
+            adoption, if you choose to show it. If
             we hold any link between that pseudonym and your real identity, we keep it in
             private records and never publish it.
           </li>

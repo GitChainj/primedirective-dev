@@ -365,7 +365,7 @@ export default function Organizations() {
             </div>
             <div className="org-step">
               <div className="org-step-num">3</div>
-              <div className="org-step-title">Receive your Conscience Mark (Operator) and public ledger entry.</div>
+              <div className="org-step-title">Receive your Conscience Mark and your public ledger entry.</div>
             </div>
           </div>
         </div>

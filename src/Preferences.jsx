@@ -187,8 +187,8 @@ export default function Preferences() {
               <p className="pf-note">{PREFS_TEXT.erasureNote}</p>
             </section>
 
-            <section className="pf-section" aria-labelledby="pf-ledger">
-              <h2 id="pf-ledger">{PREFS_TEXT.ledgerHeading}</h2>
+            <section className="pf-section" aria-labelledby="pf-display">
+              <h2 id="pf-display">{PREFS_TEXT.displayHeading}</h2>
               <label className="pf-switch">
                 <input
                   type="checkbox"
@@ -196,7 +196,12 @@ export default function Preferences() {
                   disabled={disabledFor("display")}
                   onChange={(e) => set("display", e.target.checked)}
                 />
-                <span>{PREFS_TEXT.displayLabel}</span>
+                {/* The label and the sentence beneath it, inside the same label,
+                    exactly as on /adopt (DISCLOSURE.optIns.display). */}
+                <span>
+                  {PREFS_TEXT.displayLabel}
+                  <span className="pf-switch-consent">{PREFS_TEXT.displayConsent}</span>
+                </span>
               </label>
               <p className="pf-note">{PREFS_TEXT.displayNote}</p>
             </section>
@@ -251,6 +256,7 @@ const css = `
 .pf-switch { display:flex; gap:.75rem; align-items:flex-start; line-height:1.55; margin-bottom:.9rem; cursor:pointer; }
 .pf-switch input { margin-top:.3rem; width:1.05rem; height:1.05rem; accent-color:var(--mid); flex:none; }
 .pf-switch input:disabled + span { color:var(--text-light); }
+.pf-switch-consent { display:block; margin-top:.3rem; font-size:.85rem; line-height:1.55; color:var(--text-light); }
 .pf-note { font-size:.9rem; line-height:1.6; color:var(--text-light); margin:.4rem 0 .6rem; }
 .pf-hint { font-size:.85rem; color:var(--text-light); margin:.35rem 0 0; }
 .pf-invalid { font-size:.85rem; color:#b3261e; margin:.35rem 0 0; }

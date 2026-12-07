@@ -1555,7 +1555,7 @@ function MarkConfirmation({ selectedPath, personData, orgData, aiData, issueUrl,
         family member, a friend — share it with them. Encourage them to
         adopt in their own name at{" "}
         <a href="/adopt" className="adopt-mark-inline-link">primedirective.dev/adopt</a>.
-        Every name on the public ledger adds weight. A conscience that holds
+        Every adoption on the public ledger adds weight. A conscience that holds
         is stronger when the world can see who carries it.
       </p>
     </div>
