@@ -55,6 +55,10 @@ export function confirmResponseBody({
     orgType: path === "organisation" ? data.orgType : null,
     // Registered orgs are eligible for the Mark once a steward verifies them.
     markEligible: path === "organisation" && isRegisteredOrgType(data.orgType),
+    // Governing Regulations §5.3: whether this organisation declared the
+    // Platform Rule. The page's label (markLabelFor) needs it, with org-verified.
+    // Only the types that can become OPERATOR are asked; anyone else is false.
+    platform_rule_declared: path === "organisation" && isRegisteredOrgType(data.orgType) && data.platformRuleDeclared === true,
     // The Foundation-signed attestation of this adoption, exactly as issued, or
     // null when none was issued (attestation switched off, or signing failed —
     // the adoption stands either way). attestation_url is where it is served

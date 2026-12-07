@@ -65,6 +65,7 @@ import { dirname, join } from "node:path";
 import { COMMITMENT_RECIPE, recomputeRowHash } from "../src/lib/adoptionHash.js";
 import { REFERENCE_PATTERN, compareReferences } from "../src/lib/referenceOrder.js";
 import { markLabelFor, markLabelFromRow } from "../src/lib/markLabel.js";
+import { parsePlatformRuleDeclaration } from "../src/lib/platformRule.js";
 
 const REPO = "GitChainj/primedirective-dev";
 const ADOPTION_LABELS = new Set(["adoption-person", "adoption-organisation", "adoption-ai-system"]);
@@ -296,6 +297,15 @@ export function parseIssue(issue) {
   if (!row.reference || !row.path || !row.date || !row.hash || !row.conscience_version) return null;
   if (isCommitment ? (!row.adopter_commitment || !row.hash_recipe) : !row.name) return null;
   if (!REFERENCE_RE.test(row.reference)) return null;
+  // An organisation's Platform Rule declaration (Governing Regulations §5.3):
+  // read for the Mark's label, not published as a field of its own. An issue
+  // without the line (every organisation adopted before it was recorded) reads
+  // as not declared.
+  if (row.path === "organisation") {
+    const pr = parsePlatformRuleDeclaration(body);
+    row.platform_rule_declared = pr.declared;
+    row.platform_rule_revision = pr.revision;
+  }
   return row;
 }
 

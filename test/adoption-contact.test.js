@@ -63,6 +63,7 @@ const ORG_REGISTERED = {
   organisationName: "Qzk Organisation Ltd", orgType: "registered-company", country: "United Kingdom",
   businessNumber: " QZK-1234 ", representativeName: " Qzk Representative ", representativeRole: "Director",
   email: " qzk.rep@example.org ", size: "2-10",
+  platformRuleDeclared: true, // §5.3: required of a registered organisation
 };
 const ORG_UNREGISTERED = {
   organisationName: "Qzk Circle", orgType: "unregistered", businessNumber: "IGNORED-1",
@@ -314,6 +315,7 @@ test("[confirm handler, registered organisation] the Steward notice gets the ref
       registryLabel: "United Kingdom",
       registryUrl: "https://find-and-update.company-information.service.gov.uk",
       businessNumber: "QZK-1234",
+      platformRuleDeclared: true,
     },
   }]);
   for (const s of ["Qzk Organisation Ltd", "Qzk Representative", "qzk.rep@example.org"]) {
@@ -381,6 +383,11 @@ test("[validation] the four messages, at their boundaries", () => {
   assert.strictEqual(reg({}), null);
   assert.strictEqual(reg({ businessNumber: "9".repeat(100) }), null);
   assert.strictEqual(reg({ businessNumber: "9".repeat(101) }), "Business number must be 100 characters or fewer");
+  // §5.3: a registered organisation must declare the Platform Rule; an unregistered one is never asked.
+  for (const v of [false, undefined, "true", 1]) {
+    assert.strictEqual(reg({ platformRuleDeclared: v }), "The Platform Rule declaration is required", String(v));
+  }
+  assert.strictEqual(org({ platformRuleDeclared: undefined }), null, "an unregistered group is never asked");
   assert.strictEqual(org({ businessNumber: "9".repeat(101) }), null, "registered organisations only: an unregistered one never stores a number");
   assert.strictEqual(reg({ country: "C".repeat(200) }), null);
   assert.strictEqual(reg({ country: "C".repeat(201) }), "Country must be 200 characters or fewer");

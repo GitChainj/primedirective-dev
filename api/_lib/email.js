@@ -133,19 +133,24 @@ export function stewardVerificationHtml({ reference, issueUrl, registry = null }
         : ""}</p>`
     : "";
   const numberLine = registry
-    ? `<p style="margin:0 0 18px"><strong>Business / registration number:</strong> ${registry.businessNumber ? esc(registry.businessNumber) : "not provided"}</p>`
+    ? `<p style="margin:0 0 8px"><strong>Business / registration number:</strong> ${registry.businessNumber ? esc(registry.businessNumber) : "not provided"}</p>`
+    : "";
+  const ruleLine = registry
+    ? `<p style="margin:0 0 18px"><strong>Platform Rule declared:</strong> ${registry.platformRuleDeclared === true ? "yes" : "no"}</p>`
     : "";
   const contactLine = registry && registry.registryUrl
     ? ""
     : `<p style="margin:0 0 8px;font-size:14px">Run <code>upd-signing-service adoption-contact ${esc(reference)}</code> for the registry check.</p>`;
+  const operatorRule = `The Mark shows OPERATOR once the organisation is verified and has declared the Platform Rule.`;
   const verifyLine = registry && registry.registryUrl
-    ? `Check the number against the registry, then add the <code>org-verified</code> label to unlock the OPERATOR label.`
-    : `Once verified, add the <code>org-verified</code> label to unlock the OPERATOR label.`;
+    ? `Check the number against the registry, then add the <code>org-verified</code> label. ${operatorRule}`
+    : `Once verified, add the <code>org-verified</code> label. ${operatorRule}`;
   return shell(`
     <p style="margin:0 0 14px"><strong>An organisation adoption awaits verification.</strong></p>
     <p style="margin:0 0 18px">Reference: <strong>${esc(reference)}</strong></p>
     ${registryLine}
     ${numberLine}
+    ${ruleLine}
     ${issueUrl ? `<p style="margin:0 0 18px">${button(issueUrl, "Open the ledger issue →")}</p>` : ""}
     ${contactLine}
     <p style="margin:0;font-size:13px;color:#6b7280">${verifyLine}</p>

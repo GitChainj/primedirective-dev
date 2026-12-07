@@ -57,6 +57,7 @@ import {
 } from "./saltStoreClient.js";
 import { allocateReference } from "./referenceClient.js";
 import { registryLink } from "./registries.js";
+import { platformRuleIssueLine } from "../../src/lib/platformRule.js";
 
 export const REPO_OWNER = "GitChainj";
 export const REPO_NAME = "primedirective-dev";
@@ -264,6 +265,14 @@ function buildOrgBody(d) {
       `_By adopting as an organisation, the Covenant applies to every AI system deployed — without exception._`,
     ] : []),
     ``,
+    // Governing Regulations §5.3, as a boolean plus the Regulations revision,
+    // for the types that can become OPERATOR; the ledger curator reads it back
+    // (parsePlatformRuleDeclaration). An unregistered group records nothing.
+    ...(isRegisteredOrgType(d.orgType) ? [
+      `### Platform Rule`,
+      platformRuleIssueLine(d.platformRuleDeclared === true),
+      ``,
+    ] : []),
     `### Optional Affirmation`,
     line(d.optionalAffirmation),
   ];
@@ -338,6 +347,9 @@ export function validate(path, d) {
     if (d.country === "United States" && blank(d.usState)) return "State is required for United States";
     if (isRegisteredOrgType(d.orgType) && tooLong(d.businessNumber, 100)) return "Business number must be 100 characters or fewer";
     if (d.deploysAI && blank(d.aiCount)) return "AI deployment count is required";
+    // Governing Regulations §5.3: the Platform Rule declaration is required of
+    // the types that can become OPERATOR; an unregistered group is never asked.
+    if (isRegisteredOrgType(d.orgType) && d.platformRuleDeclared !== true) return "The Platform Rule declaration is required";
     return null;
   }
   if (path === "ai-system") {
@@ -425,6 +437,8 @@ export function stewardRegistryDetails(path, d) {
     registryLabel: registry.label || null,
     registryUrl: registry.url && /^https:\/\/\S+$/.test(registry.url) ? registry.url : null,
     businessNumber: t(d.businessNumber),
+    // §5.3: so verification shows whether the result will be OPERATOR.
+    platformRuleDeclared: d.platformRuleDeclared === true,
   };
 }
 

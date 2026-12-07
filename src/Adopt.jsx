@@ -8,6 +8,7 @@ import MarkScope from "./MarkScope.jsx";
 import { previewMarkName, aiMarkName } from "./lib/confirmPage.js";
 import { PUBLIC_HINTS } from "./lib/publicFieldHints.js";
 import { PRIVATE_HINTS } from "./lib/privateFieldHints.js";
+import { PLATFORM_RULE_LEAD, PLATFORM_RULE_TEXT } from "./lib/platformRule.js";
 import REGISTRIES from "./data/registries.json";
 import { LICENCE_LINE } from "./FoundationFooter.jsx";
 
@@ -178,6 +179,7 @@ const INITIAL_ORG = {
   website: "",
   size: "",
   deploysAI: false,
+  platformRuleDeclared: false, // §5.3: asked of, and required of, registered types only
   aiCount: "",
   aiSystems: "",
   optionalAffirmation: "",
@@ -789,6 +791,18 @@ html { scroll-behavior: smooth; }
   color: var(--text-light);
   margin-top: 0.2rem;
   font-style: italic;
+}
+/* The Platform Rule declaration: the lead-in, then §5.3 quoted. */
+.adopt-platform-rule-quote {
+  display: block;
+  margin-top: 0.4rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--gold);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text);
 }
 /* The three opt-in boxes, then a divider, then the disabled Witness preview. */
 .adopt-optins { margin: 1.5rem 0 1.25rem; }
@@ -2025,7 +2039,9 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
     data.size &&
     (!registered || (data.country && (data.country !== OTHER || data.countryOther.trim()))) &&
     (data.country !== "United States" || (data.usState && (data.usState !== OTHER || data.stateOther.trim()))) &&
-    (!data.deploysAI || data.aiCount.trim());
+    (!data.deploysAI || data.aiCount.trim()) &&
+    // §5.3 concerns OPERATOR: only the types that can become OPERATOR are asked.
+    (!registered || data.platformRuleDeclared === true);
 
   return (
     <form
@@ -2255,6 +2271,25 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
             />
           </div>
         </div>
+      )}
+
+      {/* Governing Regulations §5.3: the Platform Rule declaration — shown and
+          required only for the types that can become OPERATOR (company,
+          nonprofit, public body). An unregistered group always bears ADOPTER
+          and is never asked. */}
+      {registered && (
+        <label className="adopt-form-toggle adopt-platform-rule">
+          <input
+            type="checkbox"
+            checked={data.platformRuleDeclared === true}
+            onChange={(e) => update("platformRuleDeclared", e.target.checked)}
+            required
+          />
+          <span className="adopt-form-toggle-text">
+            <strong>{PLATFORM_RULE_LEAD}</strong>
+            <span className="adopt-platform-rule-quote">"{PLATFORM_RULE_TEXT}"</span>
+          </span>
+        </label>
       )}
 
       <div className="adopt-form-field">

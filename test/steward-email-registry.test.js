@@ -21,16 +21,21 @@ const REF = "UPD-2026-0042";
 const ISSUE = "https://github.com/example/repo/issues/42";
 const UK = "https://find-and-update.company-information.service.gov.uk";
 
-const company = { orgType: "registered-company", country: "United Kingdom", businessNumber: " 01234567 " };
+const company = { orgType: "registered-company", country: "United Kingdom", businessNumber: " 01234567 ", platformRuleDeclared: true };
+const OPERATOR_RULE = "The Mark shows OPERATOR once the organisation is verified and has declared the Platform Rule.";
 
-test("an incorporated organisation: the email carries the registry link and the business number", () => {
+test("an incorporated organisation: the email carries the registry link, the business number and the declaration", () => {
   const registry = stewardRegistryDetails("organisation", company);
-  assert.deepStrictEqual(registry, { registryLabel: "United Kingdom", registryUrl: UK, businessNumber: "01234567" });
+  assert.deepStrictEqual(registry, { registryLabel: "United Kingdom", registryUrl: UK, businessNumber: "01234567", platformRuleDeclared: true });
   const html = stewardVerificationHtml({ reference: REF, issueUrl: ISSUE, registry });
   assert.ok(html.includes(`<strong>Registry:</strong> United Kingdom &mdash; <a href="${UK}" style="color:#2e6b9e">search the registry &rarr;</a>`));
   assert.ok(html.includes("<strong>Business / registration number:</strong> 01234567"));
-  assert.ok(html.includes("Check the number against the registry, then add the <code>org-verified</code> label to unlock the OPERATOR label."));
+  assert.ok(html.includes("<strong>Platform Rule declared:</strong> yes"));
+  assert.ok(html.includes(`Check the number against the registry, then add the <code>org-verified</code> label. ${OPERATOR_RULE}`));
   assert.ok(!html.includes("organisation Mark"), "one Mark, two labels");
+  // An organisation that has not declared is shown as such, so the Steward knows it stays ADOPTER.
+  const undeclared = stewardVerificationHtml({ reference: REF, issueUrl: ISSUE, registry: stewardRegistryDetails("organisation", { ...company, platformRuleDeclared: false }) });
+  assert.ok(undeclared.includes("<strong>Platform Rule declared:</strong> no"));
   assert.ok(!html.includes("adoption-contact"), "one click: the CLI line is not needed");
   for (const t of ["registered-nonprofit", "government"]) {
     assert.ok(stewardRegistryDetails("organisation", { ...company, orgType: t }).registryUrl, t);
@@ -47,12 +52,12 @@ test("a sole trader, any Founding Venture sub-type, or an unregistered group: no
   const html = stewardVerificationHtml({ reference: REF, issueUrl: ISSUE, registry: null });
   assert.ok(!html.includes(UK) && !html.includes("01234567") && !html.includes("Registry:"));
   assert.ok(html.includes(`upd-signing-service adoption-contact ${REF}`));
-  assert.ok(html.includes("Once verified, add the <code>org-verified</code> label to unlock the OPERATOR label."));
+  assert.ok(html.includes(`Once verified, add the <code>org-verified</code> label. ${OPERATOR_RULE}`));
 });
 
 test("a country not in registries.json: the registry named as plain text, no link, the CLI line kept", () => {
   const registry = stewardRegistryDetails("organisation", { ...company, country: "Atlantis" });
-  assert.deepStrictEqual(registry, { registryLabel: "Atlantis", registryUrl: null, businessNumber: "01234567" });
+  assert.deepStrictEqual(registry, { registryLabel: "Atlantis", registryUrl: null, businessNumber: "01234567", platformRuleDeclared: true });
   const html = stewardVerificationHtml({ reference: REF, issueUrl: ISSUE, registry });
   assert.ok(html.includes("<strong>Registry:</strong> Atlantis</p>"));
   assert.ok(html.includes(`upd-signing-service adoption-contact ${REF}`));
