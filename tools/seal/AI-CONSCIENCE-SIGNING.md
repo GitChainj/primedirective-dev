@@ -1,5 +1,16 @@
 # Signing `ai-conscience.json`
 
+> **RETIRED at the key ceremony, 14 December 2026.** This procedure signed the
+> v1 attestation for UPD-2026-0001 directly with the Foundation's first root
+> key, `e06538b29c5044e3`, now retired. That document is a historical record and
+> stays exactly as signed; check it with
+> `node tools/attest/verify.js <file> --root-only --root tools/seal/public_ed25519.pem`.
+> Attestations are now v2, issued by the signing service under an intermediate
+> key certified by the new root, `6261511baecf52bd`
+> (`public/.well-known/ai-conscience-root.pem`), and checked in four steps with
+> `tools/attest/verify.js`. `sign-ai-conscience.js` refuses to run. What follows
+> describes the procedure as it was.
+
 The Foundation's own attestation lives at
 `public/.well-known/ai-conscience.json` and is served at
 <https://primedirective.dev/.well-known/ai-conscience.json>.

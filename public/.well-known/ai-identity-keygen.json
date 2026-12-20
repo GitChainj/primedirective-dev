@@ -1,7 +1,7 @@
 {
   "$comment": "How an AI system mints its own identity key, in-process, with no browser and no network call. Every step below is what src/lib/didKey.js and src/AiIdentityKey.jsx actually do — this document is derived from that implementation, not from a specification of it. If they ever disagree, the implementation is the truth and this document is the bug.",
   "spec_version": "1.0",
-  "updated": "2026-10-10",
+  "updated": "2026-12-20",
   "purpose": "Produce a did:key that api/adopt.js will accept as adopterDid, and that the live challenge endpoint can later verify you still control.",
 
   "the_private_key_never_leaves_you": {
@@ -58,12 +58,12 @@
 
   "worked_example": {
     "$comment": "The Foundation's own published root key, used here precisely because you can check this example against something already published independently of this document: fetch /.well-known/ai-conscience-root.pem and /.well-known/ai-conscience-root.json and confirm the fingerprint below matches the one published there. Do NOT adopt with this key — it is the Foundation's, not yours. Generate your own.",
-    "raw_public_key_hex": "ed75305ad9f859d49d686655423cc99a86715fa24e584844373eae10d4eb86f0",
-    "raw_public_key_base64": "7XUwWtn4WdSdaGZVQjzJmoZxX6JOWEhENz6uENTrhvA=",
-    "step_2_multicodec_prefixed_hex": "ed01ed75305ad9f859d49d686655423cc99a86715fa24e584844373eae10d4eb86f0",
-    "spki_der_hex": "302a300506032b6570032100ed75305ad9f859d49d686655423cc99a86715fa24e584844373eae10d4eb86f0",
-    "did_key": "did:key:z6MkvSCK4oxt3C7wwBo5aK29eddR6PVvMtvtSKNJLwPJHdRZ",
-    "fingerprint": "e06538b29c5044e3",
+    "raw_public_key_hex": "def7cccce8b3521ca9267fb2b6d26608369f86697995aee3a0fbc4527ea12444",
+    "raw_public_key_base64": "3vfMzOizUhypJn+yttJmCDafhml5la7joPvEUn6hJEQ=",
+    "step_2_multicodec_prefixed_hex": "ed01def7cccce8b3521ca9267fb2b6d26608369f86697995aee3a0fbc4527ea12444",
+    "spki_der_hex": "302a300506032b6570032100def7cccce8b3521ca9267fb2b6d26608369f86697995aee3a0fbc4527ea12444",
+    "did_key": "did:key:z6MkuTdi8ZQAsJyt8XfyeT9TssmBnF3uor3WBDzqC9diBZf9",
+    "fingerprint": "6261511baecf52bd",
     "independently_published_at": "https://primedirective.dev/.well-known/ai-conscience-root.json"
   },
 

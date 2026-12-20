@@ -1,0 +1,11 @@
+{
+  "schema": "https://primedirective.dev/schemas/ai-conscience/intermediate-cert/v1",
+  "key_id": "upd-intermediate-1",
+  "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAdlwhFsYf0x3kX2zPKPM9VbL2kDweUVco9XHDo/LJENA=\n-----END PUBLIC KEY-----\n",
+  "fingerprint": "36a1b261e1bdcbf9",
+  "signature_algorithm": "Ed25519",
+  "issuer_fingerprint": "6261511baecf52bd",
+  "not_before": "2026-12-14T00:00:00Z",
+  "not_after": "2028-12-14T00:00:00Z",
+  "signature": "ErRAgIE3LDSzxeM6dm/JKy2UWFU5dB/VjpcEPtnCwcc5uM15c5b9Nwq0YVe2VKfi8ctYE/ECNQjKmhd1pI4yAw=="
+}

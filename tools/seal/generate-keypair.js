@@ -1,5 +1,12 @@
 'use strict';
 
+// RETIRED (key ceremony, 14 December 2026). This made the Foundation's FIRST
+// root key, e06538b29c5044e3, now retired; the new root (6261511baecf52bd) was
+// made at the key ceremony. Run, it would overwrite public_ed25519.pem, the
+// record that keeps the retired root's signatures checkable, so it refuses.
+console.error('RETIRED: generate-keypair.js made the retired root key and no longer runs. Root keys are made only at a key ceremony.');
+process.exit(1);
+
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');

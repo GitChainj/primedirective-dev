@@ -211,10 +211,12 @@ test("[chain] root list not published: INCOMPLETE, and not verified", async () =
 test("v1 is unaffected: it reaches verified, with no certificate and no lists", async () => {
   // v1 is signed directly by the root — no intermediate, no revocation list, no
   // transparency log — so its verdict is a plain signature check and the cap
-  // above does not touch it. Uses the live published Foundation attestation and
-  // the live published root key.
+  // above does not touch it. Uses the v1 attestation for UPD-2026-0001 and the
+  // root it was signed with: the Foundation's FIRST root (e06538b29c5044e3),
+  // retired at the key ceremony on 14 December 2026 and kept as
+  // tools/seal/public_ed25519.pem.
   const doc = JSON.parse(fs.readFileSync(path.join(REPO, "public", ".well-known", "ai-conscience.json"), "utf8"));
-  const rootPem = fs.readFileSync(path.join(REPO, "public", ".well-known", "ai-conscience-root.pem"), "utf8");
+  const rootPem = fs.readFileSync(path.join(REPO, "tools", "seal", "public_ed25519.pem"), "utf8");
   assert.strictEqual(versionOf(doc), "v1", "the published artefact is the v1 attestation");
 
   const result = await verifyAttestation(doc, rootPem);

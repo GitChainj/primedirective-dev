@@ -9,8 +9,10 @@
 //      signature must verify (an unsigned or bad-signature list FAILS)
 //   4. transparency log entry present AND the hash chain from genesis to the
 //      matching entry is intact
-// --root-only verifies a v1 attestation directly against the root key (so the
-// Foundation's own attestation passes today). Node built-in crypto only.
+// --root-only verifies a v1 attestation directly against a root key. v1
+// documents were signed by the RETIRED root (e06538b29c5044e3, published
+// 2026-09-14); check one with --root tools/seal/public_ed25519.pem. Node
+// built-in crypto only.
 //
 // --domain <host> discovers the attestation at https://<host>/.well-known/
 // ai-conscience.json, fetches the artifacts it names, verifies it against the
@@ -22,11 +24,12 @@ const path = require('path');
 const crypto = require('crypto');
 const { canonicalize, canonicalizeOmitting } = require('./canonicalize.js');
 
-const ROOT_DEFAULT = path.resolve(__dirname, '../seal/public_ed25519.pem');
+// The published Foundation root (key ceremony, 14 December 2026).
+const ROOT_DEFAULT = path.resolve(__dirname, '../../public/.well-known/ai-conscience-root.pem');
 const ZERO_HASH = '0'.repeat(64);
 
 // The published Foundation root key fingerprint — /.well-known/ai-conscience-root.json.
-const ROOT_FINGERPRINT = 'e06538b29c5044e3';
+const ROOT_FINGERPRINT = '6261511baecf52bd';
 const ROOT_PEM_ABSOLUTE = 'https://primedirective.dev/.well-known/ai-conscience-root.pem';
 const WELL_KNOWN = '/.well-known/ai-conscience.json';
 
@@ -384,9 +387,12 @@ async function discoverByDomain(domain, opts = {}) {
   let rootPem;
   try { rootPem = await rootPemForDomain(opts, f); }
   catch (e) { return incomplete('Fetch Foundation root key', `could not fetch the Foundation root key — ${e.message}`); }
-  if (fingerprintOf(rootPem) !== ROOT_FINGERPRINT) {
+  // Mirrors src/lib/actp.js: opts.rootFingerprint is the bring-your-own-anchor
+  // seam and defaults to the Foundation pin, so a bare rootPem is still pinned.
+  const expectedFp = opts.rootFingerprint || ROOT_FINGERPRINT;
+  if (fingerprintOf(rootPem) !== expectedFp) {
     return incomplete('Root key matches pinned fingerprint',
-      `the fetched root key fingerprint ${fingerprintOf(rootPem)} does not match the pinned Foundation root ${ROOT_FINGERPRINT}; verification was not run against an untrusted root`);
+      `the fetched root key fingerprint ${fingerprintOf(rootPem)} does not match the pinned Foundation root ${expectedFp}; verification was not run against an untrusted root`);
   }
 
   const steps = version === 'v1' ? verifyDomainV1(doc, rootPem) : await verifyDomainV2(doc, rootPem, f);

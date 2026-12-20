@@ -13,7 +13,7 @@ import { verifyWithDidKey } from "./didKey.js";
 
 // The published Foundation root key fingerprint — the value in
 // /.well-known/ai-conscience-root.json. SPKI DER -> SHA-256 -> first 16 hex.
-export const ROOT_FINGERPRINT = "e06538b29c5044e3";
+export const ROOT_FINGERPRINT = "6261511baecf52bd";
 
 const ROOT_PEM_ABSOLUTE = "https://primedirective.dev/.well-known/ai-conscience-root.pem";
 const WELL_KNOWN = "/.well-known/ai-conscience.json";

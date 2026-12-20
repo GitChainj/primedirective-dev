@@ -74,10 +74,14 @@ test('broken-chain fixture fails at step 4 (log chain broken)', () => {
   assert.strictEqual(stepOk(r, 4), false);
 });
 
-test('root-only verifies the live Foundation attestation', () => {
-  const r = verifyAttestation(
-    path.resolve(__dirname, '../../public/.well-known/ai-conscience.json'),
-    { rootOnly: true }
-  );
-  assert.strictEqual(r.ok, true);
+// The v1 attestation for UPD-2026-0001 was signed by the Foundation's FIRST
+// root (e06538b29c5044e3), retired at the key ceremony on 14 December 2026 and
+// kept as tools/seal/public_ed25519.pem. The default root is now the new one,
+// which did not sign it.
+test('root-only verifies the v1 attestation for UPD-2026-0001 against the retired root, and not against the new one', () => {
+  const doc = path.resolve(__dirname, '../../public/.well-known/ai-conscience.json');
+  const retired = verifyAttestation(doc, { rootOnly: true, root: path.resolve(__dirname, '../seal/public_ed25519.pem') });
+  assert.strictEqual(retired.ok, true);
+  const current = verifyAttestation(doc, { rootOnly: true });
+  assert.strictEqual(current.ok, false, 'the new root did not sign it');
 });

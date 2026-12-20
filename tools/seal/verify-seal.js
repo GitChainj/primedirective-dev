@@ -1,5 +1,9 @@
 'use strict';
 
+// Checks a Seal against public_ed25519.pem: the Foundation's FIRST root key,
+// e06538b29c5044e3, retired at the key ceremony on 14 December 2026. Every Seal
+// was signed with that key, so this check stays valid for them.
+
 const fs   = require('fs');
 const path = require('path');
 const crypto = require('crypto');

@@ -1,5 +1,13 @@
 # UPD Seal Toolkit
 
+> **RETIRED at the key ceremony, 14 December 2026.** The key below,
+> `e06538b29c5044e3`, was the Foundation's first root key. It is retired, and
+> the Foundation's root is now `6261511baecf52bd`, published at
+> `public/.well-known/ai-conscience-root.pem`. `issue-seal.js` and
+> `generate-keypair.js` refuse to run, so nothing is signed with the retired key
+> again. `verify-seal.js` and `public_ed25519.pem` stay, so every Seal already
+> issued can still be checked. What follows describes the toolkit as it was.
+
 Offline cryptographic toolkit for issuing and verifying Universal Primary Directive Seals. Seals are signed JWTs (EdDSA/Ed25519) that attest a subject's adoption of the UPD's Five Universal Truths and Articles.
 
 ---
@@ -14,7 +22,7 @@ Offline cryptographic toolkit for issuing and verifying Universal Primary Direct
 
 **The private key never touches the repository.** `.gitignore` enforces this at the pattern level (`private_*.pem`). The encrypted volume must be mounted before issuing Seals. Verification works without the volume — only the public key (in this repo) is needed.
 
-### Current Key Fingerprint
+### Key Fingerprint (retired root)
 
 ```
 e06538b29c5044e3

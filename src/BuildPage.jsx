@@ -31,22 +31,17 @@ const adoptResponse = `{
   "date": "2026-07-18"
 }`;
 
-const verifySnippet = `const fs = require("fs"), crypto = require("crypto");
+const verifySnippet = `# Node 22 or later, no dependencies, from a copy of this repository:
+#   https://github.com/GitChainj/primedirective-dev
+node tools/attest/verify.js --domain example.com
 
-// The attestation you fetched from https://<domain>/.well-known/ai-conscience.json
-const doc = JSON.parse(fs.readFileSync("ai-conscience.json", "utf8"));
-
-// Canonical form: drop "signature", sort keys, serialise with no whitespace.
-const { signature, ...rest } = doc;
-const canon = JSON.stringify(
-  Object.fromEntries(Object.keys(rest).sort().map((k) => [k, rest[k]]))
-);
-
-// public_ed25519.pem is published at tools/seal/public_ed25519.pem in the repo.
-const pub = crypto.createPublicKey(fs.readFileSync("public_ed25519.pem", "utf8"));
-const ok = crypto.verify(null, Buffer.from(canon, "utf8"), pub,
-                         Buffer.from(signature, "base64"));
-console.log("valid:", ok);`;
+# It fetches https://example.com/.well-known/ai-conscience.json and everything
+# the attestation names, pins the Foundation root key (fingerprint
+# 6261511baecf52bd), and prints an ACTP verification-result. The four checks:
+#   1. the signature, against the intermediate key in the certificate it names
+#   2. that certificate, against the Foundation root key
+#   3. neither the attestation nor its intermediate is revoked
+#   4. the attestation is in the transparency log, and the log's chain is intact`;
 
 const API_FIELDS = [
   ["path", <>Always <code className="bp-code-inline">"ai-system"</code> for an AI adopter. This value triggers the <strong>direct-submit</strong> path.</>],
@@ -166,17 +161,19 @@ export default function BuildPage() {
 
           <h3 className="bp-subhead">b. Machine-readable</h3>
           <p>
-            Fetch a domain's <code className="bp-code-inline">/.well-known/ai-conscience.json</code>,
-            validate it against{" "}
-            <a className="bp-link" href="/schemas/ai-conscience/v1.json">the JSON Schema</a>, then verify
-            the detached <strong>Ed25519</strong> signature over the canonical JSON (keys sorted, the
-            signature field removed, serialised with no whitespace):
+            Fetch a domain's <code className="bp-code-inline">/.well-known/ai-conscience.json</code> and
+            check it against{" "}
+            <a className="bp-link" href="/schemas/ai-conscience/v2.json">the JSON Schema</a>. The attestation
+            is signed by one of the Foundation's intermediate keys; that key's certificate is signed by the
+            Foundation's root key, published at{" "}
+            <a className="bp-link" href="/.well-known/ai-conscience-root.pem">/.well-known/ai-conscience-root.pem</a>.
+            Every signature is a detached <strong>Ed25519</strong> signature over the canonical JSON (keys
+            sorted, the signature field removed, serialised with no whitespace):
           </p>
           <pre className="bp-code">{verifySnippet}</pre>
           <p className="bp-note">
-            Reference implementation — our own live, signed attestation:{" "}
+            Reference implementation — the Foundation's own attestation:{" "}
             <a className="bp-link" href="/.well-known/ai-conscience.json">primedirective.dev/.well-known/ai-conscience.json</a>.
-            The signing procedure is documented in <code className="bp-code-inline">tools/seal/AI-CONSCIENCE-SIGNING.md</code>.
           </p>
           <p className="bp-note">
             The verifier library makes this one call — <code className="bp-code-inline">discoverAttestation(domain)</code>{" "}

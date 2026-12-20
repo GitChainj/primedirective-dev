@@ -151,15 +151,25 @@ test("a root key that fails the pin is reported INCOMPLETE, not verified", async
   );
 });
 
-// ── the Foundation's own v1 attestation verifies, and both paths agree ──
-test("a real v1 attestation verifies, and ESM and CLI produce the same document", async () => {
+// ── the v1 attestation for UPD-2026-0001 verifies against the retired root it
+//    was signed with, and both paths agree ──
+// The document is a frozen historical record, signed directly by the
+// Foundation's FIRST root (e06538b29c5044e3), retired at the key ceremony on
+// 14 December 2026 and kept as tools/seal/public_ed25519.pem. Checking it means
+// naming that root and its fingerprint (the bring-your-own-anchor seam); the
+// published root is the new one, so the default pin no longer applies to it.
+const RETIRED_ROOT_PEM = read("tools", "seal", "public_ed25519.pem");
+const RETIRED_ROOT_FINGERPRINT = "e06538b29c5044e3";
+test("the v1 attestation for UPD-2026-0001 verifies against the retired root, and ESM and CLI produce the same document", async () => {
+  assert.strictEqual(FOUNDATION_DOC.reference, "UPD-2026-0001");
   const url = `https://example.com${WELL_KNOWN}`;
   const map = { [url]: { body: FOUNDATION_DOC } };
-  const esm = await discoverAttestation("example.com", { fetchImpl: fetcher(map), rootPem: ROOT_PEM });
-  const cjs = await cli.discoverByDomain("example.com", { fetchImpl: fetcher(map), rootPem: ROOT_PEM });
+  const anchor = { rootPem: RETIRED_ROOT_PEM, rootFingerprint: RETIRED_ROOT_FINGERPRINT };
+  const esm = await discoverAttestation("example.com", { fetchImpl: fetcher(map), ...anchor });
+  const cjs = await cli.discoverByDomain("example.com", { fetchImpl: fetcher(map), ...anchor });
 
   assertValid(esm);
   assertValid(cjs);
-  assert.strictEqual(esm.overall, "verified", "the Foundation's own v1 attestation must verify");
+  assert.strictEqual(esm.overall, "verified", "the v1 attestation for UPD-2026-0001 must verify against the retired root");
   assert.deepStrictEqual(stripTime(cjs), stripTime(esm), "ESM and CLI must emit the same ACTP document");
 });

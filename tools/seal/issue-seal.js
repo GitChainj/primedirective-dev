@@ -1,5 +1,12 @@
 'use strict';
 
+// RETIRED (key ceremony, 14 December 2026). Seals were signed with the
+// Foundation's FIRST root key, e06538b29c5044e3, now retired. The Seals it
+// issued stay checkable with verify-seal.js and public_ed25519.pem; this tool
+// refuses to run, so no Seal is ever signed with the retired root again.
+console.error('RETIRED: issue-seal.js signed with the retired root key (e06538b29c5044e3) and no longer runs. Existing Seals can still be checked with verify-seal.js.');
+process.exit(1);
+
 const fs   = require('fs');
 const path = require('path');
 const crypto = require('crypto');

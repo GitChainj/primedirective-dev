@@ -26,9 +26,10 @@ import { fingerprintFromDid } from "../api/_lib/attestation.js";
 const KNOWN_PEM =
   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA7XUwWtn4WdSdaGZVQjzJmoZxX6JOWEhENz6uENTrhvA=\n-----END PUBLIC KEY-----\n";
 
-// The Foundation's published root key is a convenient known Ed25519 key with a
-// published fingerprint — e06538b29c5044e3 — so it anchors the rule to a value
-// that exists outside this repo's own tests.
+// The Foundation's first root key (retired at the key ceremony, 14 December
+// 2026, and kept as tools/seal/public_ed25519.pem) is a convenient known Ed25519
+// key with a published fingerprint — e06538b29c5044e3 — so it anchors the rule to
+// a value that exists outside this repo's own tests.
 const KNOWN_FINGERPRINT = "e06538b29c5044e3";
 
 function rawFromPem(pem) {

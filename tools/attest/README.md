@@ -20,17 +20,27 @@ data.
 - `../../public/schemas/ai-conscience/transparency-log/v1.md` — the hash-chained
   transparency-log format.
 - `../../public/.well-known/ai-conscience-root.pem` / `ai-conscience-root.json` —
-  the published root public key (byte-identical to `tools/seal/public_ed25519.pem`)
-  and its descriptor (fingerprint, algorithm, rotation policy).
+  the published Foundation root public key, fingerprint `6261511baecf52bd`
+  (key ceremony, 14 December 2026), and its descriptor (fingerprint, algorithm,
+  published date, rotation policy). `verify.js` uses it by default.
+- `../../public/.well-known/ai-conscience-intermediate.cert.json` — the
+  certificate of intermediate #1 (`36a1b261e1bdcbf9`), signed by that root.
+- `../../public/.well-known/ai-conscience-root-revocations.json` — the
+  root-signed list of revoked intermediates, made at the key ceremony.
+- The RETIRED root, `e06538b29c5044e3` (published 2026-09-14), stays in the repo
+  as `tools/seal/public_ed25519.pem`, so the records it signed can still be
+  checked: the v1 attestation for UPD-2026-0001 and the old Seals.
 - `canonicalize.js` — the canonicalization functions. `canonicalize` sorts
   top-level keys, strips `signature`, and emits whitespace-free JSON — shared by
-  the offline signer (`tools/seal/sign-ai-conscience.js`) and every verifier so
+  the retired offline signer (`tools/seal/sign-ai-conscience.js`) and every verifier so
   signed bytes and verified bytes are identical. `canonicalizeOmitting(doc, key)`
   is the general form used by the transparency log (which omits `entry_hash` and
   keeps `signature` as data).
 - `sign-revocations.js` — OFFLINE tool to sign a revocation list with a key from
   `UPD_SIGNING_KEY` (never a repo path); the intermediate signs attestation-level
-  lists, the root signs intermediate-level lists.
+  lists, the root signs intermediate-level lists. Since the key ceremony the
+  signing service signs the attestation-level list itself, and the root-signed
+  list is made by the ceremony procedure; this tool is kept for test fixtures.
 - `verify.js` — command-line four-step verifier (local-file mode):
   1. attestation signature valid against the intermediate key
   2. intermediate certificate valid against the root key — fingerprint match,
@@ -45,7 +55,9 @@ data.
   4. transparency log entry present AND the hash chain from genesis to the
      matching entry is intact
 
-  `--root-only` verifies a v1 attestation directly against the root key.
+  `--root-only` verifies a v1 attestation directly against a root key; v1
+  documents were signed by the retired root, so pass
+  `--root tools/seal/public_ed25519.pem`.
   `--root-url <url>` fetches the root key fresh (no cache) instead of `--root`.
 - `fixtures/` — throwaway TEST keys and synthetic v2 attestations: `valid`,
   `bad-signature` (step 1), `out-of-window` + a no-window cert (step 2),
@@ -71,9 +83,9 @@ Note: in full (non-`--root-only`) mode, steps 3 and 4 report **FAIL by design**
 when no revocation list (`--revocations`) or transparency log (`--log`) is
 supplied — absence cannot prove not-revoked or log-presence, so all four inputs
 are required for a full verification to pass.
-Verify the live Foundation attestation (root-only):
+Verify the v1 attestation for UPD-2026-0001 against the retired root (root-only):
 ```
-node tools/attest/verify.js public/.well-known/ai-conscience.json --root-only
+node tools/attest/verify.js public/.well-known/ai-conscience.json --root-only --root tools/seal/public_ed25519.pem
 ```
 Verify a fixture (full four-step):
 ```
@@ -96,8 +108,9 @@ Phase 33.4 formalises the four formats, each with a published schema or spec:
   (hash-chained JSONL; no adopter name).
 - **Revocation list** — `schemas/ai-conscience/revocations/v1.json` (structured
   and signed; attestation-level by the intermediate, intermediate-level by the
-  root). The first real (empty) list is signed offline by the Steward with
-  `sign-revocations.js` from the vault — not in this repo.
+  root). The first real root-signed list was made at the key ceremony
+  (14 December 2026) and is published at
+  `public/.well-known/ai-conscience-root-revocations.json`.
 
 ## Why the signing SERVICE is not in this repo
 The Piece 3 proposal requires the online intermediate signing service to run on

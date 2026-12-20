@@ -1,0 +1,7 @@
+{
+  "schema": "https://primedirective.dev/schemas/ai-conscience/revocations/v1",
+  "issued_at": "2026-12-14T00:00:00Z",
+  "entries": [],
+  "signed_by_fingerprint": "6261511baecf52bd",
+  "signature": "j2wWeRbQ8BNf1sIh7iyfHH5kDXTEbapbHohG1lNhcC67wcHJm+DW2TWx4Msg197pPUD9mT9Kar9E7S/baYldCQ=="
+}

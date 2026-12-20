@@ -1,5 +1,14 @@
 'use strict';
 
+// RETIRED (key ceremony, 14 December 2026). This tool signed the v1 attestation
+// for UPD-2026-0001 directly with the Foundation's FIRST root key,
+// e06538b29c5044e3, now retired. Attestations are now v2, issued by the signing
+// service under an intermediate key whose certificate the new root
+// (6261511baecf52bd) signed. Kept as the record of how the v1 document was
+// made; it refuses to run, so nothing is ever signed with the retired root again.
+console.error('RETIRED: sign-ai-conscience.js signed with the retired root key (e06538b29c5044e3) and no longer runs. Attestations are issued by the signing service.');
+process.exit(1);
+
 // Signs public/.well-known/ai-conscience.json with the Foundation's offline
 // Ed25519 key, replacing the "__PLACEHOLDER_SIGN_MANUALLY__" signature.
 //

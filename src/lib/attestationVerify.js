@@ -95,7 +95,7 @@ export async function ed25519Available() {
   try {
     await crypto.subtle.importKey(
       "spki",
-      pemToBytes("-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA7XUwWtn4WdSdaGZVQjzJmoZxX6JOWEhENz6uENTrhvA=\n-----END PUBLIC KEY-----"),
+      pemToBytes("-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA3vfMzOizUhypJn+yttJmCDafhml5la7joPvEUn6hJEQ=\n-----END PUBLIC KEY-----"),
       { name: "Ed25519" },
       false,
       ["verify"],

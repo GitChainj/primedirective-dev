@@ -7,7 +7,13 @@
 // intermediate-level lists by the root key. The list's signed_by_fingerprint is
 // set from whichever key is used, so a verifier knows which key to check.
 //
-//   UPD_SIGNING_KEY="/Volumes/UPD Keys/private_ed25519.pem" \
+// Since the key ceremony (14 December 2026) the signing service signs the
+// attestation-level list itself, and the root-signed list is made by the
+// ceremony procedure. This tool is kept for test fixtures. The key on the old
+// encrypted volume ("/Volumes/UPD Keys/private_ed25519.pem") is the RETIRED
+// root (e06538b29c5044e3); never sign a live list with it.
+//
+//   UPD_SIGNING_KEY=<path to a private key PEM, never in the repo> \
 //     node tools/attest/sign-revocations.js <unsigned-list.json> [out.json]
 //
 // The signature is a detached Ed25519 signature over the canonical form of the
