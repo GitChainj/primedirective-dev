@@ -15,7 +15,7 @@ import { ATTESTATIONS_LOG } from "../api/attestations-log.js";
 import { createRateLimiter } from "../api/_lib/rateLimit.js";
 import { issueAttestation } from "../api/_lib/attestation.js";
 import { commitAdopterName } from "../src/lib/adopterCommitment.js";
-import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { haveService, makeWorld, startService, seedForFixedReferences, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 // Spacing JSON.stringify would not reproduce, so pass-through is observable.
@@ -120,10 +120,11 @@ test("[real service] both lists are served byte for byte, and the log records an
   const world = makeWorld();
   const service = await startService(world);
   t.after(async () => { await service.stop(); world.cleanup(); });
+  await seedForFixedReferences(service);
   const env = { UPD_ATTESTATION_ENABLED: "1", UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
 
   const issued = await issueAttestation({
-    reference: "UPD-2026-T8401",
+    reference: "UPD-2026-8401",
     adopterCommitment: await commitAdopterName("Public Lists Test", Buffer.alloc(16, 0x4d)),
     adoptionDate: "2026-10-01", adoptionPath: "person", identityClass: "public_name",
   }, env);
@@ -135,6 +136,6 @@ test("[real service] both lists are served byte for byte, and the log records an
     assert.strictEqual(res.statusCode, 200, spec.label);
     const direct = await (await fetch(`${service.origin}${spec.servicePath}`)).text();
     assert.strictEqual(res.sentText, direct, `${spec.label}: byte for byte as the service serves it`);
-    if (spec === ATTESTATIONS_LOG) assert.match(res.sentText, /UPD-2026-T8401/, "the issued attestation is in the log");
+    if (spec === ATTESTATIONS_LOG) assert.match(res.sentText, /UPD-2026-8401/, "the issued attestation is in the log");
   }
 });

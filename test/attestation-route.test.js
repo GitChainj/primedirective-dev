@@ -14,7 +14,7 @@ import { fetchStoredAttestation } from "../api/_lib/attestationClient.js";
 import { createRateLimiter } from "../api/_lib/rateLimit.js";
 import { issueAttestation } from "../api/_lib/attestation.js";
 import { commitAdopterName } from "../src/lib/adopterCommitment.js";
-import { haveService, makeWorld, startService, SERVICE_TOKEN, STEWARD_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { haveService, makeWorld, startService, seedForFixedReferences, SERVICE_TOKEN, STEWARD_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const REF = "UPD-2026-0042";
@@ -189,10 +189,11 @@ test("[real service] issued → served byte for byte; erased → 404", { skip },
   world.env.UPD_SALT_STORE_KEY = keyPath;
   const service = await startService(world);
   t.after(async () => { await service.stop(); world.cleanup(); });
+  await seedForFixedReferences(service);
   const env = { UPD_ATTESTATION_ENABLED: "1", UPD_SIGNING_SERVICE_URL: service.origin, UPD_SIGNING_SERVICE_TOKEN: SERVICE_TOKEN };
   const handler = makeAttestationHandler({ fetchStored: (ref) => fetchStoredAttestation(ref, env), limiter: roomy() });
 
-  const reference = "UPD-2026-T8301";
+  const reference = "UPD-2026-8301";
   assert.strictEqual((await call(handler, req(reference))).statusCode, 404, "nothing before issuance");
 
   const issued = await issueAttestation({

@@ -29,7 +29,7 @@ import {
   GOVERNING_REGULATIONS_URL,
 } from "../api/_lib/attestation.js";
 
-import { haveService, makeWorld, startService, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
+import { haveService, makeWorld, startService, seedForFixedReferences, SERVICE_TOKEN, SERVICE_DIR } from "./attestation-harness.js";
 import { commitAdopterName, verifyAdopterCommitment } from "../src/lib/adopterCommitment.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -454,6 +454,7 @@ async function withService(t, fn) {
   const world = makeWorld();
   const service = await startService(world);
   t.after(async () => { await service.stop(); world.cleanup(); });
+  await seedForFixedReferences(service);
   const env = {
     UPD_ATTESTATION_ENABLED: "1",
     UPD_SIGNING_SERVICE_URL: service.origin,
@@ -464,7 +465,7 @@ async function withService(t, fn) {
 
 test("ACCEPTANCE: an issued attestation passes steps 1 and 2 of verify.js", { skip }, async (t) => {
   await withService(t, async ({ world, service, env }) => {
-    const result = await issueAttestation(FACTS, env);
+    const result = await issueAttestation({ ...FACTS, reference: "UPD-2026-8101" }, env);
     assert.ok(result.ok, `issuance failed: ${result.reason} ${result.detail || ""}`);
 
     const att = result.attestation;
@@ -517,7 +518,7 @@ test("ACCEPTANCE: an issued attestation passes steps 1 and 2 of verify.js", { sk
 test("the signing service accepts the extended schema (37 fields)", { skip }, async (t) => {
   await withService(t, async ({ env }) => {
     const org = await issueAttestation(
-      { ...FACTS, reference: "UPD-2026-T8102", adoptionPath: "organisation", identityClass: "organizational" },
+      { ...FACTS, reference: "UPD-2026-8102", adoptionPath: "organisation", identityClass: "organizational" },
       env,
     );
     assert.ok(org.ok, `organisation path failed: ${org.reason} ${org.detail || ""}`);
@@ -539,7 +540,7 @@ test("ACCEPTANCE: an AI attestation carries the key and both axes, and verifies"
     const did = didKeyFromRawPublicKey(new Uint8Array(der.subarray(12)));
 
     const independent = await issueAttestation({
-      reference: "UPD-2026-T8201",
+      reference: "UPD-2026-8201",
       adopterName: "Independent Test AI",
       adoptionDate: "2026-10-04",
       adoptionPath: "ai-system",
@@ -575,7 +576,7 @@ test("ACCEPTANCE: an AI attestation carries the key and both axes, and verifies"
     // demotion, and now the conservative default rather than a derivation from
     // the steward submission type.
     const stewarded = await issueAttestation({
-      reference: "UPD-2026-T8202",
+      reference: "UPD-2026-8202",
       adopterName: "Stewarded Test AI",
       adoptionDate: "2026-10-04",
       adoptionPath: "ai-system",
@@ -590,7 +591,7 @@ test("ACCEPTANCE: an AI attestation carries the key and both axes, and verifies"
 
 test("a malformed version anchor is refused at issuance", { skip }, async (t) => {
   await withService(t, async ({ env }) => {
-    const unsigned = buildUnsignedAttestation({ ...FACTS, reference: "UPD-2026-T8103" });
+    const unsigned = buildUnsignedAttestation({ ...FACTS, reference: "UPD-2026-8103" });
     unsigned.truths_version_hash = "sha256:NOTHEX";
     const result = await requestAttestation(unsigned, env);
     assert.strictEqual(result.ok, false, "the pattern must reject a malformed anchor");
@@ -604,7 +605,7 @@ test("a service that is down, unauthorised, or duplicating is reported, not thro
   await withService(t, async ({ service, env }) => {
     // Wrong token → 401.
     const unauthorised = await issueAttestation(
-      { ...FACTS, reference: "UPD-2026-T8104" },
+      { ...FACTS, reference: "UPD-2026-8104" },
       { ...env, UPD_SIGNING_SERVICE_TOKEN: "y".repeat(32) },
     );
     assert.deepStrictEqual(
@@ -613,14 +614,14 @@ test("a service that is down, unauthorised, or duplicating is reported, not thro
     );
 
     // Same reference twice → 409 on the second.
-    const first = await issueAttestation({ ...FACTS, reference: "UPD-2026-T8105" }, env);
+    const first = await issueAttestation({ ...FACTS, reference: "UPD-2026-8105" }, env);
     assert.ok(first.ok);
-    const second = await issueAttestation({ ...FACTS, reference: "UPD-2026-T8105" }, env);
+    const second = await issueAttestation({ ...FACTS, reference: "UPD-2026-8105" }, env);
     assert.strictEqual(second.reason, "HTTP 409");
 
     // Service stopped → a network reason, never an exception.
     await service.stop();
-    const down = await issueAttestation({ ...FACTS, reference: "UPD-2026-T8106" }, env);
+    const down = await issueAttestation({ ...FACTS, reference: "UPD-2026-8106" }, env);
     assert.strictEqual(down.ok, false);
     assert.match(down.reason, /^(network|timeout)/);
   });

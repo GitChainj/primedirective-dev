@@ -18,6 +18,23 @@ export const SERVICE_DIR =
 export const SERVICE_TOKEN = "b2-test-service-token-000000000000";
 export const STEWARD_TOKEN = "b2-test-steward-token-111111111111";
 
+// The service issues only a reference it has reserved (review UPD-16): a
+// numeric UPD-YYYY-NNNN that POST /reference handed out or a seed covered.
+// Tests that issue a FIXED reference (UPD-2026-8xxx) call this right after
+// startService, seeding 2026 up to 9999 through the Steward's own route. Tests
+// that ask the real allocator for numbers seed their own counter (to 0) and
+// must not call it.
+export async function seedForFixedReferences(service) {
+  const res = await fetch(`${service.origin}/reference-seed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${STEWARD_TOKEN}` },
+    body: JSON.stringify({ year: 2026, last: 9999 }),
+  });
+  if (res.status !== 200) {
+    throw new Error(`could not seed the test service's references: HTTP ${res.status} ${await res.text()}`);
+  }
+}
+
 export function haveService() {
   return fs.existsSync(path.join(SERVICE_DIR, "bin", "upd-signing-service.js"));
 }
