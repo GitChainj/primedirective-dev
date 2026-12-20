@@ -304,10 +304,19 @@ function buildAIBody(d) {
   ];
 }
 
+// The 16+ confirmation: a required box on every form a human submits (the
+// Individual, Founding Venture and Organisation forms, and the AI form when an
+// operator submits). Exactly true, or the adoption is refused. It sits outside
+// the consent disclosure and is never published; the private consent record
+// notes it.
+export const AGE_REQUIRED_MESSAGE = "Please confirm you are 16 or older.";
+const ageConfirmed = (d) => d.ageConfirmed === true;
+
 export function validate(path, d) {
   if (path === "person") {
     if (blank(d.fullName)) return "Name is required";
     if (blank(d.email)) return "Email is required";
+    if (!ageConfirmed(d)) return AGE_REQUIRED_MESSAGE;
     return null;
   }
   if (path === "organisation") {
@@ -327,6 +336,7 @@ export function validate(path, d) {
     // Governing Regulations §5.3: the Platform Rule declaration is required of
     // the types that can become OPERATOR; an unregistered group is never asked.
     if (isRegisteredOrgType(d.orgType) && d.platformRuleDeclared !== true) return "The Platform Rule declaration is required";
+    if (!ageConfirmed(d)) return AGE_REQUIRED_MESSAGE;
     return null;
   }
   if (path === "ai-system") {
@@ -351,6 +361,9 @@ export function validate(path, d) {
     if (d.submissionType === "steward") {
       if (blank(d.stewardName)) return "Operator name is required";
       if (blank(d.stewardEmail)) return "Operator email is required";
+      // A human submits, so the operator confirms they are 16 or older. An
+      // independent adoption has no human submitting and is not asked.
+      if (!ageConfirmed(d)) return AGE_REQUIRED_MESSAGE;
     } else if (d.submissionType === "independent") {
       if (blank(d.briefStatement)) return "Brief statement of conscience is required";
     } else {

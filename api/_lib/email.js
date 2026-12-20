@@ -272,8 +272,11 @@ export async function sendWelcomeEmail({ to, greetingName, reference, issueUrl, 
 // mistake. NO contact appears here on any path — not an AI's operator, not an
 // organisation's representative: a contact is sealed at the signing service,
 // where erasure reaches it. This function takes no contact parameter at all.
+// ageConfirmed is passed only where a human submitted (every person and
+// organisation adoption, and an AI adoption an operator submitted); it adds the
+// "Age confirmed" row. An independent AI adoption passes nothing and gets none.
 // Pure, so the rows are testable without a mail transport.
-export function consentRecordHtml({ reference, path, adopterName, consent }) {
+export function consentRecordHtml({ reference, path, adopterName, consent, ageConfirmed }) {
   const isAiSystem = path === "ai-system";
   const rows = [
     ["Reference", reference],
@@ -282,6 +285,7 @@ export function consentRecordHtml({ reference, path, adopterName, consent }) {
     ["Consent given at", consent && consent.at],
     ["Disclosure version", consent && consent.disclosureVersion],
     ["Identity class", consent && consent.identityClass],
+    ...(ageConfirmed === undefined ? [] : [["Age confirmed", ageConfirmed === true ? "16 or older" : "not confirmed"]]),
   ];
   return shell(`
     <p style="margin:0 0 14px"><strong>Consent record — internal accountability copy.</strong></p>

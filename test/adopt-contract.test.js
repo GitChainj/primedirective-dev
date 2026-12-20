@@ -193,7 +193,7 @@ test("every ai-system validator error the handler can emit is documented", () =>
     },
     steward: {
       aiName: "Example Agent", platform: "OpenAI gpt-4o", adopterDid: did,
-      submissionType: "steward", stewardName: "A Steward", stewardEmail: "steward@example.org", ...pop,
+      submissionType: "steward", stewardName: "A Steward", stewardEmail: "steward@example.org", ageConfirmed: true, ...pop,
     },
   };
 

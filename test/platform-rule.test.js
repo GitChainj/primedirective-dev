@@ -27,6 +27,7 @@ const ORG = {
   organisationName: "Qpr Ltd", orgType: "registered-company", country: "United Kingdom", businessNumber: "01234567",
   representativeName: "Rep", representativeRole: "Director", email: "rep@example.org", size: "2-10",
   platformRuleDeclared: true,
+  ageConfirmed: true,
 };
 const UNREGISTERED = { ...ORG, orgType: "unregistered", country: "", businessNumber: "" };
 const REGISTERED_TYPES = ["registered-company", "registered-nonprofit", "government"];

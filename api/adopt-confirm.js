@@ -221,7 +221,7 @@ export function makeAdoptConfirmHandler(deps = {}) {
     // reference, path, consent time, disclosure version and identity class only.
     if (consent) {
       try {
-        await sendConsentRecordEmail({ reference, path, consent });
+        await sendConsentRecordEmail({ reference, path, consent, ageConfirmed: data.ageConfirmed === true });
       } catch (mailErr) {
         console.error("Consent record email failed (adoption still recorded):", mailErr && mailErr.message);
       }

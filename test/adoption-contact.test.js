@@ -56,7 +56,7 @@ const CONSENT = { granted: true, at: "2026-11-30T00:00:00Z", disclosureVersion: 
 
 const OPERATOR = { stewardName: "  Qzk Operator Person  ", stewardEmail: " qzk.operator@example.org " };
 const AI_STEWARD = {
-  aiName: "Qzk Agent", platform: "Test Platform", adopterDid: DID, submissionType: "steward", ...OPERATOR,
+  aiName: "Qzk Agent", platform: "Test Platform", adopterDid: DID, submissionType: "steward", ...OPERATOR, ageConfirmed: true,
 };
 const AI_INDEPENDENT = { aiName: "Qzk Solo", platform: "Test Platform", adopterDid: DID, submissionType: "independent", briefStatement: "why" };
 const ORG_REGISTERED = {
@@ -64,10 +64,12 @@ const ORG_REGISTERED = {
   businessNumber: " QZK-1234 ", representativeName: " Qzk Representative ", representativeRole: "Director",
   email: " qzk.rep@example.org ", size: "2-10",
   platformRuleDeclared: true, // §5.3: required of a registered organisation
+  ageConfirmed: true,
 };
 const ORG_UNREGISTERED = {
   organisationName: "Qzk Circle", orgType: "unregistered", businessNumber: "IGNORED-1",
   representativeName: "Qzk Convenor", representativeRole: "Convenor", email: "qzk.circle@example.org", size: "2-10",
+  ageConfirmed: true,
 };
 const SECRETS = ["Qzk Operator Person", "qzk.operator@example.org", "Qzk Representative", "qzk.rep@example.org", "QZK-1234", "Qzk Organisation Ltd"];
 
@@ -419,7 +421,7 @@ test("[contract v1.2+] version, date, and the privacy note and malformed message
   const [major, minor] = c.contract_version.split(".").map(Number);
   assert.ok(major > 1 || (major === 1 && minor >= 2), `contract_version ${c.contract_version} is at least 1.2`);
   assert.match(c.updated, /^\d{4}-\d{2}-\d{2}$/);
-  const steward = JSON.stringify(c).match(/"steward":\{"stewardName":(\{[^}]*\}),"stewardEmail":(\{[^}]*\})\}/);
+  const steward = JSON.stringify(c).match(/"steward":\{"stewardName":(\{[^}]*\}),"stewardEmail":(\{[^}]*\})[,}]/);
   assert.ok(steward, "the steward conditional keeps its published field names");
   const [name, email] = [JSON.parse(steward[1]), JSON.parse(steward[2])];
   const NOTE = "Held privately and encrypted by the Foundation (legitimate interests, with notice); never published. Used only to contact the operator about this adoption.";

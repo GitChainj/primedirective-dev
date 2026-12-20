@@ -53,6 +53,7 @@ test("the link the handler emails puts the token in the fragment, and the page's
     fullName: "Fragment Adopter",
     email: "fragment@example.org",
     countryRegion: "Canada",
+    ageConfirmed: true,
   };
   const res = fakeRes();
   await handler({ method: "POST", body, headers: { "x-forwarded-for": "10.9.0.2" }, socket: {} }, res);

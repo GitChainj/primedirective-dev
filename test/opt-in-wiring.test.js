@@ -17,7 +17,7 @@ import { signToken, verifyToken } from "../api/_lib/adoptToken.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const DATE = "2026-10-27";
-const base = { fullName: "Opt Adopter", email: "opt@example.org", countryRegion: "Canada" };
+const base = { fullName: "Opt Adopter", email: "opt@example.org", countryRegion: "Canada", ageConfirmed: true };
 
 // Runs the real createAdoptionIssue against a fake octokit (capturing the issue
 // it would create) and a fake salt store (capturing the PUT args).

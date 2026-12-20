@@ -270,6 +270,8 @@ export function makeAdoptHandler(deps = {}) {
           reference, path,
           adopterName: aiConsentRecordName(data),
           consent,
+          // Only an operator submission is asked to confirm age (validate()).
+          ...(data.submissionType === "steward" ? { ageConfirmed: data.ageConfirmed === true } : {}),
         });
       } catch (mailErr) {
         console.error("Consent record email failed:", mailErr);

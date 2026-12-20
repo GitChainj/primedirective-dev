@@ -55,6 +55,7 @@ test("the adopt handler carries the three ticked boxes into the confirmation tok
     remind: true,
     updates: true,
     display: true,
+    ageConfirmed: true,
   };
   const res = fakeRes();
   await handler({ method: "POST", body, headers: { "x-forwarded-for": "10.9.0.1" }, socket: {} }, res);

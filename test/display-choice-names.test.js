@@ -110,7 +110,7 @@ async function submit(data, path = "person") {
     body: {
       path, affirmation: true, tier: path === "organisation" ? "organisation" : "individual",
       consent: { granted: true, at: "2026-11-26T00:00:00Z", disclosureVersion: "consent-disclosure-1.3" },
-      email: "adopter@example.org", ...data,
+      email: "adopter@example.org", ageConfirmed: true, ...data,
     },
   }, res);
   assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));

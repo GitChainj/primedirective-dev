@@ -138,6 +138,7 @@ const INITIAL_PERSON = {
   remind: false,
   updates: false,
   display: false,
+  ageConfirmed: false,   // the required 16+ box
 };
 
 // Founding Venture — path "person", venture name carried in fullName (D1 /
@@ -149,6 +150,7 @@ const INITIAL_VENTURE = {
   remind: false,
   updates: false,
   display: false,
+  ageConfirmed: false,   // the required 16+ box
 };
 
 const INITIAL_ORG = {
@@ -172,6 +174,7 @@ const INITIAL_ORG = {
   remind: false,
   updates: false,
   display: false,
+  ageConfirmed: false,   // the required 16+ box (the representative)
 };
 
 const INITIAL_AI = {
@@ -192,6 +195,7 @@ const INITIAL_AI = {
   stewardName: "",
   stewardEmail: "",
   optionalAffirmation: "",
+  ageConfirmed: false,   // the required 16+ box, asked only when an operator submits
 };
 
 const css = `
@@ -1613,7 +1617,7 @@ function CheckEmailPanel({ email, onResend, resending }) {
 
 // The three optional opt-in boxes on the human adoption forms. Their exact copy
 // is drawn from the versioned disclosure, so the words shown are the words in the
-// 1.3 artifact. Below them, visually separated, a DISABLED preview of the Witness
+// published artifact. Below them, visually separated, a DISABLED preview of the Witness
 // Network — deliberately NOT a form field: it has no <input>, binds to no state,
 // and submits/stores nothing.
 function OptInBoxes({ data, update }) {
@@ -1641,6 +1645,26 @@ function OptInBoxes({ data, update }) {
         </span>
       </div>
     </div>
+  );
+}
+
+// The 16+ confirmation (required). Outside the consent disclosure, never
+// published; the server refuses an adoption without it (validate(), with
+// AGE_REQUIRED_MESSAGE) and the private consent record notes it. Shown on every
+// form a human submits: Individual, Founding Venture, Organisation, and the AI
+// form when an operator submits.
+export const AGE_LABEL = "I am 16 or older.";
+function AgeConfirmBox({ data, update }) {
+  return (
+    <label className="adopt-form-toggle adopt-age-confirm">
+      <input
+        type="checkbox"
+        checked={data.ageConfirmed === true}
+        onChange={(e) => update("ageConfirmed", e.target.checked)}
+        required
+      />
+      <span className="adopt-form-toggle-text">{AGE_LABEL}</span>
+    </label>
   );
 }
 
@@ -1683,6 +1707,8 @@ function PersonForm({ data, setData, onSubmit, submitting, consented, setConsent
       </div>
 
       <OptInBoxes data={data} update={update} />
+
+      <AgeConfirmBox data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 
@@ -1755,6 +1781,8 @@ function VentureForm({ data, setData, onSubmit, submitting, consented, setConsen
       </div>
 
       <OptInBoxes data={data} update={update} />
+
+      <AgeConfirmBox data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 
@@ -2046,6 +2074,8 @@ function OrganisationForm({ data, setData, onSubmit, submitting, consented, setC
       </div>
 
       <OptInBoxes data={data} update={update} />
+
+      <AgeConfirmBox data={data} update={update} />
 
       <AdoptConsent checked={consented} onChange={setConsented} />
 
@@ -2341,6 +2371,8 @@ function AISystemForm({ data, setData, onSubmit, submitting, consented, setConse
           onChange={(e) => update("optionalAffirmation", e.target.value)}
         />
       </div>
+
+      {isSteward && <AgeConfirmBox data={data} update={update} />}
 
       <AdoptConsent checked={consented} onChange={setConsented} path="ai-system" />
 
