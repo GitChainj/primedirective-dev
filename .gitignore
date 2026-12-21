@@ -23,5 +23,8 @@ dist-ssr/
 # Editor and tool settings
 .claude/
 
+# Design references from Claude (reference only, never committed)
+Claude outputs/
+
 # macOS Finder metadata
 .DS_Store

@@ -57,6 +57,7 @@
   "rewrites": [
     { "source": "/give", "destination": "/index.html" },
     { "source": "/shape", "destination": "/index.html" },
+    { "source": "/gift", "destination": "/index.html" },
     { "source": "/governance", "destination": "/index.html" },
     { "source": "/contribute", "destination": "/index.html" },
     { "source": "/community", "destination": "/index.html" },

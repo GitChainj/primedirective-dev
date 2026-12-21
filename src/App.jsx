@@ -2185,6 +2185,7 @@ import GoverningRegulations from './GoverningRegulations.jsx';
 import LegalIndex from './LegalIndex.jsx';
 import ConsciencePortal from './wiki/ConsciencePortal.jsx';
 import WikiLedger from './wiki/WikiLedger.jsx';
+import GiftPage from './wiki/GiftPage.jsx';
 
 // conscience.wiki and primedirective.dev share one codebase. The hostname
 // decides which identity a visitor sees. ?portal=1 previews the conscience.wiki
@@ -2226,6 +2227,7 @@ export default function App({ ssrPath, ssrIsWiki } = {}) {
     if (path === '/verify' || path.startsWith('/verify/')) return <ConsciencePortal />;
     if (path === '/deploy')         return <DeployPage wiki={true} />;
     if (path === '/shape')          return <ProposalForm />;
+    if (path === '/gift')           return <GiftPage />;
   }
 
   // Route to donate page
