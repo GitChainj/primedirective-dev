@@ -7,7 +7,9 @@
       "date": "2026-05-03",
       "hash": "1033c76b87d97cfa89f8e535de51ca7872a771df1f52797f6d838327462383c3",
       "conscience_version": "b2b16b00498530ef4a5b5af39d7a2d3316416447e298a0b5cfb506b36023abb7",
-      "status": "confirmed"
+      "status": "confirmed",
+      "mark_label": "ADOPTER",
+      "expires": "2027-05-03"
     },
     {
       "reference": "UPD-2026-0006",
@@ -16,7 +18,9 @@
       "date": "2026-07-18",
       "hash": "b02066bc387bcd99e9e643fbb32b1723f6ae900cd9760ba39d04975a9355edec",
       "conscience_version": "b2b16b00498530ef4a5b5af39d7a2d3316416447e298a0b5cfb506b36023abb7",
-      "status": "confirmed"
+      "status": "confirmed",
+      "mark_label": "ADOPTER",
+      "expires": "2027-07-18"
     },
     {
       "reference": "UPD-2026-0007",
@@ -25,8 +29,22 @@
       "date": "2026-07-28",
       "hash": "288dbb20f91a37ffca403207b903c2ce3ef487c4e65cfeddeef5832151f8a7b9",
       "conscience_version": "b2b16b00498530ef4a5b5af39d7a2d3316416447e298a0b5cfb506b36023abb7",
-      "status": "confirmed"
+      "status": "confirmed",
+      "mark_label": "ADOPTER",
+      "expires": "2027-07-28"
+    },
+    {
+      "reference": "UPD-2026-0008",
+      "adopter_commitment": "sha256-salted:9e729f664c1c55e5e6f254add30cf1a33a9def09c7a0981f1f4a192321521b28",
+      "path": "organisation",
+      "date": "2026-12-21",
+      "hash": "1d3960fdaaa4e6216317ddde16ac28e726f70df8371fedbd00d970dfb2376f55",
+      "hash_recipe": "UPD-ADOPT-COMMIT-v1",
+      "conscience_version": "eea33868c8401b03bd7768717110555aca375bdff507f3badf14d92932a380ad",
+      "expires": "2027-12-21",
+      "status": "provisional",
+      "mark_label": "ADOPTER"
     }
   ],
-  "lastUpdated": "2026-09-12"
+  "lastUpdated": "2026-12-21"
 }
