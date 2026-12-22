@@ -230,9 +230,8 @@ test("[async] every call to commitAdopterName or verifyAdopterCommitment is awai
 
 // ── Finding the record by its commitment ──
 //
-// public/api/adoptions.json has no commitment row yet (its curated rows are all
-// legacy name rows), so the row is made the way a real one will be: a real
-// adoption's issue body, curated by the curator's own parseIssue + orderedRow.
+// The row is made the way a real one is: a real adoption's issue body, curated
+// by the curator's own parseIssue + orderedRow, then added to the real ledger.
 
 test("[lookup] a curator-made row is found by its commitment under adopter_commitment; an unknown commitment is not", async () => {
   const created = [];
@@ -240,13 +239,13 @@ test("[lookup] a curator-made row is found by its commitment under adopter_commi
     search: { issuesAndPullRequests: async ({ q }) => q.includes("in:body") ? { data: { total_count: 0, items: [] } } : { data: { total_count: 0 } } },
     issues: { create: async (args) => { created.push(args); return { data: { html_url: "https://example.invalid/i/1", number: 1 } }; } },
   };
-  // Seeded as the real counter will be at launch (the highest real serial, 7),
-  // so the new row cannot collide with a real one.
+  // Seeded far above the real ledger, so the made-up row cannot collide with a
+  // real reference (0008 is now a real one).
   const references = fakeReferences();
-  references.counters.set(2026, 7);
+  references.counters.set(2026, 9000);
   const a = await createAdoptionIssue(octokit, { path: "person", data: { fullName: "Qzp Ledger Person", email: "p@example.org" }, adoptionDate: "2026-11-28" },
     { saltStore: { put: async () => ({ ok: true, status: 201 }) }, references });
-  assert.strictEqual(a.reference, "UPD-2026-0008");
+  assert.strictEqual(a.reference, "UPD-2026-9001");
   const parsed = parseIssue({ number: 1, title: created[0].title, body: created[0].body });
   assert.ok(parsed, "the curator accepts the adoption's own issue");
   const row = orderedRow({ ...parsed, status: "confirmed" });

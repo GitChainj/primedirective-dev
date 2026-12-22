@@ -52,6 +52,10 @@ import * as hash from "../src/lib/adoptionHash.js";
 const REPO = path.resolve(import.meta.dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
 const LEDGER = JSON.parse(read("public", "api", "adoptions.json")).adoptions;
+// The three frozen rows are the only name-recipe rows; every later row uses the
+// commitment recipe and is checked through recomputeRowHash, as the site does.
+const FROZEN_LEGACY = ["UPD-2026-0001", "UPD-2026-0006", "UPD-2026-0007"];
+const LEGACY = LEDGER.filter((r) => recipeFor(r) === "legacy");
 
 // UPD-2026-0001's own recorded anchor, as a literal. See the fixture note above.
 const ROW_0001_ANCHOR =
@@ -63,10 +67,10 @@ const PART1_ANCHOR =
 // Not a real hash of anything — it only has to differ.
 const FUTURE_ANCHOR = "f".repeat(64);
 
-test("ACCEPTANCE: all three live ledger rows verify against their own recorded anchor", async () => {
-  assert.strictEqual(LEDGER.length, 3, "the ledger has three rows at the time of this fix");
+test("ACCEPTANCE: every live ledger row verifies against its own recorded anchor", async () => {
+  assert.deepStrictEqual(LEGACY.map((r) => r.reference).sort(), FROZEN_LEGACY, "the three frozen rows are the only name-recipe rows");
 
-  for (const row of LEDGER) {
+  for (const row of LEGACY) {
     assert.match(
       String(row.conscience_version),
       /^[0-9a-f]{64}$/,
@@ -83,6 +87,9 @@ test("ACCEPTANCE: all three live ledger rows verify against their own recorded a
       String(row.hash).toLowerCase(),
       `${row.reference} must verify against its own recorded conscience_version`,
     );
+  }
+  for (const row of LEDGER) {
+    assert.strictEqual(await recomputeRowHash(row), String(row.hash).toLowerCase(), `${row.reference} verifies by its own recipe`);
   }
 });
 
@@ -124,10 +131,7 @@ test("THE REGRESSION: past rows still verify after the covenant text is revised"
   );
 
   for (const row of LEDGER) {
-    const withOwn = await computeAdoptionHash({
-      name: row.name, path: row.path, date: row.date,
-      conscienceVersion: row.conscience_version,
-    });
+    const withOwn = await recomputeRowHash(row);
     assert.strictEqual(
       withOwn,
       String(row.hash).toLowerCase(),
@@ -136,10 +140,7 @@ test("THE REGRESSION: past rows still verify after the covenant text is revised"
 
     // And verifying it against the hypothetical new constant must NOT match —
     // which is why the anchor has to come from the row.
-    const withFuture = await computeAdoptionHash({
-      name: row.name, path: row.path, date: row.date,
-      conscienceVersion: FUTURE_ANCHOR,
-    });
+    const withFuture = await recomputeRowHash({ ...row, conscience_version: FUTURE_ANCHOR });
     assert.notStrictEqual(
       withFuture,
       String(row.hash).toLowerCase(),
