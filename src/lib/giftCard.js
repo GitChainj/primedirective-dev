@@ -3,11 +3,17 @@
 // Pure data and logic, no JSX, so node --test can check it directly. The page
 // (src/wiki/GiftPage.jsx) renders from here.
 //
-// Privacy: everything the sender writes travels in the URL FRAGMENT
-// (#c=…&l=…&from=…&m=…). A fragment is never sent to any server, so the
+// Privacy: everything the sender writes travels in the URL FRAGMENT, as one
+// compact token: #k=<token>. A fragment is never sent to any server, so the
 // Foundation never receives a name or a message, and nothing is stored. The
 // page keeps no record, sets no cookie, uses no storage and mounts no
 // analytics (src/main.jsx skips them on /gift).
+//
+// The token is the card as compact JSON ({"c","l","f","m"}), UTF-8, then either
+//   "z" + base64url(deflate-raw(json))   when CompressionStream is available, or
+//   "j" + base64url(json)                otherwise (or when it is shorter).
+// The first character names the form, so a reader never has to guess. Links
+// sent before the token existed (#c=…&l=…&from=…&m=…) still open.
 //
 // The cards and their languages are ported verbatim from the design
 // (Main.dc.html / CardArt.dc.html, Dec 2026).
@@ -92,41 +98,129 @@ export function capText(value, max) {
   return s;
 }
 
-// Parse a location.hash (with or without the leading "#"). Returns null when no
-// known card is named, so the page shows the composer instead. The name and
-// message come back as plain strings; the page renders them as text only.
-export function parseGiftFragment(hash) {
-  const raw = String(hash || "").replace(/^#/, "");
-  if (!raw) return null;
-  let params;
-  try { params = new URLSearchParams(raw); } catch { return null; }
-  const card = cardById(params.get("c"));
-  if (!card) return null;
-  return {
-    card: card.id,
-    lang: effectiveLang(card, params.get("l")) || "en",
-    from: capText(params.get("from"), NAME_MAX),
-    message: capText(params.get("m"), MESSAGE_MAX),
-  };
+// ── The token ──
+
+// Bounds on what a link may carry, so a hand-made link cannot make the page
+// decompress something large. A real token is a few hundred characters.
+export const TOKEN_MAX = 2048;   // characters in the token
+const JSON_MAX = 4096;           // bytes of JSON after decoding
+
+function toBase64url(bytes) {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// The link the sender shares. Same format as the design:
-// https://conscience.wiki/gift#c=<card>&l=<lang>&from=<name>&m=<message>
-export function buildGiftLink({ card, lang, from, message } = {}) {
+function fromBase64url(text) {
+  if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error("not base64url");
+  const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+  return Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+}
+
+// Pass bytes through a (De)CompressionStream, refusing output over `cap` bytes.
+async function transform(bytes, stream, cap) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > cap) { await reader.cancel(); throw new Error("too large"); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+export function canCompress() {
+  try { new CompressionStream("deflate-raw"); return true; } catch { return false; }
+}
+
+// The card as a token. Normalises exactly as the page reads it back: a known
+// card, a language that card offers, the name and message trimmed and capped.
+export async function encodeGiftToken({ card, lang, from, message } = {}, { compress = canCompress() } = {}) {
   const c = cardById(card) || cardById(DEFAULT_CARD);
   const l = effectiveLang(c, lang);
   const name = capText(from, NAME_MAX);
   const note = capText(message, MESSAGE_MAX);
-  const frag = "c=" + c.id +
-    (l ? "&l=" + l : "") +
-    (name ? "&from=" + encodeURIComponent(name) : "") +
-    (note ? "&m=" + encodeURIComponent(note) : "");
-  return GIFT_URL + "#" + frag;
+  const json = JSON.stringify({ c: c.id, ...(l ? { l } : {}), ...(name ? { f: name } : {}), ...(note ? { m: note } : {}) });
+  const bytes = new TextEncoder().encode(json);
+  const plain = "j" + toBase64url(bytes);
+  if (!compress) return plain;
+  const packed = "z" + toBase64url(await transform(bytes, new CompressionStream("deflate-raw"), Infinity));
+  return packed.length < plain.length ? packed : plain;
 }
 
-export function giftMailto({ card, link }) {
+// The token back to { c, l, f, m } strings, or null for anything malformed.
+export async function decodeGiftToken(token) {
+  try {
+    const t = String(token || "");
+    if (t.length < 2 || t.length > TOKEN_MAX) return null;
+    let bytes = fromBase64url(t.slice(1));
+    if (t[0] === "z") bytes = await transform(bytes, new DecompressionStream("deflate-raw"), JSON_MAX);
+    else if (t[0] !== "j" || bytes.length > JSON_MAX) return null;
+    const obj = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+    const str = (v) => (typeof v === "string" ? v : "");
+    return { c: str(obj.c), l: str(obj.l), f: str(obj.f), m: str(obj.m) };
+  } catch {
+    return null;
+  }
+}
+
+// Read a location.hash (with or without the leading "#"): the token form
+// (#k=…) or the older form (#c=…&l=…&from=…&m=…). Returns one of
+//   { kind: "none" }               no card named: the page shows the composer;
+//   { kind: "card", received }     the card to show;
+//   { kind: "unreadable" }         a #k= token this browser could not open
+//                                  (no DecompressionStream, or a damaged link).
+// The name and message come back as plain strings; the page renders them as
+// text only.
+export async function readGiftFragment(hash) {
+  const raw = String(hash || "").replace(/^#/, "");
+  if (!raw) return { kind: "none" };
+  let params;
+  try { params = new URLSearchParams(raw); } catch { return { kind: "none" }; }
+  const isToken = params.has("k");
+  let fields;
+  if (isToken) {
+    fields = await decodeGiftToken(params.get("k"));
+    if (!fields) return { kind: "unreadable" };
+  } else {
+    fields = { c: params.get("c"), l: params.get("l"), f: params.get("from"), m: params.get("m") };
+  }
+  const card = cardById(fields.c);
+  if (!card) return isToken ? { kind: "unreadable" } : { kind: "none" };
+  return {
+    kind: "card",
+    received: {
+      card: card.id,
+      lang: effectiveLang(card, fields.l) || "en",
+      from: capText(fields.f, NAME_MAX),
+      message: capText(fields.m, MESSAGE_MAX),
+    },
+  };
+}
+
+// The received card, or null for anything else.
+export async function parseGiftFragment(hash) {
+  const r = await readGiftFragment(hash);
+  return r.kind === "card" ? r.received : null;
+}
+
+// The link the sender shares: https://conscience.wiki/gift#k=<token>
+export async function buildGiftLink(fields = {}, opts) {
+  return GIFT_URL + "#k=" + (await encodeGiftToken(fields, opts));
+}
+
+export function giftMailto({ card, link, from }) {
   const c = cardById(card) || cardById(DEFAULT_CARD);
-  const body = "I sent you a card: " + link + "\n\nSend your own: " + GIFT_URL;
+  const name = capText(from, NAME_MAX) || "Someone";
+  const body = name + " has sent you a holiday card.\n\nOpen your card:\n" + link + "\n\nSend your own: " + GIFT_URL;
   return "mailto:?subject=" + encodeURIComponent("A card for you: " + c.title) +
     "&body=" + encodeURIComponent(body);
 }

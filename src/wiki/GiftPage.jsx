@@ -18,7 +18,7 @@ import { useState, useEffect } from "react";
 import GiftCardArt from "./GiftCardArt.jsx";
 import {
   CARDS, LANGS, DEFAULT_CARD, NAME_MAX, MESSAGE_MAX, GIFT_URL, ADOPT_URL, FLAKES,
-  cardById, effectiveLang, shownText, parseGiftFragment, buildGiftLink, giftMailto, senderLabel,
+  cardById, effectiveLang, shownText, readGiftFragment, buildGiftLink, giftMailto, senderLabel,
   AI_CARD, machineGreeting,
 } from "../lib/giftCard.js";
 
@@ -272,6 +272,33 @@ export function RecipientView({ received }) {
   );
 }
 
+// Shown while a link's card is being read, instead of a flash of the composer.
+export function OpeningCard() {
+  return (
+    <div className="gift-received">
+      <header className="gift-header">
+        <CompassMark />
+        <p className="gift-eyebrow" role="status">Opening your card…</p>
+      </header>
+    </div>
+  );
+}
+
+// Shown when a #k= token cannot be decoded here.
+export function UnreadableCard() {
+  return (
+    <div className="gift-received">
+      <header className="gift-header">
+        <CompassMark />
+        <p className="gift-lede" role="alert">This card couldn't be opened in this browser. Try a newer browser.</p>
+      </header>
+      <div className="gift-received-actions">
+        <a className="gift-send-own" href={GIFT_URL}>Send your own card</a>
+      </div>
+    </div>
+  );
+}
+
 function LanguagesView({ card, lang, onPick, onBack }) {
   return (
     <div className="gift-section" style={{ gap: 28 }}>
@@ -312,11 +339,23 @@ function Composer() {
   const l = effectiveLang(card, lang);
   const shown = shownText(card, lang);
   const trimmedName = name.trim();
-  const link = buildGiftLink({ card: card.id, lang: l, from: name, message: note });
-  const mailto = giftMailto({ card: card.id, link });
+  // The link is built asynchronously (the token may be compressed). Until it is
+  // ready the copy and email actions wait.
+  const [link, setLink] = useState("");
+  useEffect(() => {
+    let live = true;
+    setLink("");
+    buildGiftLink({ card: card.id, lang: l, from: name, message: note }).then(
+      (built) => { if (live) setLink(built); },
+      () => { if (live) setLink(""); },
+    );
+    return () => { live = false; };
+  }, [card.id, l, name, note]);
+  const mailto = link ? giftMailto({ card: card.id, link, from: name }) : undefined;
 
   const changed = (fn) => (e) => { fn(e.target.value); setCopy("idle"); };
   const doCopy = () => {
+    if (!link) return;
     try {
       navigator.clipboard.writeText(link).then(() => setCopy("copied"), () => setCopy("failed"));
     } catch {
@@ -399,10 +438,10 @@ function Composer() {
 
       <section className="gift-section" style={{ gap: 14 }}>
         <h2 className="gift-h2">3 · Send it your way</h2>
-        <div className="gift-link">{link}</div>
+        <div className="gift-link">{link || " "}</div>
         <div className="gift-actions">
-          <button type="button" className="gift-btn" onClick={doCopy}>{copy === "copied" ? "Link copied" : "Copy link"}</button>
-          <a className="gift-btn-outline" href={mailto}>Send by email</a>
+          <button type="button" className="gift-btn" onClick={doCopy} disabled={!link}>{copy === "copied" ? "Link copied" : "Copy link"}</button>
+          <a className="gift-btn-outline" href={mailto} aria-disabled={!link}>Send by email</a>
           {copy === "failed" && (
             <span className="gift-copy-failed" role="status">Couldn't copy. Select the link above and copy it.</span>
           )}
@@ -413,15 +452,34 @@ function Composer() {
   );
 }
 
+// Which view a fragment's state shows: "opening" while it is read, then the
+// card, the unreadable note, or the composer.
+export function giftView(state) {
+  if (state.kind === "opening") return <OpeningCard />;
+  if (state.kind === "card") return <RecipientView received={state.received} />;
+  if (state.kind === "unreadable") return <UnreadableCard />;
+  return <Composer />;
+}
+
 export default function GiftPage() {
-  const readHash = () => (typeof window === "undefined" ? null : parseGiftFragment(window.location.hash));
-  const [received, setReceived] = useState(readHash);
+  // A link with a fragment starts as "opening" (decoding may decompress), so
+  // the composer never flashes up before the card.
+  const hasHash = () => typeof window !== "undefined" && window.location.hash.length > 1;
+  const [state, setState] = useState(() => ({ kind: hasHash() ? "opening" : "none" }));
 
   useEffect(() => {
     document.title = "Give the gift of conscience";
-    const onHash = () => { setReceived(readHash()); window.scrollTo(0, 0); };
+    let live = true;
+    const read = () => {
+      readGiftFragment(window.location.hash).then(
+        (r) => { if (live) setState(r); },
+        () => { if (live) setState({ kind: "unreadable" }); },
+      );
+    };
+    read();
+    const onHash = () => { read(); window.scrollTo(0, 0); };
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    return () => { live = false; window.removeEventListener("hashchange", onHash); };
   }, []);
 
   return (
@@ -429,7 +487,7 @@ export default function GiftPage() {
       <style>{css}</style>
       <Snow />
       <div className="gift-content">
-        {received ? <RecipientView received={received} /> : <Composer />}
+        {giftView(state)}
       </div>
     </div>
   );
