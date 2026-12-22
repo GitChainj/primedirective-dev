@@ -17,6 +17,10 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/.well-known/ai-conscience-root.json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },

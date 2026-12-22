@@ -65,6 +65,27 @@ test("[root revocation list] the key-ceremony list, byte for byte, signed by the
   assert.ok(!list.entries.some((e) => e.id === INTERMEDIATE_FP || e.id === "upd-intermediate-1"), "intermediate #1 is not revoked");
 });
 
+test("[the Foundation's attestation] UPD-2026-0008, v2, as served by the signing service, signed by intermediate #1 under the new root", () => {
+  assert.strictEqual(sha256("public", ".well-known", "ai-conscience.json"),
+    "35fb3dc58ff97575a21d8dc5fbe53a6ca6d4236d9dd7ee358515bb1e32d5a23a", "identical to conscience.wiki/attestation/UPD-2026-0008");
+  const doc = JSON.parse(read("public", ".well-known", "ai-conscience.json"));
+  const cert = JSON.parse(read("public", ".well-known", "ai-conscience-intermediate.cert.json"));
+  assert.strictEqual(doc.schema, "https://primedirective.dev/schemas/ai-conscience/v2");
+  assert.strictEqual(doc.reference, "UPD-2026-0008");
+  assert.strictEqual(doc.adoption_path, "organisation");
+  assert.match(doc.adopter_commitment, /^sha256-salted:[0-9a-f]{64}$/, "a commitment to the name");
+  assert.strictEqual(doc.adopter, undefined, "no name in the document");
+  assert.strictEqual(doc.public_key_fingerprint, INTERMEDIATE_FP);
+  assert.ok(cli.verifyDetached(doc, cert.public_key), "intermediate #1's signature verifies");
+  assert.ok(cli.verifyDetached(cert, read("public", ".well-known", "ai-conscience-root.pem")), "and the new root signed intermediate #1");
+  const signedAt = Date.parse(doc.signed_at);
+  assert.ok(signedAt >= Date.parse(cert.not_before) && signedAt <= Date.parse(cert.not_after), "signed inside the certificate's window");
+  // The first attestation is archived, unchanged, still the v1 document for 0001.
+  const first = JSON.parse(read("public", ".well-known", "archive", "ai-conscience-UPD-2026-0001-v1.json"));
+  assert.strictEqual(first.reference, "UPD-2026-0001");
+  assert.strictEqual(first.public_key_fingerprint, RETIRED_FP);
+});
+
 test("[retired root] kept as tools/seal/public_ed25519.pem, and its key appears nowhere served", () => {
   assert.strictEqual(cli.fingerprintOf(read("tools", "seal", "public_ed25519.pem")), RETIRED_FP);
   const served = [];

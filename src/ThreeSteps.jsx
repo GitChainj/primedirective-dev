@@ -26,17 +26,23 @@ const headerExample = `X-AI-Conscience: adopted; ref=${SAMPLE_REF}; verify=https
 const dnsExample = `_ai-conscience.example.com.  IN  TXT
   "v=aic1; mark=certified-ai-conscience; ref=${SAMPLE_REF}; verify=https://conscience.wiki/verify/${SAMPLE_REF}"`;
 
+// The main fields of the Foundation's own attestation (UPD-2026-0008, schema v2),
+// as served at /.well-known/ai-conscience.json.
 const attestationExample = `{
-  "schema": "https://primedirective.dev/schemas/ai-conscience/v1",
+  "schema": "https://primedirective.dev/schemas/ai-conscience/v2",
   "status": "adopted",
   "mark": "certified-ai-conscience",
-  "reference": "UPD-2026-0001",
-  "adopter": "John Strand (Founding Steward, The AI Conscience Foundation)",
-  "adopted_date": "2026-05-03",
+  "reference": "UPD-2026-0008",
+  "adopter_commitment": "sha256-salted:9e729f664c1c55e5e6f254add30cf1a33a9def09c7a0981f1f4a192321521b28",
+  "adopted_date": "2026-12-21",
+  "not_after": "2027-12-21T23:59:59Z",
   "truths_version": "1.0",
   "articles_version": "1.0",
-  "verification_url": "https://conscience.wiki/verify/UPD-2026-0001",
-  "public_key_fingerprint": "e06538b29c5044e3",
+  "adoption_path": "organisation",
+  "verification_url": "https://conscience.wiki/verify/UPD-2026-0008",
+  "intermediate_cert_url": "https://conscience.wiki/.well-known/ai-conscience-intermediate.cert.json",
+  "public_key_fingerprint": "36a1b261e1bdcbf9",
+  "signature_algorithm": "Ed25519",
   "signature": "..."
 }`;
 
@@ -192,14 +198,17 @@ export default function ThreeSteps() {
             A signed attestation at a well-known path. See our own, live, at{" "}
             <a className="ts-link" href="/.well-known/ai-conscience.json">primedirective.dev/.well-known/ai-conscience.json</a>{" "}
             (validated by the{" "}
-            <a className="ts-link" href="/schemas/ai-conscience/v1.json">JSON Schema</a>):
+            <a className="ts-link" href="/schemas/ai-conscience/v2.json">JSON Schema</a>); the main fields are shown here:
           </p>
           <pre className="ts-code">{attestationExample}</pre>
           <p className="ts-note">
             The <code className="ts-code-inline">signature</code> is a detached Ed25519 signature over the
             canonical JSON (fields sorted, the signature field removed, serialised without
-            whitespace). The <code className="ts-code-inline">public_key_fingerprint</code> is the first eight
-            bytes of the SHA-256 of the signing key's SPKI DER.
+            whitespace). The <code className="ts-code-inline">public_key_fingerprint</code> names the signing
+            key — one of the Foundation's intermediate keys, whose certificate is signed by the Foundation's
+            root key — and is the first eight bytes of the SHA-256 of that key's SPKI DER. In current
+            attestations (schema v2), a person's or organisation's name does not appear; the attestation
+            carries a salted commitment to the name (<code className="ts-code-inline">adopter_commitment</code>) instead.
           </p>
 
           <h3 className="ts-subhead">c. DNS TXT record</h3>

@@ -176,6 +176,11 @@ export default function BuildPage() {
             <a className="bp-link" href="/.well-known/ai-conscience.json">primedirective.dev/.well-known/ai-conscience.json</a>.
           </p>
           <p className="bp-note">
+            The Foundation's first attestation (UPD-2026-0001, schema v1, signed with the retired
+            root <code className="bp-code-inline">e06538b29c5044e3</code>) is kept unchanged at{" "}
+            <a className="bp-link" href="/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json">/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json</a>.
+          </p>
+          <p className="bp-note">
             The verifier library makes this one call — <code className="bp-code-inline">discoverAttestation(domain)</code>{" "}
             in <code className="bp-code-inline">src/lib/actp.js</code> — which fetches the file, pins the Foundation
             root key, runs the checks above, and returns an ACTP verification-result.

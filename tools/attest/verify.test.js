@@ -79,7 +79,7 @@ test('broken-chain fixture fails at step 4 (log chain broken)', () => {
 // kept as tools/seal/public_ed25519.pem. The default root is now the new one,
 // which did not sign it.
 test('root-only verifies the v1 attestation for UPD-2026-0001 against the retired root, and not against the new one', () => {
-  const doc = path.resolve(__dirname, '../../public/.well-known/ai-conscience.json');
+  const doc = path.resolve(__dirname, '../../public/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json');
   const retired = verifyAttestation(doc, { rootOnly: true, root: path.resolve(__dirname, '../seal/public_ed25519.pem') });
   assert.strictEqual(retired.ok, true);
   const current = verifyAttestation(doc, { rootOnly: true });

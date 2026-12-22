@@ -215,9 +215,9 @@ test("v1 is unaffected: it reaches verified, with no certificate and no lists", 
   // root it was signed with: the Foundation's FIRST root (e06538b29c5044e3),
   // retired at the key ceremony on 14 December 2026 and kept as
   // tools/seal/public_ed25519.pem.
-  const doc = JSON.parse(fs.readFileSync(path.join(REPO, "public", ".well-known", "ai-conscience.json"), "utf8"));
+  const doc = JSON.parse(fs.readFileSync(path.join(REPO, "public", ".well-known", "archive", "ai-conscience-UPD-2026-0001-v1.json"), "utf8"));
   const rootPem = fs.readFileSync(path.join(REPO, "tools", "seal", "public_ed25519.pem"), "utf8");
-  assert.strictEqual(versionOf(doc), "v1", "the published artefact is the v1 attestation");
+  assert.strictEqual(versionOf(doc), "v1", "the archived artefact is the v1 attestation");
 
   const result = await verifyAttestation(doc, rootPem);
   assert.strictEqual(result.version, "v1");

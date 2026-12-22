@@ -122,7 +122,7 @@ Per attestation, from the document itself:
 // anything to be published.
 const CHALLENGE_SNIPPET = `// 1. Ask for a nonce. The reply carries the did:key on the record.
 const r = await fetch(
-  "/api/verify-challenge?reference=UPD-2026-0001");
+  "/api/verify-challenge?reference=UPD-2026-NNNN");  // your AI system's reference
 const { did, nonce, challenge } = await r.json();
 
 // 2. The adopter signs the nonce with its own private key,

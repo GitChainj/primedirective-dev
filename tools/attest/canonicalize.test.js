@@ -11,8 +11,8 @@ test('canonicalize: sorted top-level keys, signature stripped, no whitespace', (
   assert.strictEqual(canonicalize(doc), '{"a":1,"b":2,"c":{"z":1,"a":2}}');
 });
 
-test('live Foundation attestation still verifies against public_ed25519.pem', () => {
-  const attPath = path.resolve(__dirname, '../../public/.well-known/ai-conscience.json');
+test('the archived first Foundation attestation (UPD-2026-0001) still verifies against public_ed25519.pem', () => {
+  const attPath = path.resolve(__dirname, '../../public/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json');
   const pubPath = path.resolve(__dirname, '../seal/public_ed25519.pem');
   const doc = JSON.parse(fs.readFileSync(attPath, 'utf8'));
   const msg = Buffer.from(canonicalize(doc), 'utf8');

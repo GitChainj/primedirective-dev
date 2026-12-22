@@ -23,7 +23,9 @@ const REPO = path.resolve(import.meta.dirname, "..");
 const read = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
 const SCHEMA = JSON.parse(read("public", "schemas", "actp", "verification-result", "v1.json"));
 const ROOT_PEM = read("public", ".well-known", "ai-conscience-root.pem");
-const FOUNDATION_DOC = JSON.parse(read("public", ".well-known", "ai-conscience.json"));
+// The Foundation's first attestation (UPD-2026-0001, v1, retired root), kept
+// unchanged at its archive address since UPD-2026-0008 became the live one.
+const FOUNDATION_DOC = JSON.parse(read("public", ".well-known", "archive", "ai-conscience-UPD-2026-0001-v1.json"));
 const WELL_KNOWN = "/.well-known/ai-conscience.json";
 
 // ── dependency-free schema validator (same subset as the emitter test) ──

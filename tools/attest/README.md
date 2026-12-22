@@ -30,6 +30,11 @@ data.
 - The RETIRED root, `e06538b29c5044e3` (published 2026-09-14), stays in the repo
   as `tools/seal/public_ed25519.pem`, so the records it signed can still be
   checked: the v1 attestation for UPD-2026-0001 and the old Seals.
+- `../../public/.well-known/ai-conscience.json` — the Foundation's own
+  attestation: UPD-2026-0008, schema v2, signed by intermediate #1.
+- `../../public/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json` — the
+  Foundation's first attestation (UPD-2026-0001, schema v1, signed with the
+  retired root `e06538b29c5044e3`), kept unchanged.
 - `canonicalize.js` — the canonicalization functions. `canonicalize` sorts
   top-level keys, strips `signature`, and emits whitespace-free JSON — shared by
   the retired offline signer (`tools/seal/sign-ai-conscience.js`) and every verifier so
@@ -85,7 +90,7 @@ supplied — absence cannot prove not-revoked or log-presence, so all four input
 are required for a full verification to pass.
 Verify the v1 attestation for UPD-2026-0001 against the retired root (root-only):
 ```
-node tools/attest/verify.js public/.well-known/ai-conscience.json --root-only --root tools/seal/public_ed25519.pem
+node tools/attest/verify.js public/.well-known/archive/ai-conscience-UPD-2026-0001-v1.json --root-only --root tools/seal/public_ed25519.pem
 ```
 Verify a fixture (full four-step):
 ```

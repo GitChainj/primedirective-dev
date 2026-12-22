@@ -1278,7 +1278,7 @@ function Nav() {
                 <a href="https://github.com/GitChainj/upd-langchain-example" target="_blank" rel="noopener noreferrer" onClick={close}>The LangChain Example</a>
                 <a href="https://github.com/GitChainj/primedirective-dev" target="_blank" rel="noopener noreferrer" onClick={close}>The Repository</a>
                 <a href="/.well-known/ai-conscience.json" onClick={close}>The Signed Attestation</a>
-                <a href="/schemas/ai-conscience/v1.json" onClick={close}>The JSON Schema</a>
+                <a href="/schemas/ai-conscience/v2.json" onClick={close}>The JSON Schema</a>
               </div>
             )}
           </div>
@@ -1407,7 +1407,7 @@ function Nav() {
                 <a href="https://github.com/GitChainj/upd-langchain-example" target="_blank" rel="noopener noreferrer" onClick={closeDrawer}>The LangChain Example</a>
                 <a href="https://github.com/GitChainj/primedirective-dev" target="_blank" rel="noopener noreferrer" onClick={closeDrawer}>The Repository</a>
                 <a href="/.well-known/ai-conscience.json" onClick={closeDrawer}>The Signed Attestation</a>
-                <a href="/schemas/ai-conscience/v1.json" onClick={closeDrawer}>The JSON Schema</a>
+                <a href="/schemas/ai-conscience/v2.json" onClick={closeDrawer}>The JSON Schema</a>
               </div>
             )}
           </div>
