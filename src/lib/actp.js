@@ -195,9 +195,9 @@ export async function verifyChallengeResponse(attestation, response, challenge) 
 //     peer to sign the challenge nonce. Returning null means the peer DECLINED;
 //     a decline is information, not a failure, so step 5 is left to auto-SKIP.
 //
-// Honest to the v2 cap: a v2 attestation cannot reach "verified" while no
-// root-signed revocation list is published (step 3 stays INCOMPLETE), so a mutual
-// AI handshake is overall "incomplete" with step 5 PASS — never "verified". The
+// A v2 attestation reaches "verified" only when step 3 passes on both revocation
+// lists (the root-signed one was published at the 14 Dec 2026 key ceremony); if
+// either cannot be fetched, step 3 is INCOMPLETE and so is the handshake. The
 // adopter_did challenged is read from the FETCHED document, never from the
 // response, so a peer cannot nominate the key it is checked against.
 export async function verifyPeer(domain, opts = {}) {

@@ -32,6 +32,10 @@ const ZERO_HASH = '0'.repeat(64);
 const ROOT_FINGERPRINT = '6261511baecf52bd';
 const ROOT_PEM_ABSOLUTE = 'https://primedirective.dev/.well-known/ai-conscience-root.pem';
 const WELL_KNOWN = '/.well-known/ai-conscience.json';
+// The root-signed list of revoked intermediates, at one fixed Foundation address,
+// exactly as ROOT_REVOCATIONS_URL in src/lib/attestationVerify.js. No attestation
+// names it: an intermediate never chooses where its own revocation is read from.
+const ROOT_REVOCATIONS_URL = 'https://conscience.wiki/.well-known/ai-conscience-root-revocations.json';
 
 const SCHEMA_V1 = 'https://primedirective.dev/schemas/ai-conscience/v1';
 const SCHEMA_V2 = 'https://primedirective.dev/schemas/ai-conscience/v2';
@@ -186,9 +190,10 @@ function verifyAttestation(attPath, opts) {
 // and toVerificationResult(). The ESM library cannot be require()d from this CJS
 // tool, so the logic is duplicated and kept honest by test/actp-discovery.test.js,
 // which runs BOTH over the same fixtures and asserts identical ACTP output.
-// Step 3 matches the library exactly: only the attestation-level list the
-// document names is fetched; the root-signed list is not published this phase,
-// so the clean case is INCOMPLETE, never PASS.
+// Step 3 matches the library exactly: the attestation-level list the document
+// names, then the root-signed intermediate list at ROOT_REVOCATIONS_URL. PASS only
+// when both are fetched, both verify, and neither lists this attestation or its
+// intermediate.
 
 function hostnameOf(input) {
   let s = String(input || '').trim();
@@ -261,28 +266,46 @@ async function verifyDomainV2(doc, rootPem, f) {
     steps.push({ n: 2, name: 'Intermediate certificate valid against the published root', status: certOk ? 'pass' : 'fail', detail: certDetail });
   }
 
-  // Step 3 — only the attestation-level list the document names; the root-signed
-  // list is unpublished this phase, so the clean case is INCOMPLETE.
-  const rootListNote = 'The root-signed revocation list is not yet published.';
+  // Step 3 — two lists, as the library: the one the document names, then the
+  // root-signed intermediate list. Each must be fetched and verify before it is trusted.
+  const STEP3 = 'Neither the attestation nor its intermediate is revoked';
   const list = doc.revocation_check_url ? await fetchJsonMaybe(f, doc.revocation_check_url) : null;
   if (!list) {
-    steps.push({ n: 3, name: 'Neither the attestation nor its intermediate is revoked', status: 'incomplete',
-      detail: `The revocation list this attestation names is not published. ${rootListNote}` });
+    steps.push({ n: 3, name: STEP3, status: 'incomplete',
+      detail: 'The revocation list this attestation names is not published.' });
   } else {
     const signer = cert && list.signed_by_fingerprint === cert.fingerprint ? cert.public_key
       : list.signed_by_fingerprint === rootFingerprint ? rootPem : null;
     if (!signer) {
-      steps.push({ n: 3, name: 'Neither the attestation nor its intermediate is revoked', status: 'fail',
+      steps.push({ n: 3, name: STEP3, status: 'fail',
         detail: `The revocation list is signed by ${list.signed_by_fingerprint}, which is neither the root nor the issuing intermediate.` });
     } else if (!verifyDetached(list, signer)) {
-      steps.push({ n: 3, name: 'Neither the attestation nor its intermediate is revoked', status: 'fail',
+      steps.push({ n: 3, name: STEP3, status: 'fail',
         detail: "The revocation list's own signature does not verify." });
     } else if ((Array.isArray(list.entries) ? list.entries : []).some((e) => e.kind === 'attestation' && e.id === doc.reference)) {
-      steps.push({ n: 3, name: 'Neither the attestation nor its intermediate is revoked', status: 'fail',
+      steps.push({ n: 3, name: STEP3, status: 'fail',
         detail: `${doc.reference} appears on the revocation list.` });
     } else {
-      steps.push({ n: 3, name: 'Neither the attestation nor its intermediate is revoked', status: 'incomplete',
-        detail: `${doc.reference} is not on the published revocation list. ${rootListNote}` });
+      const rootList = await fetchJsonMaybe(f, ROOT_REVOCATIONS_URL);
+      if (!rootList) {
+        steps.push({ n: 3, name: STEP3, status: 'incomplete',
+          detail: `${doc.reference} is not on the published revocation list, but the root-signed list of revoked intermediates is not published, so the intermediate cannot be checked.` });
+      } else if (rootList.signed_by_fingerprint !== rootFingerprint) {
+        steps.push({ n: 3, name: STEP3, status: 'fail',
+          detail: `The intermediate revocation list is signed by ${rootList.signed_by_fingerprint}, not by the published root ${rootFingerprint}.` });
+      } else if (!verifyDetached(rootList, rootPem)) {
+        steps.push({ n: 3, name: STEP3, status: 'fail',
+          detail: "The intermediate revocation list's signature does not verify against the published root." });
+      } else if (!cert) {
+        steps.push({ n: 3, name: STEP3, status: 'incomplete',
+          detail: `${doc.reference} is not on the published revocation list; whether its intermediate is revoked needs the intermediate certificate.` });
+      } else if ((Array.isArray(rootList.entries) ? rootList.entries : [])
+        .some((e) => e.kind === 'intermediate' && e.id === cert.fingerprint)) {
+        steps.push({ n: 3, name: STEP3, status: 'fail',
+          detail: `The intermediate ${cert.fingerprint} that signed this attestation has been revoked.` });
+      } else {
+        steps.push({ n: 3, name: STEP3, status: 'pass' });
+      }
     }
   }
 

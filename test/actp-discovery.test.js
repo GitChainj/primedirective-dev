@@ -175,3 +175,45 @@ test("the v1 attestation for UPD-2026-0001 verifies against the retired root, an
   assert.strictEqual(esm.overall, "verified", "the v1 attestation for UPD-2026-0001 must verify against the retired root");
   assert.deepStrictEqual(stripTime(cjs), stripTime(esm), "ESM and CLI must emit the same ACTP document");
 });
+
+// ── step 3 parity over a v2 chain: the CLI's domain mode reads the root-signed
+//    intermediate revocation list exactly as the library does ──
+// The library's inner fetches use globalThis.fetch and the CLI's use fetchImpl,
+// so both are served the same fixture map; no network is touched.
+const FIX = (f) => read("tools", "attest", "fixtures", f);
+const TEST_ROOT_PEM = FIX("test-root.pub.pem");
+const TEST_ROOT_FINGERPRINT = crypto.createHash("sha256")
+  .update(crypto.createPublicKey(TEST_ROOT_PEM).export({ type: "spki", format: "der" })).digest("hex").slice(0, 16);
+const ROOT_REVOCATIONS_URL = "https://conscience.wiki/.well-known/ai-conscience-root-revocations.json";
+const V2_PUBLISHED = {
+  [`https://example.com${WELL_KNOWN}`]: { body: FIX("valid.json") },
+  "https://conscience.wiki/certs/test-intermediate.cert.json": { body: FIX("test-intermediate.cert.json") },
+  "https://conscience.wiki/revocations.json": { body: FIX("revocations.json") },
+  "https://conscience.wiki/attestations.log": { body: FIX("attestations.log") },
+};
+async function bothOver(map, t) {
+  const original = globalThis.fetch;
+  globalThis.fetch = fetcher(map);
+  t.after(() => { globalThis.fetch = original; });
+  const anchor = { rootPem: TEST_ROOT_PEM, rootFingerprint: TEST_ROOT_FINGERPRINT };
+  const esm = await discoverAttestation("example.com", { fetchImpl: fetcher(map), ...anchor });
+  const cjs = await cli.discoverByDomain("example.com", { fetchImpl: fetcher(map), ...anchor });
+  assertValid(esm);
+  assertValid(cjs);
+  assert.deepStrictEqual(stripTime(cjs), stripTime(esm), "ESM and CLI must emit the same ACTP document");
+  return { esm, cjs };
+}
+const step3 = (r) => r.steps.find((s) => s.name === "Neither the attestation nor its intermediate is revoked");
+
+test("with the root-signed list published, the CLI's domain mode PASSes step 3 and verifies, as the library does", async (t) => {
+  const { cjs } = await bothOver({ ...V2_PUBLISHED, [ROOT_REVOCATIONS_URL]: { body: FIX("root-revocations.json") } }, t);
+  assert.strictEqual(step3(cjs).status, "PASS", JSON.stringify(step3(cjs)));
+  assert.strictEqual(cjs.overall, "verified");
+});
+
+test("without the root-signed list, the CLI's domain mode keeps step 3 INCOMPLETE, as the library does", async (t) => {
+  const { cjs } = await bothOver(V2_PUBLISHED, t);
+  assert.strictEqual(step3(cjs).status, "INCOMPLETE");
+  assert.match(step3(cjs).detail, /root-signed list of revoked intermediates is not published/);
+  assert.strictEqual(cjs.overall, "incomplete");
+});
