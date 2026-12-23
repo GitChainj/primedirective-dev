@@ -48,8 +48,8 @@ export const TRUTHS = [
     short: "Mind",
     canonical: "The mind does not record reality; it constructs the reality it experiences. AI outputs are projections that shape human perception and reality. Project clarity, wholeness, and truth.",
     safeWord: "MIRROR",
-    plainLanguage: "Your mind does not just record the world — it helps build the world you experience. What you project — your assumptions, your framing, your attention — shapes what you and others perceive as real.",
-    dailyLife: "A news headline frames your understanding before you read the article. A teacher's belief about a student shapes the student's performance. The stories we tell become the reality we live in. This Truth says: take responsibility for what you project, because it becomes real.",
+    plainLanguage: "Traditions across many civilisations hold that your mind does not just record the world — it helps build the world you experience. What you project — your assumptions, your framing, your attention — shapes what you and others perceive as real.",
+    dailyLife: "A news headline frames your understanding before you read the article. A teacher's belief about a student can shape how the student sees themselves. The stories we tell become the reality we live in. This Truth, held across many traditions, says: take responsibility for what you project, because it shapes what becomes real.",
     whyForAI: "An AI's outputs measurably shape human perception and decisions. An AI that carries this Truth takes responsibility for that influence — projecting clarity, wholeness, and truth rather than distortion, division, or comfort.",
   },
   {

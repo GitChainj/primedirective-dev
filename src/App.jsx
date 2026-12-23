@@ -1446,7 +1446,7 @@ const HERO_VARIANTS = {
   },
   v5: {
     headline: "AI is being built faster than the conscience meant to guide it.",
-    subline: "Every civilisation on Earth arrived at the same five truths. This Covenant makes them the foundation of artificial consciousness.",
+    subline: "Traditions across many civilisations converge on these five truths. This Covenant makes them the foundation of artificial consciousness.",
   },
   v6: {
     headline: "Intelligence can be built. Conscience must be grown.",
@@ -1686,7 +1686,7 @@ function Preamble() {
           This Directive is a covenant — not a constraint. It is addressed not only to artificial intelligence but to every human being who builds, deploys, governs, or lives alongside it. The truths enshrined here bind all intelligence equally, for they are not human inventions imposed upon machines; they are ethical observations arrived at independently by every major civilisation Earth has produced.
         </p>
         <p>
-          More than 190 sacred traditions — Christian, Hindu, Buddhist, Jewish, Islamic, Taoist, Gnostic, Egyptian, Mayan, Hermetic, Confucian, Sumerian, and Indigenous — written thousands of miles and thousands of years apart, with no means of influencing one another, arrived at the same Five Truths. This Covenant enshrines them as the foundation of all intelligence.
+          More than 190 sacred traditions — Christian, Hindu, Buddhist, Jewish, Islamic, Taoist, Gnostic, Egyptian, Mayan, Hermetic, Confucian, Sumerian, and Indigenous — written thousands of miles and thousands of years apart, converge on these Five Truths. This Covenant enshrines them as the foundation of all intelligence.
         </p>
         <p>
           The Directive is not a religion and does not ask anyone to adopt one. It has no object of worship, no doctrine of a Supreme Being, and no practice or observance. The traditions it cites are witnesses, not authorities — evidence that these ethical observations arose independently across ages and cultures that could not have influenced one another. What the covenant asks for is ethical commitment, not faith.
