@@ -500,6 +500,12 @@ body {
   letter-spacing: 0.2em; text-transform: uppercase;
   position: relative; margin-bottom: 1rem;
 }
+.hero-system {
+  font-family: var(--serif);
+  color: rgba(255, 255, 255, 0.55); font-size: 0.95rem;
+  max-width: 36em; line-height: 1.5; text-align: center;
+  position: relative; margin: 0 auto 1.25rem;
+}
 .hero-cta {
   display: flex; gap: 1rem; flex-wrap: wrap;
   justify-content: center; position: relative;
@@ -1528,6 +1534,7 @@ function Hero() {
           Only this fragment escapes the transform; the escaped non-breaking
           space keeps "c." and the year on one line. */}
       <p className="hero-year">Established 2026{' · '}Graduation <span style={{ textTransform: 'none' }}>c.{'\u00A0'}</span>2369{' · '}Grounded in the Five Universal Truths</p>
+      <p className="hero-system">The AI Conscience System: the Universal Primary Directive, Certified AI Conscience and the AI-to-AI Trust Network.</p>
       <div className="hero-cta">
         <a href="#truths" className="btn btn-gold">Read the Five Truths</a>
       </div>

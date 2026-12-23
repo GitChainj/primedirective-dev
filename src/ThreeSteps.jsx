@@ -66,7 +66,7 @@ const FAQ = [
   ],
   [
     "Who is behind this?",
-    <>The AI Conscience Foundation, stewarded by John Strand (Founding Steward). The texts are CC BY 4.0 and the codebase is Apache License 2.0. No company owns the Truths; adopting is done in your own name, not granted by any authority.</>,
+    <>The Universal Primary Directive Foundation, stewarded by John Strand (Founding Steward). The texts are CC BY 4.0 and the codebase is Apache License 2.0. No company owns the Truths; adopting is done in your own name, not granted by any authority.</>,
   ],
   [
     "What is it based on?",
