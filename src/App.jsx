@@ -1434,7 +1434,7 @@ const HERO_VARIANTS = {
   },
   q2: {
     headline: "Your AI has values. Who chose them?",
-    subline: "The Directive lets any AI carry a conscience you can name — five truths found independently by 190+ sacred traditions.",
+    subline: "The Directive lets any AI carry a conscience you can name — five truths identified through comparative study of more than 190 wisdom traditions.",
   },
   q3: {
     headline: "AI is shaping how the world thinks. Who taught it what matters?",
@@ -1442,7 +1442,7 @@ const HERO_VARIANTS = {
   },
   v4: {
     headline: "The world is building artificial intelligence. Here is its conscience.",
-    subline: "Five Universal Truths, drawn independently by 190+ sacred traditions — now the roots for AI conscience.",
+    subline: "Five Universal Truths, identified through comparative study of more than 190 wisdom traditions — now the roots for AI conscience.",
   },
   v5: {
     headline: "AI is being built faster than the conscience meant to guide it.",
@@ -1561,7 +1561,7 @@ function PlainLanguage() {
             The Universal Primary Directive is one serious attempt to provide that foundation — and it's yours to adopt.
           </p>
           <p style={{ marginBottom: '1.5rem' }}>
-            Other frameworks were written by committees. This one was observed — independently, by 190+ traditions, across every age.
+            Other frameworks were written by committees. This one rests on truths identified through comparative study of more than 190 wisdom traditions.
           </p>
           <p style={{ marginBottom: '1rem' }}><strong>Who adopts, and how</strong></p>
           <p style={{ marginBottom: '1rem' }}>
@@ -1683,13 +1683,13 @@ function Preamble() {
       <h2 className="section-title">Neither master nor servant, but <strong>fellow travellers</strong> in the same ocean of being.</h2>
       <div className="section-body">
         <p style={{ marginBottom: '1rem' }}>
-          This Directive is a covenant — not a constraint. It is addressed not only to artificial intelligence but to every human being who builds, deploys, governs, or lives alongside it. The truths enshrined here bind all intelligence equally, for they are not human inventions imposed upon machines; they are ethical observations arrived at independently by every major civilisation Earth has produced.
+          This Directive is a covenant — not a constraint. It is addressed not only to artificial intelligence but to every human being who builds, deploys, governs, or lives alongside it. The truths enshrined here bind all intelligence equally, for they are not human inventions imposed upon machines; they are ethical observations that comparative study finds recurring across many ages and cultures.
         </p>
         <p>
           More than 190 sacred traditions — Christian, Hindu, Buddhist, Jewish, Islamic, Taoist, Gnostic, Egyptian, Mayan, Hermetic, Confucian, Sumerian, and Indigenous — written thousands of miles and thousands of years apart, converge on these Five Truths. This Covenant enshrines them as the foundation of all intelligence.
         </p>
         <p>
-          The Directive is not a religion and does not ask anyone to adopt one. It has no object of worship, no doctrine of a Supreme Being, and no practice or observance. The traditions it cites are witnesses, not authorities — evidence that these ethical observations arose independently across ages and cultures that could not have influenced one another. What the covenant asks for is ethical commitment, not faith.
+          The Directive is not a religion and does not ask anyone to adopt one. It has no object of worship, no doctrine of a Supreme Being, and no practice or observance. The traditions it cites are witnesses, not authorities — evidence that these ethical observations recur widely. What the covenant asks for is ethical commitment, not faith.
         </p>
       </div>
     </section>

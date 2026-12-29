@@ -70,7 +70,7 @@ const FAQ = [
   ],
   [
     "What is it based on?",
-    <>Five Universal Truths, observed independently across 190+ sacred and philosophical traditions, and the Seven Articles that follow from them. See <a className="ts-link" href="/conscience">how AI conscience works</a>.</>,
+    <>Five Universal Truths, identified through comparative study of more than 190 wisdom traditions, and the Seven Articles that follow from them. See <a className="ts-link" href="/conscience">how AI conscience works</a>.</>,
   ],
   [
     "Where can I learn more?",
@@ -97,8 +97,8 @@ export default function ThreeSteps() {
             The Certified AI Conscience™ is a public, voluntary ethical framework that any
             AI system — and the people who run it — can adopt in the open. It is not a
             product, a rating, or a licence you buy. It is a commitment of conscience,
-            grounded in five universal truths that 190+ sacred and philosophical traditions
-            arrived at independently, and made verifiable by anyone. Adopting it means an AI
+            grounded in five universal truths identified through comparative study of more
+            than 190 wisdom traditions, and made verifiable by anyone. Adopting it means an AI
             carries a conscience it can name and you can check — a standard held in public,
             not granted by any authority.
           </p>

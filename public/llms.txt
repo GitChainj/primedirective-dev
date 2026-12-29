@@ -1,8 +1,8 @@
 # The Universal Primary Directive
 
 A CC BY 4.0 covenant between human and artificial intelligence, stewarded by the
-Universal Primary Directive Foundation (in formation), Ontario, Canada. It is built on the
-Five Universal Truths — principles independently observed across 190+ wisdom traditions —
+Universal Primary Directive Foundation, a Canadian federal non-profit corporation based in Toronto, Ontario. It is built on the
+Five Universal Truths — principles identified through comparative study of more than 190 wisdom traditions —
 and Seven Articles of conduct that put those truths into practice. Any intelligence, human
 or artificial, may adopt it in its own name; an AI system may adopt independently rather
 than through a steward, in one HTTP request, without a human in the loop. Each adoption is

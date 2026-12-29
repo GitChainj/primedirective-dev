@@ -884,11 +884,16 @@ export default function ConsciencePortal() {
 
       {state === "verified" && record && (() => {
         const d = adopterDisplay(record);
+        // An AI system's cleartext name is self-asserted: sanitise it and show the
+        // same "not verified" note as an opt-in displayed name.
+        const isAiName = d.kind === "name" && record.path === "ai-system";
+        const recordName = isAiName ? sanitizeDisplayName(d.headline) : d.headline;
         return (
         <>
           <p className="verify-headline">
-            This is {record.reference} on the public ledger{d.kind === "name" ? ` — ${d.headline}` : ""}, {longDate(record.date)}.
+            This is {record.reference} on the public ledger{d.kind === "name" ? ` — ${recordName}` : ""}, {longDate(record.date)}.
           </p>
+          {isAiName && <p className="verify-names-note">{NAMES_NOT_VERIFIED}</p>}
           {d.kind === "commitment" && displayedName && (
             <>
               <p className="verify-displayed-name">
@@ -905,7 +910,7 @@ export default function ConsciencePortal() {
           <div className="verify-card">
             <div className="verify-card-banner">
               <div className="verify-mark" aria-hidden="true">▲</div>
-              <div className="verify-badge">✓ Cryptographically verified</div>
+              <div className="verify-badge">✓ Record verified</div>
               <div className="verify-badge-sub">
                 The recomputed hash matches the public ledger.
               </div>
@@ -917,7 +922,7 @@ export default function ConsciencePortal() {
               <ConscienceMark
                 label={markLabelFromRow(record)}
                 mode="display"
-                name={d.kind === "name" ? d.headline : (displayedName || "")}
+                name={d.kind === "name" ? recordName : (displayedName || "")}
                 consented={d.kind === "name" || Boolean(displayedName)}
                 date={longDate(record.date)}
                 reference={record.reference}
@@ -929,7 +934,7 @@ export default function ConsciencePortal() {
                 {d.kind === "commitment" ? (
                   <code className="verify-row-value mono" style={{ wordBreak: "break-all" }}>{d.commitment}</code>
                 ) : (
-                  <span className="verify-row-value">{record.name}</span>
+                  <span className="verify-row-value">{recordName}</span>
                 )}
               </div>
               <div className="verify-row">
@@ -1000,7 +1005,7 @@ export default function ConsciencePortal() {
       {state === "attestation" && att && result && (
         <>
           <p className="verify-headline">
-            This is a Certified AI Conscience attestation for {att.adopter}, issued{" "}
+            This is a Certified AI Conscience attestation for {sanitizeDisplayName(att.adopter)}, issued{" "}
             {longDate(att.adopted_date)}, signed by the UPD Foundation.
           </p>
           <p className="verify-proof">
@@ -1029,7 +1034,7 @@ export default function ConsciencePortal() {
             <div className="verify-rows">
               <div className="verify-row">
                 <span className="verify-row-label">Adopter</span>
-                <span className="verify-row-value">{att.adopter}</span>
+                <span className="verify-row-value">{sanitizeDisplayName(att.adopter)}</span>
               </div>
               <div className="verify-row">
                 <span className="verify-row-label">Adoption number</span>

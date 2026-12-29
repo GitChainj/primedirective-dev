@@ -101,7 +101,7 @@ export const ROUTE_META = {
   "/truths-explained": {
     title: "The Five Universal Truths, Explained | The Universal Primary Directive",
     description:
-      "The Five Universal Truths at the heart of the Directive, explained in plain language — the shared moral grammar found independently across 190+ traditions.",
+      "The Five Universal Truths at the heart of the Directive, explained in plain language — the shared moral grammar identified through comparative study of more than 190 wisdom traditions.",
   },
   "/signals": {
     title: "Signals | The Universal Primary Directive",

@@ -74,7 +74,7 @@ export default function WikiTruths() {
   return (
     <WikiLayout
       title={<>The <strong>Five Truths</strong></>}
-      tagline="Observed independently by more than 190 traditions. Read one, then go deeper."
+      tagline="Identified through comparative study of more than 190 wisdom traditions. Read one, then go deeper."
       activeNav="truths"
     >
       <style>{css}</style>

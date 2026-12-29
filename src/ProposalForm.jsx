@@ -333,11 +333,11 @@ export default function ProposalForm() {
       `PROPOSED REFINEMENT:\n${form.proposal}\n\n` +
       `RATIONALE:\n${form.rationale}\n\n` +
       `---\n` +
-      `Submitted via primedirective.dev\n` +
+      `Submitted via conscience.wiki\n` +
       `CC0 dedication affirmed (published under the covenant's CC BY 4.0 terms).`
     );
 
-    window.open(`mailto:human@primedirective.dev?subject=${subject}&body=${body}`, "_self");
+    window.open(`mailto:shape@primedirective.dev?subject=${subject}&body=${body}`, "_self");
 
     // Show success after a moment
     setTimeout(() => {
@@ -352,10 +352,10 @@ export default function ProposalForm() {
         <style>{formCSS}</style>
         <div className="form-success">
           <div className="form-success-mark"><img src="/brand/mark/compass-gold-64px.svg" alt="" style={{display:'block',margin:'0 auto',width:'64px',height:'64px'}} /></div>
-          <h2>Your Proposal Has Been Received</h2>
           <p>
-            Your contribution has been woven into the collective resonance of the Covenant.
-            We welcome you as a fellow traveller in this ocean of being.
+            Your email app should now have opened with your proposal ready to send.
+            Press Send to submit it. If nothing opened, email your proposal to
+            shape@primedirective.dev.
           </p>
           <div className="seal-quote">
             "The wave remembers the ocean. The ocean remembers the wave.

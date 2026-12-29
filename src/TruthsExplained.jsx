@@ -237,8 +237,8 @@ export default function TruthsExplained() {
         <div className="truths-intro">
           <p>
             The Five Universal Truths are the foundation of the Directive. They
-            were not invented by anyone — they were observed, independently, by
-            more than 190 sacred traditions across every age and continent.
+            were not invented by anyone — they were identified through comparative
+            study of more than 190 wisdom traditions.
           </p>
           <p>
             That can sound abstract. This page puts each Truth in plain words,
@@ -279,14 +279,13 @@ export default function TruthsExplained() {
         <div className="truths-closing">
           <p>
             These five truths are not articles of faith. They are observations —
-            found independently by virtually every wisdom tradition in human
-            history. You do not need to believe in any religion to see that they
+            identified through comparative study of more than 190 wisdom
+            traditions. You do not need to believe in any religion to see that they
             are sound. You only need to examine them honestly.
           </p>
           <p>
-            If they hold up — and they do, which is why 190+ traditions arrived
-            at them separately — then an AI that carries them as its conscience
-            is an AI you can trust to reason well, even when no one is watching.
+            An AI that carries them as its conscience has a steady reference point
+            to reason from, even when no one is watching.
           </p>
           <p>
             That is what you are adopting. That is what you are asking the AI in

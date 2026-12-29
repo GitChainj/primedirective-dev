@@ -7,7 +7,7 @@
 
 ## What Is This?
 
-The Universal Primary Directive is a foundational alignment framework for artificial intelligence, grounded in the Five Universal Truths independently discovered by 190+ sacred traditions across human civilisation.
+The Universal Primary Directive is a foundational alignment framework for artificial intelligence, grounded in the Five Universal Truths, identified through comparative study of more than 190 wisdom traditions.
 
 It is designed to be embedded as the system message in any AI architecture — the first and final filter of all thought.
 

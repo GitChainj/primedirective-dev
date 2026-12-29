@@ -205,12 +205,16 @@ function Row({ record, verdict, displayName }) {
   // read live from the signing service. Sanitise and show it as plain text with
   // the "not verified" affordance; the commitment still shows below.
   const shownName = d.kind === "commitment" && displayName ? sanitizeDisplayName(displayName) : null;
+  // An AI system's cleartext name is just as self-asserted: sanitise it and give
+  // it the same "not verified" affordance.
+  const isAiName = d.kind === "name" && record.path === "ai-system";
+  const headline = isAiName ? sanitizeDisplayName(d.headline) : (shownName || d.headline);
 
   return (
     <li className="lg-row">
       <div className="lg-row-top">
-        <span className="lg-name">{shownName || d.headline}</span>
-        {shownName && <NameInfo />}
+        <span className="lg-name">{headline}</span>
+        {(shownName || isAiName) && <NameInfo />}
         {(d.kind === "name" || shownName) && <span className="lg-ref">{record.reference}</span>}
       </div>
 
