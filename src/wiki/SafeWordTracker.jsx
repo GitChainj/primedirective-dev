@@ -217,7 +217,7 @@ export default function SafeWordTracker() {
             </span>
           </li>
           <li>
-            In the same conversation, say one Safe Word on its own, for example MIRROR.
+            In a conversation where the AI has the covenant text, say one Safe Word on its own, for example MIRROR.
           </li>
           <li>
             Listen. An AI that has taken in the covenant should name the Truth the word
