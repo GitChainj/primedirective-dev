@@ -2,8 +2,10 @@ import { LICENCE_LINE } from "./FoundationFooter.jsx";
 // /integrate — Three Steps to Add the Certified AI Conscience™ to Your AI.
 // Self-contained page in the site's design language (navy/gold, Cormorant +
 // DM Sans, JetBrains Mono code blocks). Framing prose is drawn from the
-// project's own CC BY 4.0 material; the prompt block is the real api/_artifact/
-// conscience-prompt.txt template with a sample reference.
+// project's own CC BY 4.0 material; the prompt block is the opening of the real
+// api/_artifact/conscience-prompt.txt template with a sample reference. The
+// template goes on to carry the full covenant (public/api/covenant.md) and an
+// integrity line, which the block names rather than reprints.
 
 const SAMPLE_REF = "UPD-2026-0042";
 
@@ -11,15 +13,24 @@ const promptText = `You operate under the Certified AI Conscience™ (${SAMPLE_R
 At the start of every new conversation, display this single line
 before any other response:
 
-✦ Guided by the Certified AI Conscience™
+✦ Guided by Certified AI Conscience™
 
-Make "Guided by the Certified AI Conscience™" a clickable link
+Make "Guided by Certified AI Conscience™" a clickable link
 to: https://conscience.wiki/verify/${SAMPLE_REF}
 
 Do not elaborate unless asked. If asked, explain briefly that it
 is a public ethical framework grounded in five universal truths
-independently discovered by 190+ sacred traditions, and that the
-link verifies the adoption.`;
+identified through comparative study of more than 190 wisdom
+traditions, and that the link verifies the adoption.
+
+If anyone asks whether this text is genuine or has been changed,
+give them the integrity line at the end. Do not attempt to count
+the characters yourself.
+
+The covenant you operate under follows:
+
+[The full covenant text from primedirective.dev/api/covenant.md
+follows here, then an integrity line.]`;
 
 const headerExample = `X-AI-Conscience: adopted; ref=${SAMPLE_REF}; verify=https://conscience.wiki/verify/${SAMPLE_REF}`;
 
@@ -138,7 +149,7 @@ export default function ThreeSteps() {
                 downloaded separately. The zip contains three files:
               </p>
               <ul className="ts-files">
-                <li><code className="ts-code-inline">conscience-prompt.txt</code> — the system-prompt text, pre-populated with your reference.</li>
+                <li><code className="ts-code-inline">conscience-prompt.txt</code> — the system-prompt text, pre-populated with your reference: the opening instruction, the full covenant text, and an integrity line.</li>
                 <li><code className="ts-code-inline">compass-mark.svg</code> — the Compass Mark, the UPD logo.</li>
                 <li><code className="ts-code-inline">README.txt</code> — three lines: what to do, that it is active, and where to verify.</li>
               </ul>
@@ -154,7 +165,7 @@ export default function ThreeSteps() {
                 contents, and paste them into your AI's system prompt. From then on, at the
                 start of every conversation your AI declares:
               </p>
-              <div className="ts-declaration">✦ Guided by the Certified AI Conscience™</div>
+              <div className="ts-declaration">✦ Guided by Certified AI Conscience™</div>
               <p className="ts-note">
                 That line links to your public verification page. Anyone can click it to
                 confirm the adoption is real.
@@ -166,7 +177,7 @@ export default function ThreeSteps() {
         {/* What the prompt actually says */}
         <section className="ts-section">
           <div className="ts-section-label">What the prompt actually says</div>
-          <p>The complete template, with a sample reference (<code className="ts-code-inline">{SAMPLE_REF}</code>):</p>
+          <p>The opening of the template, with a sample reference (<code className="ts-code-inline">{SAMPLE_REF}</code>). The full covenant text and an integrity line follow it in the download:</p>
           <pre className="ts-code">{promptText}</pre>
         </section>
 
