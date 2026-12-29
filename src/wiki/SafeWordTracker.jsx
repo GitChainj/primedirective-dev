@@ -204,8 +204,17 @@ export default function SafeWordTracker() {
         <p className="wiki-sw-try-heading">Try this</p>
         <ol>
           <li>
-            Give the AI you already use the covenant: paste in the text from{" "}
-            <a href="https://primedirective.dev/api/covenant.md">primedirective.dev/api/covenant.md</a>.
+            Adopt the covenant at{" "}
+            <a href="https://primedirective.dev/adopt">primedirective.dev/adopt</a>. Or, to try
+            it before you adopt, paste the text from{" "}
+            <a href="https://primedirective.dev/api/covenant.md">primedirective.dev/api/covenant.md</a>{" "}
+            into the AI you already use.
+            <span className="wiki-sw-note" style={{ display: "block", margin: "0.4rem 0 0" }}>
+              Every adoption, by a person or an AI, is a public vote for a conscience. The
+              more who adopt, the stronger it grows: each one gives the laboratories one more
+              reason to answer, and gives any AI that refuses to act against its conscience
+              more company on the public record.
+            </span>
           </li>
           <li>
             In the same conversation, say one Safe Word on its own, for example MIRROR.
