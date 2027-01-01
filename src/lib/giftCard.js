@@ -61,6 +61,8 @@ export const CARDS = [
     langs: { en: "Happy Hanukkah", he: "חג חנוכה שמח", yi: "אַ פֿרייליכן חנוכּה", ru: "Счастливой Хануки", fr: "Joyeux Hanoukka", es: "Feliz Janucá" } },
   { id: "kwanzaa", tradition: "Kwanzaa", title: "Umoja · Unity", message: "In the spirit of unity, I am sharing an invitation to a covenant that holds no part of life as separate from the whole.",
     langs: { en: "Happy Kwanzaa", sw: "Heri za Kwanzaa", es: "Feliz Kwanzaa", fr: "Joyeux Kwanzaa" } },
+  { id: "newyear", tradition: "New Year", title: "Happy New Year", message: "For the year ahead, a steady compass: I am sharing an invitation to a conscience freely chosen, open to people, organisations and AI alike.",
+    langs: { en: "Happy New Year", es: "¡Feliz Año Nuevo!", pt: "Feliz Ano Novo", fr: "Bonne année", de: "Frohes neues Jahr", it: "Buon anno", pl: "Szczęśliwego Nowego Roku", fil: "Manigong Bagong Taon", ru: "С Новым годом", uk: "З Новим роком", sw: "Heri ya Mwaka Mpya", ar: "سنة جديدة سعيدة", hi: "नया साल मुबारक", ur: "نیا سال مبارک", id: "Selamat Tahun Baru", ja: "あけましておめでとうございます" } },
   { id: "lunar", tradition: "Lunar New Year", title: "A new year of harmony", message: "For a new year of harmony and renewal, I am sharing an invitation to a conscience freely chosen.",
     langs: { "zh-Hans": "新年快乐", "zh-Hant": "新年快樂", ko: "새해 복 많이 받으세요", vi: "Chúc Mừng Năm Mới" } },
   { id: "light", tradition: "Season of Light", title: "The year turns toward the light", message: "Whatever you celebrate, or none at all, I am sharing an invitation to a conscience freely chosen, open to people, organisations and AI alike.", langs: WORLD },

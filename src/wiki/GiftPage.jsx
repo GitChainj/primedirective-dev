@@ -58,6 +58,17 @@ const css = `
 
 .gift-art { width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #0f1a2e; }
 .gift-art svg { width: 100%; height: 100%; }
+.ny-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ny-burst 4.8s ease-out infinite; animation-delay: var(--d); }
+.ny-trail { opacity: 0; stroke-dasharray: 40; stroke-dashoffset: 40; animation: ny-trail 4.8s ease-out infinite; animation-delay: var(--d); }
+.ny-compass { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ny-compass 1.6s ease-out 1.1s forwards; }
+.ny-halo { opacity: 0; animation: ny-halo 3.2s ease-in-out 2.4s infinite; }
+@keyframes ny-trail { 0% { opacity: 0; stroke-dashoffset: 40; } 2% { opacity: .9; } 14% { opacity: .9; stroke-dashoffset: 0; } 20%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes ny-burst { 0%, 14% { opacity: 0; transform: scale(.15); } 18% { opacity: 1; } 38% { opacity: .85; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes ny-compass { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ny-halo { 0%, 100% { opacity: .06; } 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .ny-burst { animation: none; opacity: .9; } .ny-trail { animation: none; opacity: 0; } .ny-compass { animation: none; opacity: 1; } .ny-halo { animation: none; opacity: .2; }
+}
 
 .gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
 .gift-pick {

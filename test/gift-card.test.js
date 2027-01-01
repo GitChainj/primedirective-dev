@@ -129,7 +129,7 @@ test("old links: percent-encoding, '+' and a bare '#' are read as a browser link
 });
 
 test("every card and every language it offers has a language entry; the link round-trips for each", async () => {
-  assert.deepStrictEqual(CARDS.map((c) => c.id), ["christmas", "hanukkah", "kwanzaa", "lunar", "light", "ai"]);
+  assert.deepStrictEqual(CARDS.map((c) => c.id), ["christmas", "hanukkah", "kwanzaa", "newyear", "lunar", "light", "ai"]);
   for (const c of CARDS) {
     for (const code of Object.keys(c.langs)) {
       assert.ok(LANGS[code], `${c.id}: ${code} has a language entry`);

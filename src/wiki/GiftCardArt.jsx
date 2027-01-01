@@ -1,8 +1,19 @@
-// The six gift-card illustrations, ported from the design (CardArt.dc.html).
+// The seven gift-card illustrations, ported from the design (CardArt.dc.html).
 // Decorative only: aria-hidden, no text.
 
 const CANDLE_XS = [40, 55, 70, 85, 100, 115, 130, 145, 160];
 const KINARA_FILLS = ["#b3261e", "#b3261e", "#b3261e", "#111111", "#2e7d32", "#2e7d32", "#2e7d32"];
+const NY_GOLD = "#d4a853", NY_CREAM = "#f5efe2";
+// [x, y, ray length, colour, delay in seconds, rays]
+const NY_BURSTS = [
+  [100, 56, 30, NY_GOLD, 0.0, 16],
+  [44, 46, 17, NY_CREAM, 1.3, 12],
+  [158, 40, 19, NY_GOLD, 2.0, 12],
+  [62, 84, 13, NY_GOLD, 2.9, 10],
+  [146, 82, 14, NY_CREAM, 3.5, 10],
+];
+const NY_STARS = [[18, 20, 1.2], [184, 18, 1.2], [30, 104, 1], [176, 110, 1], [120, 14, 1]];
+const f1 = (n) => Number(n.toFixed(1));
 
 function Compass({ cx, cy }) {
   return (
@@ -81,6 +92,33 @@ function Art({ kind }) {
       <circle cx="176" cy="28" r="1.3" fill="#f5efe2" opacity="0.7" />
       <circle cx="18" cy="122" r="1.1" fill="#f5efe2" opacity="0.5" />
       <circle cx="184" cy="120" r="1.1" fill="#f5efe2" opacity="0.5" />
+    </>
+  );
+  if (kind === "newyear") return (
+    <>
+      {NY_STARS.map(([x, y, r]) => <circle key={`s${x}`} cx={x} cy={y} r={r} fill={NY_CREAM} opacity="0.6" />)}
+      <line x1="24" y1="138" x2="176" y2="138" stroke={NY_GOLD} strokeWidth="2" />
+      {NY_BURSTS.map(([x, y, r, c, d, n]) => (
+        <g key={`b${x}`}>
+          <line className="ny-trail" style={{ "--d": `${d}s` }} x1={x} y1="138" x2={x} y2={f1(y + r * 0.4)} stroke={NY_CREAM} strokeWidth="1" strokeLinecap="round" opacity="0.7" />
+          <g className="ny-burst" style={{ "--d": `${d}s` }}>
+            {Array.from({ length: n }, (_, i) => {
+              const a = (i / n) * Math.PI * 2, cos = Math.cos(a), sin = Math.sin(a);
+              return (
+                <g key={i}>
+                  <line x1={f1(x + cos * r * 0.35)} y1={f1(y + sin * r * 0.35)} x2={f1(x + cos * r)} y2={f1(y + sin * r)} stroke={c} strokeWidth="1.6" strokeLinecap="round" />
+                  <circle cx={f1(x + cos * (r + 3))} cy={f1(y + sin * (r + 3))} r="1.1" fill={c} />
+                </g>
+              );
+            })}
+          </g>
+        </g>
+      ))}
+      <g className="ny-compass">
+        <circle className="ny-halo" cx="100" cy="58" r="25" fill={NY_GOLD} />
+        <circle cx="100" cy="58" r="15" fill="#0f1a2e" stroke={NY_GOLD} strokeWidth="1.2" />
+        <path d="M100 31.8 L103.8 54.3 L115 58 L103.8 61.8 L100 73 L96.3 61.8 L85 58 L96.3 54.3 Z" fill={NY_GOLD} />
+      </g>
     </>
   );
   // "light", the default
